@@ -472,7 +472,11 @@ fun generateCatchImage(
     val path = FISH_IMAGE_PATHS[fishInternalName] ?: return null
     val classLoader = Thread.currentThread().contextClassLoader
     val originalPath = path.replace("webapp/assets/fish/", "webapp/assets/originals/fish/")
-    val fishStream = classLoader.getResourceAsStream(originalPath) ?: return null
+    // Fall back to the regular fish asset when a catch-card original was not shipped,
+    // so a missing source never silently degrades a catch to a text-only reply.
+    val fishStream = classLoader.getResourceAsStream(originalPath)
+        ?: classLoader.getResourceAsStream(path)
+        ?: return null
     fishStream.use { stream ->
         val fishImage = ImageIO.read(stream) ?: return null
         val size = 1024
