@@ -46,6 +46,13 @@ class CatchPresentationTest {
             "webapp/assets/originals/fish/barbado.png",
             "webapp/assets/originals/fish/pati.png",
             "webapp/assets/originals/fish/jau.png",
+            "webapp/assets/originals/fish/chub_mackerel.png",
+            "webapp/assets/originals/fish/red_seabream.png",
+            "webapp/assets/originals/fish/japanese_cutlassfish.png",
+            "webapp/assets/originals/fish/barred_knifejaw.png",
+            "webapp/assets/originals/fish/japanese_amberjack.png",
+            "webapp/assets/originals/fish/longtooth_grouper.png",
+            "webapp/assets/originals/fish/japanese_lates.png",
         ).forEach { path ->
             val image = javaClass.classLoader.getResourceAsStream(path)?.use(ImageIO::read)
             assertNotNull(image, "Missing catch card source: $path")
@@ -79,6 +86,30 @@ class CatchPresentationTest {
                     locationInternalName = "Порту-Амолар",
                     displayFishName = english,
                     displayLocationName = "Porto Amolar",
+                    weightKg = 2.0,
+                    rarity = "legendary",
+                    lang = "en",
+                )
+                assertNotNull(bytes, "Missing share card for $name")
+                val card = bytes.inputStream().use(ImageIO::read)
+                assertEquals(1024, card.width)
+                assertEquals(1024, card.height)
+            }
+    }
+
+    @Test
+    fun `tasaki kannon event fish render localized catch cards`() {
+        assertEquals("Tasaki Kannon", service.I18n.location("Тасаки-Каннон", "en"))
+        listOf("Японская скумбрия", "Красный пагр", "Японская сабля-рыба", "Полосатый ножезуб",
+            "Жёлтохвостая лакедра", "Длиннозубый групер", "Японский латес")
+            .forEach { name ->
+                val english = service.I18n.fish(name, "en")
+                assertTrue(english != name, "Missing English fish name: $name")
+                val bytes = generateCatchImage(
+                    fishInternalName = name,
+                    locationInternalName = "Тасаки-Каннон",
+                    displayFishName = english,
+                    displayLocationName = "Tasaki Kannon",
                     weightKg = 2.0,
                     rarity = "legendary",
                     lang = "en",
