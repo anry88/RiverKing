@@ -62,6 +62,7 @@ fun Application.apiRoutes(
 ) {
     val fishing = FishingService()
     val auth = AuthService(env, fishing)
+    val browserSessions = BrowserSessionService(env)
     val telegramLinks = TelegramLinkService(env, fishing, auth)
     val log = LoggerFactory.getLogger("Api")
     val stars = StarsPaymentService(env, fishing)
@@ -192,6 +193,10 @@ fun Application.apiRoutes(
             }
         }
     }
+
+    // Browser sessions: reject state-changing calls without matching Origin/CSRF
+    // before they can reach any game route.
+    installBrowserMutationGuard(env, browserSessions)
 
     @Serializable
     data class CastReq(val wait: Int, val reaction: Double, val success: Boolean)
@@ -709,6 +714,9 @@ fun Application.apiRoutes(
 
     suspend fun ApplicationCall.requireUserId(): Long? {
         sessions.get<AppSession>()?.userId?.let { return onDb { fishing.touchAuthenticatedUserById(it) } }
+        resolveBrowserSession(env, browserSessions)?.let { resolved ->
+            return onDb { fishing.touchAuthenticatedUserById(resolved.userId) }
+        }
         bearerToken()?.let { token ->
             onDb { auth.resolveAccessToken(token) }?.let { return it }
         }
@@ -937,7 +945,9 @@ fun Application.apiRoutes(
         post("/api/account/delete") {
             val uid = call.requireUserId() ?: return@post call.respond(HttpStatusCode.Unauthorized)
             onDb { accountDeletion.deleteAccount(uid) }
+            onDb { browserSessions.revokeAllForUser(uid) }
             call.sessions.clear<AppSession>()
+            if (call.browserCookieToken(env) != null) call.clearBrowserSessionCookie(env)
             call.respond(HttpStatusCode.NoContent)
         }
 
@@ -2306,4 +2316,6 @@ fun Application.apiRoutes(
             call.respond(res)
         }
     }
+
+    browserRoutes(env, fishing, browserSessions)
 }
