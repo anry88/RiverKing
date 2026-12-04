@@ -55,6 +55,11 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
+/** How the current request authenticated. Derived server-side, never from client input. */
+enum class AuthChannel { TELEGRAM_MINI_APP, BROWSER, BEARER, DEV }
+
+data class AuthContext(val userId: Long, val channel: AuthChannel)
+
 fun Application.apiRoutes(
     env: Env,
     playPurchaseVerifier: PlayPurchaseVerifier? = null,
@@ -223,6 +228,8 @@ fun Application.apiRoutes(
         val coinPrice: Int? = null,
         val rodCode: String? = null,
         val items: List<ShopPackageItemDTO> = emptyList(),
+        /** True when the server built a browser catalog: coins are the only payment method. */
+        val coinOnly: Boolean = false,
     )
 
     @Serializable
@@ -230,6 +237,13 @@ fun Application.apiRoutes(
 
     @Serializable
     data class ShopBuyResp(val lures: List<LureDTO>, val currentLureId: Long?)
+
+    @Serializable
+    data class CoinPurchaseError(
+        val error: String,
+        val balance: Long? = null,
+        val required: Int? = null,
+    )
 
     @Serializable
     data class PaymentReq(
@@ -712,16 +726,27 @@ fun Application.apiRoutes(
             clubMembers = clubMembers?.toDto(language),
         )
 
-    suspend fun ApplicationCall.requireUserId(): Long? {
-        sessions.get<AppSession>()?.userId?.let { return onDb { fishing.touchAuthenticatedUserById(it) } }
+    /**
+     * Resolve the authenticated principal together with the credential the
+     * server actually accepted. Routes that expose channel-specific behaviour
+     * (shop payments) must switch on this value, never on client headers.
+     */
+    suspend fun ApplicationCall.authContext(): AuthContext? {
+        sessions.get<AppSession>()?.userId?.let {
+            return AuthContext(onDb { fishing.touchAuthenticatedUserById(it) }, AuthChannel.TELEGRAM_MINI_APP)
+        }
         resolveBrowserSession(env, browserSessions)?.let { resolved ->
-            return onDb { fishing.touchAuthenticatedUserById(resolved.userId) }
+            return AuthContext(onDb { fishing.touchAuthenticatedUserById(resolved.userId) }, AuthChannel.BROWSER)
         }
         bearerToken()?.let { token ->
-            onDb { auth.resolveAccessToken(token) }?.let { return it }
+            onDb { auth.resolveAccessToken(token) }?.let { return AuthContext(it, AuthChannel.BEARER) }
         }
-        return if (env.devMode) onDb { fishing.ensureUserByTgId(1L) } else null
+        return if (env.devMode) {
+            AuthContext(onDb { fishing.ensureUserByTgId(1L) }, AuthChannel.DEV)
+        } else null
     }
+
+    suspend fun ApplicationCall.requireUserId(): Long? = authContext()?.userId
 
     routing {
         get("/api/mobile/update") {
@@ -1584,6 +1609,14 @@ fun Application.apiRoutes(
         }
 
         post("/api/create-invoice") {
+            // Telegram Stars is not part of browser play, even for a profile that
+            // has a linked Telegram identity.
+            if (call.resolveBrowserSession(env, browserSessions, touchIdle = false) != null) {
+                return@post call.respond(
+                    HttpStatusCode.Forbidden,
+                    mapOf("error" to "payment_method_unavailable"),
+                )
+            }
             val req = try { call.receive<InvoiceReq>() } catch (_: Exception) {
                 return@post call.respond(HttpStatusCode.BadRequest)
             }
@@ -1603,13 +1636,19 @@ fun Application.apiRoutes(
 
         // Shop
         get("/api/shop") {
-            val uid = call.requireUserId() ?: return@get call.respond(HttpStatusCode.Unauthorized)
+            val auth = call.authContext() ?: return@get call.respond(HttpStatusCode.Unauthorized)
+            val uid = auth.userId
+            val browserCatalog = auth.channel == AuthChannel.BROWSER
             val language = onDbTransaction { Users.select { Users.id eq uid }.single()[Users.language] }
             val autoUntil = onDbTransaction { Users.select { Users.id eq uid }.single()[Users.autoFishUntil] }
             val lockedRodCodes = onDb { fishing.listRods(uid) }.filterNot { it.unlocked }.map { it.code }.toSet()
             val items = onDb { fishing.listShop(language) }
                 .map { cat ->
-                    val packs = cat.packs.filter { it.rodCode == null || it.rodCode in lockedRodCodes }
+                    val packs = cat.packs
+                        // Browser play is coins-only: the server builds the catalog,
+                        // so packages without a coin price never reach a browser.
+                        .filter { !browserCatalog || it.coinPrice != null }
+                        .filter { it.rodCode == null || it.rodCode in lockedRodCodes }
                     ShopCategoryDTO(
                         cat.id,
                         cat.name,
@@ -1628,6 +1667,7 @@ fun Application.apiRoutes(
                                 discountEnd = p.discountEnd?.toString(),
                                 coinPrice = p.coinPrice,
                                 rodCode = p.rodCode,
+                                coinOnly = browserCatalog,
                                 items = p.items.map { (lureName, qty) ->
                                     ShopPackageItemDTO(
                                         name = I18n.lure(lureName, language),
@@ -1643,8 +1683,19 @@ fun Application.apiRoutes(
         }
 
         post("/api/shop/{id}") {
-            val uid = call.requireUserId() ?: return@post call.respond(HttpStatusCode.Unauthorized)
+            val auth = call.authContext() ?: return@post call.respond(HttpStatusCode.Unauthorized)
+            val uid = auth.userId
             val id = call.parameters["id"] ?: return@post call.respond(HttpStatusCode.BadRequest)
+            if (auth.channel == AuthChannel.BROWSER) {
+                Metrics.counter(
+                    "shop_purchase_denied_total",
+                    mapOf("pack" to id, "currency" to "stars", "reason" to "browser_channel"),
+                )
+                return@post call.respond(
+                    HttpStatusCode.Forbidden,
+                    mapOf("error" to "payment_method_unavailable"),
+                )
+            }
             log.info("shop purchase click userId={} pack={}", uid, id)
             Metrics.counter(
                 "shop_purchase_click_total",
@@ -1701,8 +1752,19 @@ fun Application.apiRoutes(
         }
 
         post("/api/shop/{id}/play/complete") {
-            val uid = call.requireUserId() ?: return@post call.respond(HttpStatusCode.Unauthorized)
+            val auth = call.authContext() ?: return@post call.respond(HttpStatusCode.Unauthorized)
+            val uid = auth.userId
             val id = call.parameters["id"] ?: return@post call.respond(HttpStatusCode.BadRequest)
+            if (auth.channel == AuthChannel.BROWSER) {
+                Metrics.counter(
+                    "shop_purchase_denied_total",
+                    mapOf("pack" to id, "currency" to "play", "reason" to "browser_channel"),
+                )
+                return@post call.respond(
+                    HttpStatusCode.Forbidden,
+                    mapOf("error" to "payment_method_unavailable"),
+                )
+            }
             val req = try { call.receive<PlayPurchaseReq>() } catch (_: Exception) {
                 return@post call.respond(HttpStatusCode.BadRequest)
             }
@@ -1772,10 +1834,10 @@ fun Application.apiRoutes(
                 )
                 return@post call.respond(
                     HttpStatusCode.BadRequest,
-                    mapOf(
-                        "error" to "not_enough_coins",
-                        "balance" to e.balance,
-                        "required" to e.required,
+                    CoinPurchaseError(
+                        error = "not_enough_coins",
+                        balance = e.balance,
+                        required = e.required,
                     )
                 )
             } catch (_: FishingService.CoinPurchaseUnavailableException) {
