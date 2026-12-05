@@ -88,6 +88,7 @@ object DB {
                 AuthLoginAttempts,
                 BrowserSessions,
                 AccountLinkSessions,
+                TelegramOidcStates,
                 Locations,
                 Fish,
                 Lures,
@@ -1737,6 +1738,23 @@ object BrowserSessions : Table() {
     val userAgent = varchar("user_agent", 255).nullable()
     val rotatedTo = varchar("rotated_to", 64).nullable()
     val revokedAt = timestamp("revoked_at").nullable()
+
+    override val primaryKey = PrimaryKey(id)
+}
+
+object TelegramOidcStates : Table() {
+    val id = varchar("id", 64)
+    val kind = varchar("kind", 16)
+    val requesterUserId = reference("requester_user_id", Users).nullable()
+    /** SHA-256 of the browser binding cookie set before redirecting to Telegram. */
+    val bindingHash = varchar("binding_hash", 64)
+    /** PKCE S256 code verifier (server-side only). */
+    val codeVerifier = varchar("code_verifier", 128)
+    val nonce = varchar("nonce", 128)
+    val refToken = varchar("ref_token", 128).nullable()
+    val createdAt = timestamp("created_at").clientDefault { Instant.now() }
+    val expiresAt = timestamp("expires_at")
+    val consumedAt = timestamp("consumed_at").nullable()
 
     override val primaryKey = PrimaryKey(id)
 }

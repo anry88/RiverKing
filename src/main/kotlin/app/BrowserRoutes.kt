@@ -14,6 +14,7 @@ import io.ktor.server.request.httpMethod
 import io.ktor.server.request.path
 import io.ktor.server.request.receive
 import io.ktor.server.response.respond
+import io.ktor.server.response.respondRedirect
 import io.ktor.server.response.header
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
@@ -247,6 +248,8 @@ fun Application.browserRoutes(env: Env, fishing: FishingService, sessions: Brows
         )
     }
 
+    val oidc = TelegramOidcService(env, fishing)
+
     fun ApplicationCall.browserOriginAllowed(): Boolean = hasAllowedBrowserOrigin(env)
 
     routing {
@@ -344,6 +347,73 @@ fun Application.browserRoutes(env: Env, fishing: FishingService, sessions: Brows
             call.respondWithSession(created)
         }
 
+        post("/api/browser/auth/telegram/start") {
+            if (!oidc.enabled) {
+                return@post call.respond(HttpStatusCode.ServiceUnavailable, mapOf("error" to "telegram_oidc_disabled"))
+            }
+            if (!call.browserOriginAllowed()) {
+                return@post call.respond(HttpStatusCode.Forbidden, mapOf("error" to "browser_origin_rejected"))
+            }
+            val ref = try { call.receive<BrowserTelegramStartReq>() } catch (_: Exception) { BrowserTelegramStartReq() }.ref
+            val result = oidc.start(
+                kind = TelegramOidcService.Kind.LOGIN,
+                requesterUserId = null,
+                refToken = ref,
+                callbackUrl = telegramCallbackUrl(env),
+            )
+            call.setOidcBindingCookie(env, result.bindingCookieValue)
+            call.respond(BrowserTelegramStartDTO(result.authorizationUrl, result.expiresAt.epochSecond))
+        }
+
+        post("/api/browser/auth/telegram/link/start") {
+            if (!oidc.enabled) {
+                return@post call.respond(HttpStatusCode.ServiceUnavailable, mapOf("error" to "telegram_oidc_disabled"))
+            }
+            val resolved = call.guardBrowserMutation(env, sessions) ?: return@post
+            val result = oidc.start(
+                kind = TelegramOidcService.Kind.LINK,
+                requesterUserId = resolved.userId,
+                refToken = null,
+                callbackUrl = telegramCallbackUrl(env),
+            )
+            call.setOidcBindingCookie(env, result.bindingCookieValue)
+            call.respond(BrowserTelegramStartDTO(result.authorizationUrl, result.expiresAt.epochSecond))
+        }
+
+        get("/api/browser/auth/telegram/callback") {
+            val binding = call.request.cookies[TelegramOidcService.BINDING_COOKIE]
+            val currentUserId = call.resolveBrowserSession(env, sessions, touchIdle = false)?.userId
+            val callbackUrl = telegramCallbackUrl(env)
+            val result = oidc.handleCallback(
+                state = call.request.queryParameters["state"],
+                code = call.request.queryParameters["code"],
+                errorParam = call.request.queryParameters["error"],
+                bindingCookieValue = binding,
+                callbackUrl = callbackUrl,
+                currentBrowserUserId = currentUserId,
+            )
+            call.clearOidcBindingCookie(env)
+            val error = result.error
+            if (error != null) {
+                val conflict = if (error == "telegram_already_bound") "&oidc_conflict=1" else ""
+                return@get call.respondRedirect("/app?oidc_error=${error}$conflict")
+            }
+            val userId = result.userId ?: return@get call.respondRedirect("/app?oidc_error=invalid_state")
+            val created = DbExecution.blocking {
+                sessions.rotate(
+                    call.browserCookieToken(env),
+                    userId,
+                    call.request.headers[HttpHeaders.UserAgent],
+                )
+            }
+            call.setBrowserSessionCookie(env, created)
+            val target = when (result.kind) {
+                TelegramOidcService.Kind.LOGIN -> "/app?oidc=login_ok"
+                TelegramOidcService.Kind.LINK -> "/app?oidc=link_ok"
+            }
+            call.respondRedirect(target)
+        }
+
         get("/api/browser/session") {
             val token = call.browserCookieToken(env)
             val resolved = if (token == null) null else {
@@ -394,4 +464,40 @@ fun Application.browserRoutes(env: Env, fishing: FishingService, sessions: Brows
             call.respond(HttpStatusCode.NoContent)
         }
     }
+}
+
+@Serializable
+data class BrowserTelegramStartReq(val ref: String? = null)
+
+@Serializable
+data class BrowserTelegramStartDTO(val authorizationUrl: String, val expiresAt: Long)
+
+fun telegramCallbackUrl(env: Env): String = env.publicBaseUrl.trimEnd('/') + TelegramOidcService.CALLBACK_PATH
+
+fun ApplicationCall.setOidcBindingCookie(env: Env, value: String) {
+    response.cookies.append(
+        Cookie(
+            name = TelegramOidcService.BINDING_COOKIE,
+            value = value,
+            maxAge = TelegramOidcService.STATE_TTL.seconds.toInt(),
+            path = "/api/browser/auth/telegram",
+            secure = env.publicBaseUrl.startsWith("https", ignoreCase = true),
+            httpOnly = true,
+            extensions = mapOf("SameSite" to "Lax"),
+        )
+    )
+}
+
+fun ApplicationCall.clearOidcBindingCookie(env: Env) {
+    response.cookies.append(
+        Cookie(
+            name = TelegramOidcService.BINDING_COOKIE,
+            value = "",
+            maxAge = 0,
+            path = "/api/browser/auth/telegram",
+            secure = env.publicBaseUrl.startsWith("https", ignoreCase = true),
+            httpOnly = true,
+            extensions = mapOf("SameSite" to "Lax"),
+        )
+    )
 }

@@ -103,6 +103,7 @@ fun main() {
                         devMode: ${env.devMode},
                         botName: "${env.botName}",
                         googleClientId: "${env.googleAuthClientId}",
+                        telegramOidcEnabled: ${env.telegramOidcEnabled},
                         tgAnalytics: {
                             token: "${env.tgAnalyticsToken}",
                             scriptUrl: "${env.tgAnalyticsScriptUrl}",

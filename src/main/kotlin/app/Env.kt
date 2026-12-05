@@ -33,6 +33,9 @@ data class Env(
     val authRefreshTokenTtlDays: Long,
     val adminApiToken: String,
     val googleAuthClientId: String,
+    val telegramOidcClientId: String = "",
+    val telegramOidcClientSecret: String = "",
+    val telegramOidcEnabled: Boolean = false,
     val googlePlayPackageName: String,
     val googlePlayServiceAccountFile: String,
     val eventAssetsDir: String,
@@ -117,9 +120,16 @@ data class Env(
                 authRefreshTokenTtlDays = configuredValue("AUTH_REFRESH_TOKEN_TTL_DAYS")?.toLongOrNull() ?: 30L,
                 adminApiToken = configuredValue("ADMIN_API_TOKEN") ?: "",
                 googleAuthClientId = configuredValue("GOOGLE_AUTH_CLIENT_ID") ?: "",
+                telegramOidcClientId = configuredValue("TELEGRAM_OIDC_CLIENT_ID", "TELEGRAM_LOGIN_CLIENT_ID") ?: "",
+                telegramOidcClientSecret = configuredValue("TELEGRAM_OIDC_CLIENT_SECRET", "TELEGRAM_LOGIN_CLIENT_SECRET") ?: "",
                 googlePlayPackageName = configuredValue("GOOGLE_PLAY_PACKAGE_NAME") ?: "",
                 googlePlayServiceAccountFile = configuredValue("GOOGLE_PLAY_SERVICE_ACCOUNT_FILE") ?: "",
                 eventAssetsDir = configuredValue("EVENT_ASSETS_DIR") ?: "data/event-assets",
+                telegramOidcEnabled = configuredValue("TELEGRAM_OIDC_ENABLED")?.equals("true", ignoreCase = true)
+                    ?: (
+                        (configuredValue("TELEGRAM_OIDC_CLIENT_ID", "TELEGRAM_LOGIN_CLIENT_ID")?.isNotBlank() == true) &&
+                            (configuredValue("TELEGRAM_OIDC_CLIENT_SECRET", "TELEGRAM_LOGIN_CLIENT_SECRET")?.isNotBlank() == true)
+                        ),
                 browserSessionIdleTtlMinutes =
                     configuredValue("BROWSER_SESSION_IDLE_TTL_MINUTES")?.toLongOrNull()?.coerceAtLeast(1L) ?: 43_200L,
                 browserSessionAbsoluteTtlDays =

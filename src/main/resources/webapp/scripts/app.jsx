@@ -57,6 +57,10 @@ function BrowserAuthScreen({ onAuthenticated }){
   const googleClientId = BROWSER_CLIENT?.googleClientId || '';
   const tt = React.useMemo(() => (window.makeT || makeT)(lang), [lang]);
   const loginPattern = /^[a-z0-9._-]{3,32}$/;
+  const telegramOidcEnabled = Boolean(window.APP_CONFIG?.telegramOidcEnabled);
+  const oidcParams = React.useMemo(() => new URLSearchParams(window.location.search), []);
+  const oidcError = oidcParams.get('oidc_error');
+  const oidcConflict = oidcParams.get('oidc_conflict') === '1';
 
   React.useEffect(() => {
     document.documentElement.lang = lang;
@@ -136,6 +140,30 @@ function BrowserAuthScreen({ onAuthenticated }){
       else if(code === 'invalid_password') setError(tt('browserAuthInvalidPassword'));
       else if(code === 'too_many_attempts') setError(tt('browserAuthTooManyAttempts', e.retryAfterSeconds || 60));
       else setError(tt('browserAuthGenericError'));
+      setBusy(false);
+    }
+  }
+
+  async function telegramLogin(){
+    if(busy) return;
+    setBusy(true);
+    setError(null);
+    try{
+      const ref = BROWSER_CLIENT?.referralToken ? BROWSER_CLIENT.referralToken() : null;
+      const r = await fetch('/api/browser/auth/telegram/start', {
+        method: 'POST', credentials: 'include',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({ ref }),
+      });
+      const d = await r.json().catch(() => null);
+      if(!r.ok || !d?.authorizationUrl){
+        setError(tt('browserAuthGenericError'));
+        setBusy(false);
+        return;
+      }
+      window.location.href = d.authorizationUrl;
+    }catch(e){
+      setError(tt('browserAuthGenericError'));
       setBusy(false);
     }
   }
@@ -232,6 +260,19 @@ function BrowserAuthScreen({ onAuthenticated }){
                 : (mode === 'register' ? tt('browserAuthSubmitSignUp') : tt('browserAuthSubmitSignIn'))}
             </button>
           </form>
+          {telegramOidcEnabled && (
+            <button
+              type="button"
+              onClick={telegramLogin}
+              disabled={busy}
+              className="w-full py-2 mt-3 rounded-xl glass border border-white/10 disabled:opacity-60"
+            >{tt('browserAuthTelegram')}</button>
+          )}
+          {oidcConflict ? (
+            <div className="text-xs text-rose-300 bg-rose-900/30 rounded-lg px-3 py-2 mt-3">{tt('oidcConflict')}</div>
+          ) : (oidcError && (
+            <div className="text-xs text-rose-300 bg-rose-900/30 rounded-lg px-3 py-2 mt-3">{tt('oidcError')}</div>
+          ))}
           {googleClientId && (
             <>
               <div className="text-center text-[11px] opacity-60 my-3">{tt('browserAuthOr')}</div>
@@ -301,6 +342,31 @@ function AccountMenu({ me, onClose, onRefresh }){
     }
   }
 
+  const oidcParams = React.useMemo(() => new URLSearchParams(window.location.search), []);
+  const oidcNotice = oidcParams.get('oidc') === 'link_ok' ? 'ok'
+    : oidcParams.get('oidc_error') === 'telegram_already_bound' ? 'conflict'
+    : oidcParams.get('oidc_error') ? 'error' : null;
+  const telegramOidcEnabled = Boolean(window.APP_CONFIG?.telegramOidcEnabled);
+
+  async function startOidcLink(){
+    if(busy) return;
+    setBusy(true);
+    setStatus(null);
+    try{
+      const r = await fetch('/api/browser/auth/telegram/link/start', { method: 'POST', credentials: 'include' });
+      const d = await r.json().catch(() => null);
+      if(!r.ok || !d?.authorizationUrl){
+        setStatus('failed');
+        setBusy(false);
+        return;
+      }
+      window.location.href = d.authorizationUrl;
+    }catch(e){
+      setStatus('failed');
+      setBusy(false);
+    }
+  }
+
   async function logout(){
     if(busy) return;
     setBusy(true);
@@ -342,7 +408,17 @@ function AccountMenu({ me, onClose, onRefresh }){
             {link && <div className="text-xs opacity-70 text-center">{t('accountLinkPending')}</div>}
             {status === 'completed' && <div className="text-xs text-emerald-300 text-center">{t('accountLinkCompleted')}</div>}
             {status === 'expired' && <div className="text-xs text-rose-300 text-center">{t('accountLinkExpired')}</div>}
-            {status === 'failed' && <div className="text-xs text-rose-300 text-center">{t('accountLinkFailed')}</div>}
+            {status === 'failed' && <div className="text-xs text-rose-300 text-center">{t('accountLinkFailed')}</div>}            {oidcNotice === 'ok' && <div className="text-xs text-emerald-300 text-center">{t('oidcLinkOk')}</div>}
+            {oidcNotice === 'conflict' && <div className="text-xs text-rose-300 text-center">{t('oidcConflict')}</div>}
+            {oidcNotice === 'error' && <div className="text-xs text-rose-300 text-center">{t('oidcError')}</div>}            {status === 'failed' && <div className="text-xs text-rose-300 text-center">{t('accountLinkFailed')}</div>}
+            {telegramOidcEnabled && (
+              <button
+                type="button"
+                onClick={startOidcLink}
+                disabled={busy}
+                className="w-full py-2 rounded-xl glass border border-white/10 disabled:opacity-60"
+              >{t('accountLinkTelegram')} (OIDC)</button>
+            )}
           </div>
         )}
         {BROWSER_MODE && (
@@ -468,6 +544,14 @@ function App(){
   const handleBrowserAuthenticated = React.useCallback(() => {
     window.location.reload();
   }, []);
+  React.useEffect(() => {
+    if(!BROWSER_MODE) return;
+    const p = new URLSearchParams(window.location.search);
+    if(p.get('oidc') === 'link_ok' || p.get('oidc_error') === 'telegram_already_bound' || p.get('oidc_error')){
+      setAccountOpen(true);
+    }
+    if(p.get('oidc') === 'link_ok') reloadProfile();
+  }, [reloadProfile]);
   const [achievements, setAchievements] = React.useState([]);
   const [achievementsLoading, setAchievementsLoading] = React.useState(false);
   const [achievementsError, setAchievementsError] = React.useState(null);

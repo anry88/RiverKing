@@ -23,6 +23,8 @@ Website auth endpoints:
 - `POST /api/browser/auth/password/register`
 - `POST /api/browser/auth/password/login`
 - `POST /api/browser/auth/google`
+- `POST /api/browser/auth/telegram/start` → official Telegram Login OIDC (Authorization Code + PKCE S256, one-time state, server-side RS256 ID-token validation against Telegram JWKS; verified `sub` mapped to the same profile; new Telegram users go through normal onboarding)
+- `POST /api/browser/auth/telegram/link/start` → OIDC linking to the current profile; callback `GET /api/browser/auth/telegram/callback` is one-time and bound to the initiating browser + profile; conflicting Telegram ID returns `telegram_already_bound` + `oidc_conflict=1` (no auto-merge; offer sign-in to the linked profile)
 - `GET /api/browser/session` (restore / inspect the current session)
 - `POST /api/browser/logout`, `POST /api/browser/logout-all`
 
@@ -51,7 +53,7 @@ identity.
 | Quests | ✅ | ✅ | `/api/quests` |
 | Achievements | ✅ | ✅ | `/api/achievements*` |
 | Referrals | ✅ | ✅ | `GET/POST /api/referrals`; the link is shared, the channel decides the invite copy |
-| Link Telegram | ✅ `capabilities.linkTelegram` | ➖ already linked | `POST /api/auth/telegram/link/start` + status polling |
+| Link Telegram | ✅ `capabilities.linkTelegram` | ➖ already linked | `POST /api/auth/telegram/link/start` + status polling, or `POST /api/browser/auth/telegram/link/start` (Telegram Login OIDC) |
 | Telegram notifications | ➖ | ✅ | bot-delivered only |
 | Share catch card to Telegram | ➖ | ✅ | `POST /api/catches/{id}/send` returns `403 telegram_only` without `Users.tgId` |
 | Telegram bot commands | ➖ | ✅ | bot webhook requires a Telegram identity |
