@@ -36,6 +36,12 @@ data class Env(
     val googlePlayPackageName: String,
     val googlePlayServiceAccountFile: String,
     val eventAssetsDir: String,
+    val browserSessionIdleTtlMinutes: Long = 43_200L,
+    val browserSessionAbsoluteTtlDays: Long = 90L,
+    val browserSessionCookieName: String = "rksid",
+    val browserAllowedOrigins: List<String> = emptyList(),
+    val authLoginMaxAttempts: Int = 10,
+    val authLoginWindowMinutes: Long = 15,
 ) {
     companion object {
         private const val DEFAULT_ITCH_PROJECT_URL = "https://anry88.itch.io/river-king"
@@ -114,6 +120,24 @@ data class Env(
                 googlePlayPackageName = configuredValue("GOOGLE_PLAY_PACKAGE_NAME") ?: "",
                 googlePlayServiceAccountFile = configuredValue("GOOGLE_PLAY_SERVICE_ACCOUNT_FILE") ?: "",
                 eventAssetsDir = configuredValue("EVENT_ASSETS_DIR") ?: "data/event-assets",
+                browserSessionIdleTtlMinutes =
+                    configuredValue("BROWSER_SESSION_IDLE_TTL_MINUTES")?.toLongOrNull()?.coerceAtLeast(1L) ?: 43_200L,
+                browserSessionAbsoluteTtlDays =
+                    configuredValue("BROWSER_SESSION_ABSOLUTE_TTL_DAYS")?.toLongOrNull()?.coerceAtLeast(1L) ?: 90L,
+                browserSessionCookieName =
+                    configuredValue("BROWSER_SESSION_COOKIE_NAME")
+                        ?.takeIf { it.matches(Regex("^[A-Za-z0-9_-]{1,64}$")) }
+                        ?: "rksid",
+                browserAllowedOrigins =
+                    configuredValue("BROWSER_ALLOWED_ORIGINS")
+                        ?.split(',')
+                        ?.map { it.trim().trimEnd('/') }
+                        ?.filter { it.isNotEmpty() }
+                        ?: emptyList(),
+                authLoginMaxAttempts =
+                    configuredValue("AUTH_LOGIN_MAX_ATTEMPTS")?.toIntOrNull()?.coerceIn(1, 1_000) ?: 10,
+                authLoginWindowMinutes =
+                    configuredValue("AUTH_LOGIN_WINDOW_MINUTES")?.toLongOrNull()?.coerceIn(1L, 1_440L) ?: 15L,
             )
         }
 

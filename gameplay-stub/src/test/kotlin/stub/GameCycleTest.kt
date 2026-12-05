@@ -20,7 +20,7 @@ class GameCycleTest {
                 "/api/quests" -> "{}"
                 "/api/me" -> """{"dailyAvailable":true,"coins":$balance,"locationId":1,"lures":[$lure],"locations":[{"id":9,"isEvent":true,"unlocked":$event},{"id":1,"unlocked":true},{"id":2,"unlocked":false}]}"""
                 "/api/guide" -> """{"fish":[{"locationIds":[1],"lures":["Worm"]}]}"""
-                "/api/shop" -> """[{"packs":[{"id":"bait","coinPrice":360,"items":[{"name":"Worm","qty":20}]},{"id":"stars-only","coinPrice":null,"items":[{"name":"Worm","qty":50}]}]}]"""
+                "/api/shop" -> """[{"packs":[{"id":"fresh_topup_s","coinPrice":360,"items":[{"name":"Worm","qty":20}]},{"id":"fresh_crate_l","coinPrice":null,"items":[{"name":"Worm","qty":120}]}]}]"""
                 else -> error("Unexpected GET $path")
             }
             return Json.parseToJsonElement(body)
@@ -29,7 +29,7 @@ class GameCycleTest {
             calls += "POST $path"
             return when (path) {
                 "/api/bot/cast" -> Json.parseToJsonElement("""{"caught":true}""")
-                "/api/shop/bait/coins" -> { purchased = true; Json.parseToJsonElement("""{"lures":[$lure]}""") }
+                "/api/shop/fresh_topup_s/coins" -> { purchased = true; Json.parseToJsonElement("""{"lures":[$lure]}""") }
                 else -> JsonNull
             }
         }
@@ -50,7 +50,7 @@ class GameCycleTest {
         val affordable = Api(event = true, stock = false)
         assertEquals(GameCycle.Result.CAUGHT, GameCycle(affordable).run())
         assertTrue(affordable.calls.contains("POST /api/location/9"))
-        assertTrue(affordable.calls.contains("POST /api/shop/bait/coins"))
+        assertTrue(affordable.calls.contains("POST /api/shop/fresh_topup_s/coins"))
         val poor = Api(stock = false, balance = 10)
         assertEquals(GameCycle.Result.NO_BAIT, GameCycle(poor).run())
         assertFalse(poor.calls.any { it.startsWith("POST /api/shop") || it == "POST /api/bot/cast" })

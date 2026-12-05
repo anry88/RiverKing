@@ -79,11 +79,13 @@ function ShopTab({
                         </div>
                       </div>
                       <div className="flex flex-col items-end gap-1">
-                        <button
-                          type="button"
-                          onClick={()=>buyPack(item.id)}
-                          className="px-3 py-1 rounded-xl bg-emerald-600 hover:bg-emerald-500"
-                        >{`${item.price}★`}</button>
+                        {!item.coinOnly && (
+                          <button
+                            type="button"
+                            onClick={()=>buyPack(item.id)}
+                            className="px-3 py-1 rounded-xl bg-emerald-600 hover:bg-emerald-500"
+                          >{`${item.price}★`}</button>
+                        )}
                         {typeof item.coinPrice === 'number' && (
                           <button
                             type="button"
@@ -94,7 +96,7 @@ function ShopTab({
                             <span aria-hidden="true" className="leading-none">🪙</span>
                           </button>
                         )}
-                        {hasDiscount && (
+                        {!item.coinOnly && hasDiscount && (
                           <div className="text-xs text-right">
                             <div className="line-through opacity-60">{`${item.originalPrice}★`}</div>
                             <div className="opacity-70">{t('shopDiscountInfo', { percent: discountPercent })}</div>

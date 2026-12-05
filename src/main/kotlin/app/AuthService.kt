@@ -31,7 +31,17 @@ class AuthService(
         val refreshToken: String,
     )
 
-    class AuthException(message: String) : IllegalArgumentException(message)
+    open class AuthException(message: String) : IllegalArgumentException(message)
+
+    /** Raised when too many failed credential attempts happened inside the window. */
+    class TooManyAttemptsException(val retryAfterSeconds: Long) : AuthException("too_many_attempts")
+
+    private val loginAttempts = LoginAttemptLimiter(
+        maxAttempts = env.authLoginMaxAttempts,
+        windowMinutes = env.authLoginWindowMinutes,
+        secret = env.authTokenSecret,
+        clock = clock,
+    )
 
     private val tokens = AuthTokenCodec(
         secret = env.authTokenSecret,
@@ -82,6 +92,7 @@ class AuthService(
         language: String? = null,
         refToken: String? = null,
         deviceInfo: String? = null,
+        registrationSource: String? = null,
     ): AuthResult {
         val normalizedLogin = normalizeLogin(login)
         validateLogin(normalizedLogin)
@@ -96,7 +107,7 @@ class AuthService(
             val createdUserId = fishing.createUser(
                 language = language,
                 refToken = refToken,
-                registrationSource = refToken ?: "android_password",
+                registrationSource = registrationSource ?: refToken ?: "android_password",
             )
             PasswordCredentials.insert {
                 it[PasswordCredentials.userId] = createdUserId
@@ -121,31 +132,46 @@ class AuthService(
 
     fun loginPassword(login: String, password: String, deviceInfo: String? = null): AuthResult {
         val normalizedLogin = normalizeLogin(login)
-        validatePassword(password)
-        val userId = transaction {
-            val row = PasswordCredentials
-                .select { PasswordCredentials.login eq normalizedLogin }
-                .singleOrNull() ?: throw AuthException("invalid_credentials")
-            val verified = PasswordHasher.verify(password, row[PasswordCredentials.passwordHash])
-            if (!verified) throw AuthException("invalid_credentials")
-            val resolvedUserId = row[PasswordCredentials.userId].value
-            PasswordCredentials.update({ PasswordCredentials.id eq row[PasswordCredentials.id].value }) {
-                it[updatedAt] = clock.instant()
-            }
-            AuthIdentities.update({
-                (AuthIdentities.userId eq resolvedUserId) and
-                    (AuthIdentities.provider eq "password") and
-                    (AuthIdentities.subject eq normalizedLogin)
-            }) {
-                it[lastLoginAt] = clock.instant()
-            }
-            resolvedUserId
+        val rateLimit = loginAttempts.check(SCOPE_LOGIN, normalizedLogin)
+        if (!rateLimit.allowed) {
+            throw TooManyAttemptsException(rateLimit.retryAfterSeconds)
         }
+        validatePassword(password)
+        val userId = try {
+            transaction {
+                val row = PasswordCredentials
+                    .select { PasswordCredentials.login eq normalizedLogin }
+                    .singleOrNull() ?: throw AuthException("invalid_credentials")
+                val verified = PasswordHasher.verify(password, row[PasswordCredentials.passwordHash])
+                if (!verified) throw AuthException("invalid_credentials")
+                val resolvedUserId = row[PasswordCredentials.userId].value
+                PasswordCredentials.update({ PasswordCredentials.id eq row[PasswordCredentials.id].value }) {
+                    it[updatedAt] = clock.instant()
+                }
+                AuthIdentities.update({
+                    (AuthIdentities.userId eq resolvedUserId) and
+                        (AuthIdentities.provider eq "password") and
+                        (AuthIdentities.subject eq normalizedLogin)
+                }) {
+                    it[lastLoginAt] = clock.instant()
+                }
+                resolvedUserId
+            }
+        } catch (e: AuthException) {
+            loginAttempts.recordFailure(SCOPE_LOGIN, normalizedLogin)
+            throw e
+        }
+        loginAttempts.clear(SCOPE_LOGIN, normalizedLogin)
         fishing.ensureUserById(userId)
         return issueTokens(userId, deviceInfo)
     }
 
-    fun loginGoogle(idToken: String, refToken: String? = null, deviceInfo: String? = null): AuthResult {
+    fun loginGoogle(
+        idToken: String,
+        refToken: String? = null,
+        deviceInfo: String? = null,
+        registrationSource: String? = null,
+    ): AuthResult {
         val verifier = googleVerifier ?: throw AuthException("google_auth_disabled")
         val verified = verifier.verify(idToken) ?: throw AuthException("invalid_google_token")
         val subject = verified.payload.subject ?: throw AuthException("invalid_google_token")
@@ -165,7 +191,7 @@ class AuthService(
                 val createdUserId = fishing.createUser(
                     language = null,
                     refToken = refToken,
-                    registrationSource = refToken ?: "android_google",
+                    registrationSource = registrationSource ?: refToken ?: "android_google",
                 )
                 AuthIdentities.insert {
                     it[userId] = createdUserId
@@ -240,6 +266,7 @@ class AuthService(
     }
 
     companion object {
+        private const val SCOPE_LOGIN = "login"
         private val LOGIN_REGEX = Regex("^[a-z0-9._-]{3,32}$")
     }
 }
