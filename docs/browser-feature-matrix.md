@@ -22,7 +22,8 @@ Website auth endpoints:
 
 - `POST /api/browser/auth/password/register`
 - `POST /api/browser/auth/password/login`
-- `POST /api/browser/auth/google`
+- `POST /api/browser/auth/google` (Google Identity Services idToken)
+- `POST /api/browser/auth/google-oidc/start` + `GET /api/browser/auth/google-oidc/callback` (official Google web OIDC: server-side code exchange, PKCE S256, one-time state, nonce, RS256 signature + claims validation, verified `sub`; existing `provider="google"` Android identity opens same profile; email match alone does not link; `GOOGLE_OIDC_ENABLED` + `GOOGLE_OIDC_CLIENT_ID`/`GOOGLE_OIDC_CLIENT_SECRET`; `google_oidc_disabled` when off)
 - `POST /api/browser/auth/telegram/start` → official Telegram Login OIDC (Authorization Code + PKCE S256, one-time state, server-side RS256 ID-token validation against Telegram JWKS; verified `sub` mapped to the same profile; new Telegram users go through normal onboarding)
 - `POST /api/browser/auth/telegram/link/start` → OIDC linking to the current profile; callback `GET /api/browser/auth/telegram/callback` is one-time and bound to the initiating browser + profile; conflicting Telegram ID returns `telegram_already_bound` + `oidc_conflict=1` (no auto-merge; offer sign-in to the linked profile)
 - `GET /api/browser/session` (restore / inspect the current session)

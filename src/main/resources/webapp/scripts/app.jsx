@@ -58,6 +58,7 @@ function BrowserAuthScreen({ onAuthenticated }){
   const tt = React.useMemo(() => (window.makeT || makeT)(lang), [lang]);
   const loginPattern = /^[a-z0-9._-]{3,32}$/;
   const telegramOidcEnabled = Boolean(window.APP_CONFIG?.telegramOidcEnabled);
+  const googleOidcEnabled = Boolean(window.APP_CONFIG?.googleOidcEnabled);
   const oidcParams = React.useMemo(() => new URLSearchParams(window.location.search), []);
   const oidcError = oidcParams.get('oidc_error');
   const oidcConflict = oidcParams.get('oidc_conflict') === '1';
@@ -142,6 +143,20 @@ function BrowserAuthScreen({ onAuthenticated }){
       else setError(tt('browserAuthGenericError'));
       setBusy(false);
     }
+  }
+
+  async function googleOidcLogin(){
+    if(busy) return;
+    setBusy(true); setError(null);
+    try{
+      const ref = BROWSER_CLIENT?.referralToken ? BROWSER_CLIENT.referralToken() : null;
+      const r = await fetch('/api/browser/auth/google-oidc/start', {
+        method:'POST', credentials:'include', headers:{'Content-Type':'application/json','Accept':'application/json'}, body: JSON.stringify({ref}),
+      });
+      const d = await r.json().catch(()=>null);
+      if(!r.ok || !d?.authorizationUrl){ setError(tt('browserAuthGenericError')); setBusy(false); return; }
+      window.location.href = d.authorizationUrl;
+    }catch(e){ setError(tt('browserAuthGenericError')); setBusy(false); }
   }
 
   async function telegramLogin(){
@@ -273,6 +288,11 @@ function BrowserAuthScreen({ onAuthenticated }){
           ) : (oidcError && (
             <div className="text-xs text-rose-300 bg-rose-900/30 rounded-lg px-3 py-2 mt-3">{tt('oidcError')}</div>
           ))}
+          {googleOidcEnabled && (
+            <button type="button" onClick={googleOidcLogin} disabled={busy}
+              className="w-full py-2 mt-3 rounded-xl glass border border-white/10 disabled:opacity-60"
+            >{tt('browserAuthGoogle')}</button>
+          )}
           {googleClientId && (
             <>
               <div className="text-center text-[11px] opacity-60 my-3">{tt('browserAuthOr')}</div>
