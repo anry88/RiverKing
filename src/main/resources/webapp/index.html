@@ -241,6 +241,27 @@
       100% { opacity: 0; transform: scale(1.65); }
     }
 
+    .bite-splash-drops::before,
+    .bite-splash-drops::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 42%;
+      width: 4px;
+      height: 4px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, .85);
+      animation: biteDrop .6s ease-out infinite;
+    }
+
+    .bite-splash-drops::after { animation-delay: .25s; margin-left: 8px; }
+
+    @keyframes biteDrop {
+      0% { opacity: .9; transform: translate(-2px, -2px) scale(.5); }
+      60% { opacity: .7; }
+      100% { opacity: 0; transform: translate(6px, -18px) scale(1.2); }
+    }
+
     .bobber-cast {
       width: 24px;
       height: 24px;

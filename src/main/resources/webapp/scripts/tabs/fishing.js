@@ -683,7 +683,7 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
       let submerge;
       if (state === 'biting') {
         const extraWave = Math.sin((t * Math.PI * 2) / (basePeriod * 0.75));
-        const sinkOffset = proMode ? 10 : 0;
+        const sinkOffset = proMode ? 16 : 0;
         offset = sinkOffset + mainWave * 6.5 + extraWave * 1.8;
         tilt = Math.sin((t * Math.PI * 2) / (basePeriod * 0.9)) * 6.5;
         submerge = offset > 0 ? Math.min(1, offset / 11) : 0;
@@ -764,11 +764,14 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
   const rodW = rodBaseWidth * rodScale;
   const rodH = rodBaseHeight * rodScale;
 
-  const baseDesiredX = w * ROD_BASE_X_FRACTION;
-  const rodLeft = baseDesiredX - rodW * ROD_BASE_ANCHOR.x;
-
-  const rodBottomOvershoot = proMode ? h * 0.16 : Math.min(Math.max(h * 0.08, 50), 140);
-  const rodTop = h - rodH + rodBottomOvershoot;
+  // In pro mode the rod butt sits exactly in the bottom-right corner of the
+  // stage: the handle continues past both edges and is clipped by overflow.
+  const rodLeft = proMode
+    ? w - rodW * ROD_BASE_ANCHOR.x
+    : w * ROD_BASE_X_FRACTION - rodW * ROD_BASE_ANCHOR.x;
+  const rodTop = proMode
+    ? h - rodH * ROD_BASE_ANCHOR.y
+    : h - rodH + Math.min(Math.max(h * 0.08, 50), 140);
 
   const tipX = rodLeft + rodW * rodTipAnchor.x;
   const tipY = rodTop + rodH * rodTipAnchor.y;
@@ -1440,6 +1443,7 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
           <>
             <div className="absolute inset-0 rounded-full ripple"></div>
             <div className={`absolute inset-0 bite-splash ${tapping ? 'bite-splash-tap' : 'bite-splash-bite'}`}></div>
+            <div className="absolute inset-0 bite-splash-drops"></div>
           </>
         )}
       </div>
