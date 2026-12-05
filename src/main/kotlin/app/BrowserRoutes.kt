@@ -28,6 +28,15 @@ import java.time.Instant
 /** Header that must echo the per-session CSRF token on state-changing browser calls. */
 const val BROWSER_CSRF_HEADER = "X-CSRF-Token"
 
+/**
+ * Header the website sends on every API call. It lets the backend pick the
+ * browser session over a Mini App session cookie that happens to share the same
+ * cookie jar (for example Telegram Web on desktop), so two profiles never leak
+ * into each other.
+ */
+const val BROWSER_CLIENT_HEADER = "X-RiverKing-Client"
+const val BROWSER_CLIENT_VALUE = "browser"
+
 /** Browser sessions are resolved once per request and stored here. */
 val BrowserSessionAttributeKey = AttributeKey<BrowserSessionService.Resolved>("BrowserSession")
 

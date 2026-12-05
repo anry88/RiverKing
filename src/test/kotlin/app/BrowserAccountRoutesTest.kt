@@ -32,6 +32,10 @@ import org.jetbrains.exposed.sql.select
 import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
 import support.testEnv
+import java.net.URLEncoder
+import java.nio.charset.StandardCharsets
+import javax.crypto.Mac
+import javax.crypto.spec.SecretKeySpec
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -199,6 +203,76 @@ class BrowserAccountRoutesTest {
     }
 
     @Test
+    fun `browser can start telegram link while legacy android stays gated`() = testApplication {
+        val env = accountEnv("browser-telegram-link")
+        application { installModule(env) }
+        val registered = browserRegister("river.link", "password123")
+
+        val browserStart = client.post("/api/auth/telegram/link/start") {
+            header(HttpHeaders.Cookie, registered.cookie)
+            header(HttpHeaders.Origin, origin)
+        }
+        assertEquals(HttpStatusCode.OK, browserStart.status)
+        val telegramLink = json.parseToJsonElement(browserStart.bodyAsText())
+            .jsonObject.getValue("telegramLink").jsonPrimitive.content
+        assertTrue(telegramLink.startsWith("https://t.me/river_king_bot?start=link_"))
+
+        // The same flow without a browser session still requires Android version headers.
+        val legacy = client.post("/api/auth/telegram/link/start")
+        assertEquals(HttpStatusCode.UpgradeRequired, legacy.status)
+    }
+
+    @Test
+    fun `browser channel header isolates browser session from a mini app session cookie`() = testApplication {
+        val env = accountEnv("browser-channel-isolation")
+        application { installModule(env) }
+
+        val registered = browserRegister("river.isolated", "password123")
+        val browserUserId = assertNotNull(registered.user).id
+
+        // Log a Telegram Mini App session in the same cookie jar.
+        val initData = signedTelegramInitData(
+            botToken = env.botToken,
+            userJson = """{"id":779,"first_name":"Mini"}""",
+        )
+        val telegramAuth = client.post("/api/auth/telegram") { header("Telegram-Init-Data", initData) }
+        assertEquals(HttpStatusCode.OK, telegramAuth.status)
+        val telegramCookie = assertNotNull(telegramAuth.headers[HttpHeaders.SetCookie]).substringBefore(';')
+
+        val bothCookies = listOfNotNull(registered.cookie, telegramCookie).joinToString("; ")
+
+        // Without the browser header a Mini App session keeps working.
+        val miniApp = client.get("/api/me") { header(HttpHeaders.Cookie, bothCookies) }
+        assertEquals(HttpStatusCode.OK, miniApp.status)
+        assertEquals("sid", telegramCookie.substringBefore('='))
+        val miniAppId = json.parseToJsonElement(miniApp.bodyAsText()).jsonObject
+            .getValue("id").jsonPrimitive.content.toLong()
+        assertTrue(miniAppId != browserUserId)
+
+        // With the header the browser session wins and is never confused with sid.
+        val browser = client.get("/api/me") {
+            header(HttpHeaders.Cookie, bothCookies)
+            header(BROWSER_CLIENT_HEADER, BROWSER_CLIENT_VALUE)
+        }
+        assertEquals(HttpStatusCode.OK, browser.status)
+        val browserId = json.parseToJsonElement(browser.bodyAsText()).jsonObject
+            .getValue("id").jsonPrimitive.content.toLong()
+        assertEquals(browserUserId, browserId)
+        assertEquals(
+            listOf("coins"),
+            json.parseToJsonElement(browser.bodyAsText()).jsonObject
+                .getValue("capabilities").jsonObject.getValue("shop").jsonArray.map { it.jsonPrimitive.content },
+        )
+
+        // Browser header without a valid browser session is rejected, never downgraded to sid.
+        val downgraded = client.get("/api/me") {
+            header(HttpHeaders.Cookie, telegramCookie)
+            header(BROWSER_CLIENT_HEADER, BROWSER_CLIENT_VALUE)
+        }
+        assertEquals(HttpStatusCode.Unauthorized, downgraded.status)
+    }
+
+    @Test
     fun `duplicate sign-up and account deletion never touch another profile`() = testApplication {
         val env = accountEnv("browser-duplicates")
         application { installModule(env) }
@@ -311,5 +385,29 @@ class BrowserAccountRoutesTest {
 
     private fun passwordCredentialCount(login: String): Int = transaction {
         PasswordCredentials.select { PasswordCredentials.login eq login }.count().toInt()
+    }
+
+    private fun signedTelegramInitData(botToken: String, userJson: String): String {
+        val params = linkedMapOf(
+            "auth_date" to "1710000000",
+            "query_id" to "AAEAAAE",
+            "user" to userJson,
+        )
+        val dataCheckString = params.toList()
+            .sortedBy { it.first }
+            .joinToString("\n") { (key, value) -> "$key=$value" }
+        val secretKey = hmacSha256("WebAppData".toByteArray(StandardCharsets.UTF_8), botToken.toByteArray(StandardCharsets.UTF_8))
+        val hash = hmacSha256(secretKey, dataCheckString.toByteArray(StandardCharsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+        val encodedParams = params.entries.joinToString("&") { (key, value) ->
+            "${URLEncoder.encode(key, StandardCharsets.UTF_8)}=${URLEncoder.encode(value, StandardCharsets.UTF_8)}"
+        }
+        return "$encodedParams&hash=$hash"
+    }
+
+    private fun hmacSha256(key: ByteArray, data: ByteArray): ByteArray {
+        val mac = Mac.getInstance("HmacSHA256")
+        mac.init(SecretKeySpec(key, "HmacSHA256"))
+        return mac.doFinal(data)
     }
 }

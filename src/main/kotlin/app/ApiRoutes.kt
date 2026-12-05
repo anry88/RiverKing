@@ -102,7 +102,13 @@ fun Application.apiRoutes(
             ?.equals(AndroidUpdateService.PLATFORM_ANDROID, ignoreCase = true) == true
         val bearerAuth = request.headers[HttpHeaders.Authorization]
             ?.startsWith("Bearer ", ignoreCase = true) == true
-        val mobileAuthFlow = mobileVersionGuardPrefixes.any { path.startsWith(it) }
+        // Browser sessions reach the shared Telegram-link flow with an rksid
+        // cookie instead of Android version headers. The flow is identical on
+        // both surfaces, so a browser session must not be treated as a legacy
+        // Android build.
+        val browserTelegramLink = path.startsWith("/api/auth/telegram/link/") &&
+            browserCookieToken(env) != null
+        val mobileAuthFlow = mobileVersionGuardPrefixes.any { path.startsWith(it) } && !browserTelegramLink
         return explicitAndroid || bearerAuth || mobileAuthFlow
     }
 
@@ -732,8 +738,15 @@ fun Application.apiRoutes(
      * (shop payments) must switch on this value, never on client headers.
      */
     suspend fun ApplicationCall.authContext(): AuthContext? {
-        sessions.get<AppSession>()?.userId?.let {
-            return AuthContext(onDb { fishing.touchAuthenticatedUserById(it) }, AuthChannel.TELEGRAM_MINI_APP)
+        val browserClient = request.headers[BROWSER_CLIENT_HEADER]
+            ?.equals(BROWSER_CLIENT_VALUE, ignoreCase = true) == true
+        // The website declares its channel explicitly. When it does, never fall
+        // back to an AppSession cookie: a shared cookie jar (Telegram Web on
+        // desktop) must not make the site act as a different profile.
+        if (!browserClient) {
+            sessions.get<AppSession>()?.userId?.let {
+                return AuthContext(onDb { fishing.touchAuthenticatedUserById(it) }, AuthChannel.TELEGRAM_MINI_APP)
+            }
         }
         resolveBrowserSession(env, browserSessions)?.let { resolved ->
             return AuthContext(onDb { fishing.touchAuthenticatedUserById(resolved.userId) }, AuthChannel.BROWSER)

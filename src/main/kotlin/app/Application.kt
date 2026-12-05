@@ -102,6 +102,7 @@ fun main() {
                     window.APP_CONFIG = {
                         devMode: ${env.devMode},
                         botName: "${env.botName}",
+                        googleClientId: "${env.googleAuthClientId}",
                         tgAnalytics: {
                             token: "${env.tgAnalyticsToken}",
                             scriptUrl: "${env.tgAnalyticsScriptUrl}",

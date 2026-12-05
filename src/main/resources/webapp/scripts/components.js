@@ -28,7 +28,7 @@ function StatChip({icon,label,value,active=false,onClick}){
   );
 }
 
-function Header({me,lang,onEditNickname,onOpenLocations,onOpenBaits,onOpenRods,onToggleLanguage}){
+function Header({me,lang,onEditNickname,onOpenLocations,onOpenBaits,onOpenRods,onToggleLanguage,onOpenAccount}){
   const currentLoc = (me.locations.find(x=>x.id===me.locationId)||{}).name||'—';
   const curLure = me.lures.find(l=>l.id===me.currentLureId);
   const lureName = curLure?.displayName || (curLure ? translateLure(curLure.name) : null);
@@ -55,6 +55,17 @@ function Header({me,lang,onEditNickname,onOpenLocations,onOpenBaits,onOpenRods,o
               {option.label}
             </button>
           ))}
+          {onOpenAccount && (
+            <button
+              type="button"
+              onClick={onOpenAccount}
+              className="px-2 py-1 rounded-md text-white/70 hover:text-white/90"
+              aria-label={t('accountTitle')}
+              title={t('accountTitle')}
+            >
+              👤
+            </button>
+          )}
         </div>
         <button onClick={onEditNickname} className="text-sm font-medium hover:underline leading-tight mb-5">
           {me.username || '—'}
@@ -285,7 +296,7 @@ function rodBonusText(rod){
   return t('rodNoBonus');
 }
 
-function RodsDrawer({open,onClose,me,onSelect,onUnlock}){
+function RodsDrawer({open,onClose,me,onSelect,onUnlock,canBuyStars=true}){
   const rods = me.rods || [];
   return (
     <div className={`fixed inset-0 z-50 ${open?'' :'pointer-events-none'}`}>
@@ -303,7 +314,7 @@ function RodsDrawer({open,onClose,me,onSelect,onUnlock}){
             const isCurrent = me.currentRodId===rod.id;
             const unlockKg = Number(rod.unlockKg).toFixed(0);
             const price = typeof rod.priceStars === 'number' ? rod.priceStars : null;
-            const priceText = price != null ? `${price}⭐` : null;
+            const priceText = canBuyStars && price != null ? `${price}⭐` : null;
             const bonusText = rodBonusText(rod);
             const bonusLine = bonusText ? t('rodBonusLine', bonusText) : '';
             const info = locked
@@ -391,7 +402,8 @@ function CatchDetailsModal({catchData, me, onClose}){
   const fishImg = fishUnlocked && catchData.fish ? FISH_IMG[catchData.fish] : null;
   const rarityClass = catchData.rarity && rarityColors[catchData.rarity] ? rarityColors[catchData.rarity] : '';
   const isOwnCatch = catchData.userId != null && me?.id != null && Number(catchData.userId) === Number(me.id);
-  const canSend = Boolean(isOwnCatch && catchData.id && catchData.fish);
+  const telegramShareAllowed = me?.capabilities ? me.capabilities.shareCatchToTelegram === true : true;
+  const canSend = Boolean(isOwnCatch && catchData.id && catchData.fish && telegramShareAllowed);
   const locationBg = React.useMemo(()=>{
     if(catchData.locationImageUrl) return catchData.locationImageUrl;
     if(catchData.locationBg) return catchData.locationBg;
