@@ -85,6 +85,7 @@ object DB {
                 AuthIdentities,
                 PasswordCredentials,
                 AuthSessions,
+                AuthLoginAttempts,
                 BrowserSessions,
                 AccountLinkSessions,
                 Locations,
@@ -208,6 +209,8 @@ object DB {
         createIndex("ReferralRewards_user_claimed", ReferralRewards.tableName, listOf("user_id", "claimed"))
         createIndex("Users_referred_by", Users.tableName, listOf("referred_by"))
         createIndex("AuthSessions_user", AuthSessions.tableName, listOf("user_id"))
+        createIndex("AuthLoginAttempts_lookup", AuthLoginAttempts.tableName, listOf("scope", "subject_hash", "attempted_at"))
+        createIndex("AuthLoginAttempts_time", AuthLoginAttempts.tableName, listOf("attempted_at"))
         createIndex("BrowserSessions_user", BrowserSessions.tableName, listOf("user_id", "revoked_at"))
         createIndex("AccountLinkSessions_requester_user", AccountLinkSessions.tableName, listOf("requester_user_id"))
         createIndex("AccountLinkSessions_resolved_user", AccountLinkSessions.tableName, listOf("resolved_user_id"))
@@ -1714,6 +1717,13 @@ object AuthSessions : Table() {
     val deviceInfo = varchar("device_info", 255).nullable()
 
     override val primaryKey = PrimaryKey(id)
+}
+
+object AuthLoginAttempts : LongIdTable() {
+    /** Throttling scope ("login"); the identifier is stored only as an HMAC-SHA256 digest. */
+    val scope = varchar("scope", 32)
+    val subjectHash = varchar("subject_hash", 64)
+    val attemptedAt = timestamp("attempted_at").clientDefault { Instant.now() }
 }
 
 object BrowserSessions : Table() {

@@ -12,7 +12,9 @@ import io.ktor.server.application.call
 import io.ktor.server.request.header
 import io.ktor.server.request.httpMethod
 import io.ktor.server.request.path
+import io.ktor.server.request.receive
 import io.ktor.server.response.respond
+import io.ktor.server.response.header
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.routing
@@ -50,6 +52,23 @@ data class BrowserSessionDTO(
     /** Absolute session deadline after which a new login is required. */
     val expiresAt: Long? = null,
 )
+
+@Serializable
+data class BrowserPasswordRegisterReq(
+    val login: String,
+    val password: String,
+    val language: String? = null,
+    val ref: String? = null,
+)
+
+@Serializable
+data class BrowserPasswordLoginReq(val login: String, val password: String)
+
+@Serializable
+data class BrowserGoogleAuthReq(val idToken: String, val ref: String? = null)
+
+@Serializable
+data class TooManyAttemptsError(val error: String, val retryAfterSeconds: Long)
 
 fun ApplicationCall.browserCookieToken(env: Env): String? =
     request.cookies[env.browserSessionCookieName]?.trim()?.takeIf { it.isNotEmpty() }
@@ -169,6 +188,7 @@ fun Application.installBrowserMutationGuard(env: Env, sessions: BrowserSessionSe
         // Sign-in/sign-up endpoints verify their own proof (initData signature,
         // password, provider token) before any session exists to protect.
         if (call.request.path().startsWith("/api/auth/")) return@intercept
+        if (call.request.path().startsWith("/api/browser/auth/")) return@intercept
         if (call.browserCookieToken(env) == null) return@intercept
         if (call.resolveBrowserSession(env, sessions, touchIdle = false) == null) {
             // Expired/revoked cookie: reject instead of silently downgrading.
@@ -194,7 +214,127 @@ fun Application.installBrowserMutationGuard(env: Env, sessions: BrowserSessionSe
 }
 
 fun Application.browserRoutes(env: Env, fishing: FishingService, sessions: BrowserSessionService) {
+    val auth = AuthService(env, fishing)
+
+    suspend fun ApplicationCall.respondWithSession(
+        created: BrowserSessionService.Created,
+    ) {
+        val displayName = DbExecution.blocking { fishing.displayName(created.userId) }
+        val language = DbExecution.blocking { fishing.userLanguage(created.userId) }
+        setBrowserSessionCookie(env, created)
+        respond(
+            BrowserSessionDTO(
+                authenticated = true,
+                user = BrowserSessionUserDTO(
+                    id = created.userId,
+                    username = displayName,
+                    needsNickname = displayName == null,
+                    language = language,
+                ),
+                csrfToken = created.csrfToken,
+                idleExpiresAt = created.idleExpiresAt.epochSecond,
+                expiresAt = created.absoluteExpiresAt.epochSecond,
+            )
+        )
+    }
+
+    fun ApplicationCall.browserOriginAllowed(): Boolean = hasAllowedBrowserOrigin(env)
+
     routing {
+        post("/api/browser/auth/password/register") {
+            if (!call.browserOriginAllowed()) {
+                return@post call.respond(HttpStatusCode.Forbidden, mapOf("error" to "browser_origin_rejected"))
+            }
+            val req = try { call.receive<BrowserPasswordRegisterReq>() } catch (_: Exception) {
+                return@post call.respond(HttpStatusCode.BadRequest)
+            }
+            val result = try {
+                DbExecution.blocking {
+                    auth.registerPassword(
+                        login = req.login,
+                        password = req.password,
+                        language = req.language,
+                        refToken = req.ref,
+                        deviceInfo = call.request.headers[HttpHeaders.UserAgent],
+                        registrationSource = "browser_password",
+                    )
+                }
+            } catch (e: AuthService.AuthException) {
+                return@post call.respond(HttpStatusCode.BadRequest, mapOf("error" to e.message))
+            }
+            val created = DbExecution.blocking {
+                sessions.rotate(
+                    call.browserCookieToken(env),
+                    result.userId,
+                    call.request.headers[HttpHeaders.UserAgent],
+                )
+            }
+            call.respondWithSession(created)
+        }
+
+        post("/api/browser/auth/password/login") {
+            if (!call.browserOriginAllowed()) {
+                return@post call.respond(HttpStatusCode.Forbidden, mapOf("error" to "browser_origin_rejected"))
+            }
+            val req = try { call.receive<BrowserPasswordLoginReq>() } catch (_: Exception) {
+                return@post call.respond(HttpStatusCode.BadRequest)
+            }
+            val result = try {
+                DbExecution.blocking {
+                    auth.loginPassword(
+                        login = req.login,
+                        password = req.password,
+                        deviceInfo = call.request.headers[HttpHeaders.UserAgent],
+                    )
+                }
+            } catch (e: AuthService.TooManyAttemptsException) {
+                call.response.header(HttpHeaders.RetryAfter, e.retryAfterSeconds.toString())
+                return@post call.respond(
+                    HttpStatusCode.TooManyRequests,
+                    TooManyAttemptsError("too_many_attempts", e.retryAfterSeconds),
+                )
+            } catch (e: AuthService.AuthException) {
+                return@post call.respond(HttpStatusCode.Unauthorized, mapOf("error" to e.message))
+            }
+            val created = DbExecution.blocking {
+                sessions.rotate(
+                    call.browserCookieToken(env),
+                    result.userId,
+                    call.request.headers[HttpHeaders.UserAgent],
+                )
+            }
+            call.respondWithSession(created)
+        }
+
+        post("/api/browser/auth/google") {
+            if (!call.browserOriginAllowed()) {
+                return@post call.respond(HttpStatusCode.Forbidden, mapOf("error" to "browser_origin_rejected"))
+            }
+            val req = try { call.receive<BrowserGoogleAuthReq>() } catch (_: Exception) {
+                return@post call.respond(HttpStatusCode.BadRequest)
+            }
+            val result = try {
+                DbExecution.blocking {
+                    auth.loginGoogle(
+                        idToken = req.idToken,
+                        refToken = req.ref,
+                        deviceInfo = call.request.headers[HttpHeaders.UserAgent],
+                        registrationSource = "browser_google",
+                    )
+                }
+            } catch (e: AuthService.AuthException) {
+                return@post call.respond(HttpStatusCode.Unauthorized, mapOf("error" to e.message))
+            }
+            val created = DbExecution.blocking {
+                sessions.rotate(
+                    call.browserCookieToken(env),
+                    result.userId,
+                    call.request.headers[HttpHeaders.UserAgent],
+                )
+            }
+            call.respondWithSession(created)
+        }
+
         get("/api/browser/session") {
             val token = call.browserCookieToken(env)
             val resolved = if (token == null) null else {

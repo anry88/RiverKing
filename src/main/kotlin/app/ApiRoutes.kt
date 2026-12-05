@@ -941,6 +941,12 @@ fun Application.apiRoutes(
             }
             val result = try {
                 onDb { auth.loginPassword(req.login, req.password, call.deviceInfo()) }
+            } catch (e: AuthService.TooManyAttemptsException) {
+                call.response.header(HttpHeaders.RetryAfter, e.retryAfterSeconds.toString())
+                return@post call.respond(
+                    HttpStatusCode.TooManyRequests,
+                    TooManyAttemptsError("too_many_attempts", e.retryAfterSeconds),
+                )
             } catch (e: AuthService.AuthException) {
                 return@post call.respond(HttpStatusCode.Unauthorized, mapOf("error" to e.message))
             }
@@ -978,7 +984,8 @@ fun Application.apiRoutes(
 
         // Profile
         get("/api/me") {
-            val uid = call.requireUserId() ?: return@get call.respond(HttpStatusCode.Unauthorized)
+            val authContext = call.authContext() ?: return@get call.respond(HttpStatusCode.Unauthorized)
+            val uid = authContext.userId
             onDb { fishing.resetStaleCasting(uid) }
             val language = onDbTransaction { Users.select { Users.id eq uid }.single()[Users.language] }
             val lures = onDb { fishing.listLures(uid) }.map {
@@ -1051,6 +1058,45 @@ fun Application.apiRoutes(
             val todayCoins = onDb { fishing.todayCoins(uid) }
 
             @Serializable
+            data class MeCapabilitiesDTO(
+                val play: Boolean,
+                val clubs: Boolean,
+                val tournaments: Boolean,
+                val events: Boolean,
+                val quests: Boolean,
+                val achievements: Boolean,
+                val referrals: Boolean,
+                val linkTelegram: Boolean,
+                val telegramNotifications: Boolean,
+                val shareCatchToTelegram: Boolean,
+                /** Payment methods the server accepts for the credential that authenticated this request. */
+                val shop: List<String>,
+            )
+
+            val paymentMethods = buildList {
+                add("coins")
+                if (authContext.channel == AuthChannel.TELEGRAM_MINI_APP || authContext.channel == AuthChannel.DEV) {
+                    add("telegram_stars")
+                }
+                if (authContext.channel == AuthChannel.BEARER || authContext.channel == AuthChannel.DEV) {
+                    add("play")
+                }
+            }
+            val capabilities = MeCapabilitiesDTO(
+                play = true,
+                clubs = true,
+                tournaments = true,
+                events = true,
+                quests = true,
+                achievements = true,
+                referrals = true,
+                linkTelegram = !telegramLinked,
+                telegramNotifications = telegramLinked,
+                shareCatchToTelegram = telegramLinked,
+                shop = paymentMethods,
+            )
+
+            @Serializable
             data class MeResp(
                 val id: Long,
                 val username: String?,
@@ -1075,6 +1121,7 @@ fun Application.apiRoutes(
                 val telegramLinked: Boolean,
                 val telegramUsername: String? = null,
                 val authProviders: List<String> = emptyList(),
+                val capabilities: MeCapabilitiesDTO,
             )
             call.respond(
                 MeResp(
@@ -1101,6 +1148,7 @@ fun Application.apiRoutes(
                     telegramLinked,
                     telegramUsername,
                     authProviders,
+                    capabilities,
                 )
             )
         }

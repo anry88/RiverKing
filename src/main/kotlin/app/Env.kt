@@ -40,6 +40,8 @@ data class Env(
     val browserSessionAbsoluteTtlDays: Long = 90L,
     val browserSessionCookieName: String = "rksid",
     val browserAllowedOrigins: List<String> = emptyList(),
+    val authLoginMaxAttempts: Int = 10,
+    val authLoginWindowMinutes: Long = 15,
 ) {
     companion object {
         private const val DEFAULT_ITCH_PROJECT_URL = "https://anry88.itch.io/river-king"
@@ -132,6 +134,10 @@ data class Env(
                         ?.map { it.trim().trimEnd('/') }
                         ?.filter { it.isNotEmpty() }
                         ?: emptyList(),
+                authLoginMaxAttempts =
+                    configuredValue("AUTH_LOGIN_MAX_ATTEMPTS")?.toIntOrNull()?.coerceIn(1, 1_000) ?: 10,
+                authLoginWindowMinutes =
+                    configuredValue("AUTH_LOGIN_WINDOW_MINUTES")?.toLongOrNull()?.coerceIn(1L, 1_440L) ?: 15L,
             )
         }
 
