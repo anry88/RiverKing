@@ -220,6 +220,27 @@
       box-shadow: 0 0 0 10px rgba(255, 255, 255, .14);
     }
 
+    .bite-splash::before,
+    .bite-splash::after {
+      content: "";
+      position: absolute;
+      inset: -8px;
+      border-radius: 9999px;
+      border: 1.5px solid rgba(255, 255, 255, .55);
+      background: radial-gradient(circle, rgba(255,255,255,.18) 0%, transparent 62%);
+      animation: bitePulse 0.55s ease-out infinite;
+    }
+
+    .bite-splash::after { animation-delay: 0.18s; }
+
+    .bite-splash-tap::before,
+    .bite-splash-tap::after { border-color: rgba(255, 238, 150, .75); }
+
+    @keyframes bitePulse {
+      0% { opacity: .85; transform: scale(.55); }
+      100% { opacity: 0; transform: scale(1.65); }
+    }
+
     .bobber-cast {
       width: 24px;
       height: 24px;

@@ -767,7 +767,7 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
   const baseDesiredX = w * ROD_BASE_X_FRACTION;
   const rodLeft = baseDesiredX - rodW * ROD_BASE_ANCHOR.x;
 
-  const rodBottomOvershoot = proMode ? -h * 0.28 : Math.min(Math.max(h * 0.08, 50), 140);
+  const rodBottomOvershoot = proMode ? h * 0.16 : Math.min(Math.max(h * 0.08, 50), 140);
   const rodTop = h - rodH + rodBottomOvershoot;
 
   const tipX = rodLeft + rodW * rodTipAnchor.x;
@@ -1169,15 +1169,18 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
       }
     }
     if (casting || !castReady) return;
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    const pointerId = event.pointerId ?? 1;
     proPointerRef.current = {
-      id: event.pointerId,
+      id: pointerId,
       x: event.clientX,
       y: event.clientY,
       startedAt: performance.now(),
       dx: 0,
       dy: 0,
     };
-    event.currentTarget.setPointerCapture?.(event.pointerId);
+    try { event.currentTarget.setPointerCapture?.(pointerId); } catch (err) { /* synthetic pointers may not have capturable ids */ }
+    event.preventDefault();
   }, [biting, castReady, casting, onHook, onTap, panoramicMode, proMode, tapping]);
 
   const handleProPointerMove = React.useCallback((event) => {
@@ -1198,7 +1201,8 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
       }
     }
     const active = proPointerRef.current;
-    if (!proMode || !active || active.id !== event.pointerId) return;
+    const pointerId = event.pointerId ?? active?.id ?? 1;
+    if (!proMode || !active || active.id !== pointerId) return;
     active.dx = event.clientX - active.x;
     active.dy = event.clientY - active.y;
     event.preventDefault();
@@ -1216,11 +1220,19 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
       }
     }
     const active = proPointerRef.current;
-    if (!proMode || !active || active.id !== event.pointerId) return;
+    const pointerId = event.pointerId ?? active?.id ?? 1;
+    if (!proMode || !active || active.id !== pointerId) return;
     proPointerRef.current = null;
-    event.currentTarget.releasePointerCapture?.(event.pointerId);
+    try { event.currentTarget.releasePointerCapture?.(pointerId); } catch (err) { /* synthetic pointers may not have capturable ids */ }
     if (cancelled) return;
-    const distance = Math.hypot(active.dx, active.dy);
+    const dx = Number.isFinite(event.clientX) && Number.isFinite(event.clientY) ? event.clientX - active.x : active.dx;
+    const dy = Number.isFinite(event.clientX) && Number.isFinite(event.clientY) ? event.clientY - active.y : active.dy;
+    const finalDx = Math.abs(dx) > Math.abs(active.dx) || active.dx === 0 ? dx : active.dx;
+    const finalDy = Math.abs(dy) > Math.abs(active.dy) || active.dy === 0 ? dy : active.dy;
+    active.dx = finalDx;
+    active.dy = finalDy;
+    const distance = Math.hypot(finalDx, finalDy);
+    event.preventDefault();
     const elapsedMs = performance.now() - active.startedAt;
     if (
       panoramicMode &&
@@ -1244,8 +1256,8 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
     }
     if (distance < 40 || casting || !castReady) return;
     onCast?.(proFishingCastSpotFromSwipe(
-      active.dx,
-      active.dy,
+      finalDx,
+      finalDy,
       w,
       h,
       elapsedMs,
@@ -1424,7 +1436,12 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
             }}
           />
         </div>
-        {showRipple && <div className="absolute inset-0 rounded-full ripple"></div>}
+        {showRipple && (
+          <>
+            <div className="absolute inset-0 rounded-full ripple"></div>
+            <div className={`absolute inset-0 bite-splash ${tapping ? 'bite-splash-tap' : 'bite-splash-bite'}`}></div>
+          </>
+        )}
       </div>
 
       <AssetImage
