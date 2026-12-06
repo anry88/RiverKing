@@ -125,6 +125,15 @@ class TelegramLinkService(
         }
     }
 
+    fun failSession(sessionToken: String, purpose: String, errorCode: String) {
+        transaction {
+            AccountLinkSessions.update({ (AccountLinkSessions.id eq sessionToken) and (AccountLinkSessions.purpose eq purpose) }) {
+                it[AccountLinkSessions.status] = "failed"
+                it[AccountLinkSessions.errorCode] = errorCode
+            }
+        }
+    }
+
     fun pollBrowserLogin(sessionToken: String): BrowserLoginStatus {
         val session = transaction { loadSession(sessionToken, LinkPurpose.BROWSER_LOGIN) }
             ?: return BrowserLoginStatus(status = "failed", error = "invalid_session")

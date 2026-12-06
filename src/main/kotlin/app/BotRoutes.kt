@@ -2454,16 +2454,36 @@ fun Application.botRoutes(env: Env) {
                                 )
                         ) {
                             val telegramUser = from ?: return false
-                            val result = telegramLinks.completeFromTelegramCommand(
-                                rawToken = payload,
-                                tgUser = TgWebAppAuth.TgUser(
-                                    id = telegramUser.id,
-                                    firstName = telegramUser.first_name,
-                                    lastName = telegramUser.last_name,
-                                    username = telegramUser.username,
-                                    languageCode = telegramUser.language_code,
-                                ),
-                            )
+                            val result = runCatching {
+                                telegramLinks.completeFromTelegramCommand(
+                                    rawToken = payload,
+                                    tgUser = TgWebAppAuth.TgUser(
+                                        id = telegramUser.id,
+                                        firstName = telegramUser.first_name,
+                                        lastName = telegramUser.last_name,
+                                        username = telegramUser.username,
+                                        languageCode = telegramUser.language_code,
+                                    ),
+                                )
+                            }.getOrElse { e ->
+                                log.error("telegram link/login completion failed payload={}", payload, e)
+                                val purpose = when {
+                                    payload.startsWith("blogin_") -> "browser_login"
+                                    payload.startsWith("login_") -> "mobile_login"
+                                    else -> "telegram_link"
+                                }
+                                val prefix = when (purpose) {
+                                    "browser_login" -> "blogin_"
+                                    "mobile_login" -> "login_"
+                                    else -> "link_"
+                                }
+                                runCatching { telegramLinks.failSession(payload.removePrefix(prefix), purpose, "link_failed") }
+                                TelegramLinkService.TelegramStartCommandResult(
+                                    kind = purpose,
+                                    code = "link_failed",
+                                    language = if ((telegramUser.language_code ?: "").startsWith("ru")) "ru" else "en",
+                                )
+                            }
                             val (message, markup) = startPayloadMessage(result)
                             trySend(chatId, message, markup, replyTo)
                             return true
