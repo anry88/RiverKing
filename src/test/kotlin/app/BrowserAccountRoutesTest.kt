@@ -1,5 +1,9 @@
 package app
 
+import ch.qos.logback.classic.Logger
+import ch.qos.logback.classic.spi.ILoggingEvent
+import ch.qos.logback.core.read.ListAppender
+
 import db.DB
 import db.PasswordCredentials
 import db.Users
@@ -31,6 +35,8 @@ import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.select
 import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
+import org.slf4j.LoggerFactory
+import util.Metrics
 import support.testEnv
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
@@ -38,6 +44,7 @@ import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
@@ -110,6 +117,40 @@ class BrowserAccountRoutesTest {
         val androidMeBody = json.parseToJsonElement(androidMe.bodyAsText()).jsonObject
         assertEquals(userId, androidMeBody.getValue("id").jsonPrimitive.content.toLong())
         assertEquals("River Shared", androidMeBody.getValue("username").jsonPrimitive.content)
+    }
+
+    @Test
+    fun `browser auth keeps request metadata but not credentials in telemetry`() = testApplication {
+        application { installModule(accountEnv("browser-auth-telemetry")) }
+        val logger = LoggerFactory.getLogger("Api") as Logger
+        val captured = ListAppender<ILoggingEvent>().apply { start() }
+        logger.addAppender(captured)
+        try {
+            val login = "test.telemetry"
+            val password = "SyntheticPasswordOnly_20261206"
+            val pathMarker = "SyntheticPathMarkerOnly20261206"
+            val queryMarker = "SyntheticQueryMarkerOnly20261206"
+            assertEquals(HttpStatusCode.OK, browserRegisterRaw(login, password).status)
+            assertEquals(HttpStatusCode.OK, browserLoginRaw(login, password).status)
+            val statusPath = "/api/browser/auth/telegram/bot/status"
+            assertEquals(HttpStatusCode.OK, client.get("$statusPath/$pathMarker?probe=$queryMarker").status)
+
+            val lines = captured.list.joinToString("\n") { it.formattedMessage }
+            val metrics = Metrics.dump()
+            for (marker in listOf(login, password, pathMarker, queryMarker)) {
+                assertFalse(lines.contains(marker), "Request data must not appear in the API log")
+                assertFalse(metrics.contains(marker), "Request data must not appear in metrics")
+            }
+            assertTrue(lines.contains("call POST /api/browser/auth/password/login"))
+            assertTrue(lines.contains("done GET $statusPath/{token} status=200"))
+            assertTrue(metrics.lineSequence().any {
+                it.startsWith("api_call_status_total{") &&
+                    it.contains("path=\"$statusPath/{token}\"") && it.contains("status=\"200\"")
+            })
+        } finally {
+            logger.detachAppender(captured)
+            captured.stop()
+        }
     }
 
     @Test

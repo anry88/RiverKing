@@ -112,30 +112,10 @@ fun Application.apiRoutes(
         return explicitAndroid || bearerAuth || mobileAuthFlow
     }
 
-    // Use the Plugins phase so that sessions are already available
-    // when logging each incoming request. Intercepting earlier can
-    // cause SessionNotYetConfiguredException for routes like `/app`
-    // that are served before the Sessions plugin runs.
-    suspend fun ApplicationCall.requestBodyForLog(path: String): String {
-        if (request.httpMethod !in listOf(HttpMethod.Post, HttpMethod.Put, HttpMethod.Patch)) return ""
-        if (path == "/bot" || path.startsWith("/api/auth/")) {
-            val length = request.headers[HttpHeaders.ContentLength]
-            return if (length == null) "<redacted>" else "<redacted:${length}b>"
-        }
-        return try {
-            val text = receiveText()
-            if (text.length <= 512) {
-                text
-            } else {
-                text.take(512) + "...[truncated ${text.length} chars]"
-            }
-        } catch (_: Exception) {
-            ""
-        }
-    }
-
+    // Log only a method and a path label; never read request bodies, headers or query values for telemetry.
     intercept(ApplicationCallPipeline.Plugins) {
         val path = call.request.path()
+        val telemetryPath = authSafeTelemetryPath(path)
         val method = call.request.httpMethod.value
         val trackRequest = path != "/metrics"
         val startedAtNanos = System.nanoTime()
@@ -148,10 +128,10 @@ fun Application.apiRoutes(
             if (update.mandatory) {
                 call.respond(HttpStatusCode.UpgradeRequired, update)
                 if (trackRequest) {
-                    Metrics.counter("api_call_total", mapOf("path" to path, "method" to method))
+                    Metrics.counter("api_call_total", mapOf("path" to telemetryPath, "method" to method))
                     Metrics.counter(
                         "api_call_status_total",
-                        mapOf("path" to path, "method" to method, "status" to HttpStatusCode.UpgradeRequired.value.toString()),
+                        mapOf("path" to telemetryPath, "method" to method, "status" to HttpStatusCode.UpgradeRequired.value.toString()),
                     )
                 }
                 finish()
@@ -159,22 +139,11 @@ fun Application.apiRoutes(
             }
         }
         if (trackRequest) {
-            val session = call.sessions.get<AppSession>()
-            val userId = session?.userId
-            val params = call.parameters.entries().associate { it.key to it.value.joinToString(",") }
-            val body = call.requestBodyForLog(path)
-            log.info(
-                "call {} {} userId={} params={} body={}",
-                method,
-                call.request.uri,
-                userId,
-                params,
-                body
-            )
+            log.info("call {} {}", method, telemetryPath)
             Metrics.counter(
                 "api_call_total",
                 mapOf(
-                    "path" to path,
+                    "path" to telemetryPath,
                     "method" to method
                 )
             )
@@ -184,7 +153,7 @@ fun Application.apiRoutes(
         } finally {
             if (trackRequest) {
                 val durationMs = (System.nanoTime() - startedAtNanos) / 1_000_000.0
-                val tags = mapOf("path" to path, "method" to method)
+                val tags = mapOf("path" to telemetryPath, "method" to method)
                 Metrics.counter("api_call_duration_ms_count", tags)
                 Metrics.counter("api_call_duration_ms_sum", tags, durationMs)
                 Metrics.gauge("api_call_duration_ms_last", durationMs, tags)
@@ -197,7 +166,7 @@ fun Application.apiRoutes(
                 log.info(
                     "done {} {} status={} durationMs={}",
                     method,
-                    call.request.uri,
+                    telemetryPath,
                     call.response.status()?.value ?: 0,
                     "%.1f".format(java.util.Locale.US, durationMs),
                 )
