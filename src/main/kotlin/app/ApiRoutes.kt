@@ -53,6 +53,7 @@ import service.SpecialEventService
 import util.FishingNetworkMetrics
 import util.Metrics
 import java.io.File
+import java.security.MessageDigest
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -61,6 +62,10 @@ import java.time.ZoneId
 enum class AuthChannel { TELEGRAM_MINI_APP, BROWSER, BEARER, DEV }
 
 data class AuthContext(val userId: Long, val channel: AuthChannel)
+
+private val versionedStartupArt = Regex("""web-startup/[^/]+/[^/]+-[0-9a-f]{12}\.webp""")
+private val versionedContentArt = Regex("""web-content/[0-9a-f]{12}/(?:thumb|full)/[^/]+/[^/]+\.webp""")
+
 
 @Serializable
 data class DailyRewardItemDTO(val name: String, val qty: Int)
@@ -954,7 +959,11 @@ fun Application.apiRoutes(
         }
 
         get("/api/assets/{path...}") {
-            call.requireUserId() ?: return@get call.respond(HttpStatusCode.Unauthorized)
+            call.response.header(HttpHeaders.Vary, "Cookie, Authorization")
+            if (call.requireUserId() == null) {
+                call.response.header(HttpHeaders.CacheControl, "no-store")
+                return@get call.respond(HttpStatusCode.Unauthorized)
+            }
             val segments = call.parameters.getAll("path")?.takeIf { it.isNotEmpty() }
                 ?: return@get call.respond(HttpStatusCode.NotFound)
             val sanitized = segments.map { it.trim() }
@@ -969,12 +978,25 @@ fun Application.apiRoutes(
             val resourceStream = call.application.environment.classLoader
                 .getResourceAsStream(resourcePath)
                 ?: return@get call.respond(HttpStatusCode.NotFound)
-            val bytes = withContext(Dispatchers.IO) {
-                resourceStream.use { it.readBytes() }
+            val immutable = versionedStartupArt.matches(relativePath) || versionedContentArt.matches(relativePath)
+            val (bytes, etag) = withContext(Dispatchers.IO) {
+                val data = resourceStream.use { it.readBytes() }
+                // Legacy names are stable while bytes can change after a release.
+                val hash = if (immutable) null else MessageDigest.getInstance("SHA-256")
+                    .digest(data).joinToString("") { "%02x".format(it) }
+                data to hash?.let { "\"$it\"" }
             }
             val contentType = ContentType.fromFilePath(relativePath).firstOrNull()
                 ?: ContentType.Application.OctetStream
-            call.response.header(HttpHeaders.CacheControl, "public, max-age=31536000, immutable")
+            val policy = if (immutable) "private, max-age=31536000, immutable" else "private, no-cache"
+            call.response.header(HttpHeaders.CacheControl, policy)
+            if (etag != null) {
+                call.response.header(HttpHeaders.ETag, etag)
+                val revalidation = call.request.headers.getAll(HttpHeaders.IfNoneMatch).orEmpty()
+                    .flatMap { it.split(',') }
+                    .any { it.trim().let { value -> value == "*" || value.removePrefix("W/") == etag } }
+                if (revalidation) return@get call.respond(HttpStatusCode.NotModified)
+            }
             call.respondBytes(bytes, contentType)
         }
 

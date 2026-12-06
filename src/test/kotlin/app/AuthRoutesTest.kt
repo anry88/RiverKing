@@ -105,6 +105,40 @@ class AuthRoutesTest {
     )
 
     @Test
+    fun `protected art revalidates legacy bytes without a shared cache`() = testApplication {
+        val env = testEnv("asset-cache").copy(botToken = "test-bot-token", botName = "river_king_bot", devMode = false)
+        application { installAuthTestModule(env) }
+        val register = client.post("/api/auth/password/register") {
+            androidClientHeaders()
+            header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+            setBody("""{"login":"asset.qa","password":"password123","language":"en"}""")
+        }
+        assertEquals(HttpStatusCode.OK, register.status)
+        val auth = json.decodeFromString<AuthResponse>(register.bodyAsText())
+        val legacy = "/api/assets/backgrounds/pond.png"
+        val first = client.get(legacy) { androidClientHeaders(); bearerAuth(auth.accessToken) }
+        assertEquals(HttpStatusCode.OK, first.status)
+        assertEquals("private, no-cache", first.headers[HttpHeaders.CacheControl])
+        val tag = assertNotNull(first.headers[HttpHeaders.ETag])
+        val second = client.get(legacy) {
+            androidClientHeaders(); bearerAuth(auth.accessToken)
+            header(HttpHeaders.IfNoneMatch, "W/$tag")
+        }
+        assertEquals(HttpStatusCode.NotModified, second.status)
+        assertEquals(tag, second.headers[HttpHeaders.ETag])
+        val unauthorized = client.get(legacy) {
+            androidClientHeaders(); header(HttpHeaders.IfNoneMatch, tag)
+        }
+        assertEquals(HttpStatusCode.Unauthorized, unauthorized.status)
+        assertEquals("no-store", unauthorized.headers[HttpHeaders.CacheControl])
+        val versioned = client.get("/api/assets/web-startup/backgrounds/pond-0849d0e92cc4.webp") {
+            androidClientHeaders(); bearerAuth(auth.accessToken)
+        }
+        assertEquals(HttpStatusCode.OK, versioned.status)
+        assertEquals("private, max-age=31536000, immutable", versioned.headers[HttpHeaders.CacheControl])
+    }
+
+    @Test
     fun `password auth uses shared me endpoint and refresh logout flow`() = testApplication {
         val env = testEnv("password-auth-routes").copy(
             botToken = "test-bot-token",
