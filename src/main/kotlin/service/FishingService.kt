@@ -1811,11 +1811,14 @@ class FishingService(private val clock: Clock = Clock.systemUTC()) {
             it[InventoryLures.qty] = q - 1
         }
         val newLure = ensureCurrentLure(userId)
-        Users.update({ Users.id eq userId }) {
+        // Two starts can both read isCasting=false before the inventory
+        // lock. Recheck atomically; the loser must roll back its debit.
+        val claimed = Users.update({ (Users.id eq userId) and (Users.isCasting eq false) }) {
             it[Users.isCasting] = true
             it[Users.castLureId] = lureId
             it[Users.lastCastAt] = clock.instant()
         }
+        require(claimed == 1) { "casting" }
         val lureChanged = newLure != lureId
         var newLureName: String? = null
         var recommendedRodId: Long? = null
