@@ -187,6 +187,7 @@ data class CatchStatsUiState(
 )
 
 data class RiverKingUiState(
+    val boardsRevision: Long = 0,
     val loading: Boolean = true,
     val me: MeResponseDto? = null,
     val authProvider: String? = null,
@@ -1954,6 +1955,7 @@ class RiverKingViewModel(
                 applyPostCatchProfileUpdate(cast, isNewFish)
                 _state.update {
                     it.copy(
+                        boardsRevision = if (cast.caught) it.boardsRevision + 1 else it.boardsRevision,
                         fishing = it.fishing.copy(
                             lastCast = cast,
                             lastCatchWasNewFish = isNewFish,
@@ -1966,8 +1968,6 @@ class RiverKingViewModel(
                         refreshQuests = cast.questProgressChanged || cast.questUpdates.isNotEmpty(),
                         refreshAchievements = cast.achievements.isNotEmpty(),
                     )
-                    loadTournaments(force = true)
-                    if (state.value.club.loaded) loadClub(force = true)
                 }
                 startCooldown(triggerAutoCast = cast.caught && cast.autoFish && state.value.fishing.autoCastEnabled)
                 val caught = cast.catch

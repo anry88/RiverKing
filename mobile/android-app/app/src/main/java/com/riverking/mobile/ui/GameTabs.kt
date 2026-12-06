@@ -788,7 +788,9 @@ private fun LeadersScreen(
     val ratingsBadge = state.tournaments.prizes.any(::isRatingPrize)
     val achievementsBadge = state.guide.achievements.any { it.claimable }
 
-    LaunchedEffect(section) {
+    // Reconcile tournament data on entry and if an in-flight catch finishes
+    // with the tournament screen visible. Fishing does not fetch standings.
+    LaunchedEffect(section, state.boardsRevision.takeIf { section == LeaderSection.TOURNAMENTS }) {
         when (section) {
             LeaderSection.TOURNAMENTS -> onReloadTournaments(true)
             LeaderSection.RATINGS -> onReloadRatings(true)
@@ -2528,6 +2530,10 @@ private fun ClubScreen(
     var chatScrollAction by rememberSaveable(club?.id) { mutableStateOf("bottom") }
     var chatSizeBeforeOlder by rememberSaveable(club?.id) { mutableStateOf(0) }
     val chatListState = rememberLazyListState()
+
+    LaunchedEffect(state.boardsRevision) {
+        onReloadClub(true)
+    }
 
     LaunchedEffect(chatOpen, state.club.chat.size, state.club.chatLoading, state.club.chatOlderLoading) {
         if (!chatOpen || state.club.chatLoading || state.club.chat.isEmpty()) return@LaunchedEffect
