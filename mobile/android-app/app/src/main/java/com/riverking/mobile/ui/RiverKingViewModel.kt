@@ -221,6 +221,9 @@ class RiverKingViewModel(
     private val _state = MutableStateFlow(RiverKingUiState())
     val state: StateFlow<RiverKingUiState> = _state.asStateFlow()
 
+    private fun newGuideCache() = GuideRequestCache(viewModelScope, repository::loadGuide)
+
+    private var guideCache = newGuideCache()
     private var waitJob: Job? = null
     private var biteJob: Job? = null
     private var tapJob: Job? = null
@@ -403,7 +406,7 @@ class RiverKingViewModel(
                 val me = repository.updateNickname(nickname)
                 applyProfileUpdate(me)
                 _state.update { it.copy(working = false) }
-                warmupPlayerSurfaces()
+                warmupPlayerSurfaces(forceGuide = false)
             } catch (error: Throwable) {
                 val message = describeError(error)
                 _state.update {
@@ -421,12 +424,18 @@ class RiverKingViewModel(
             _state.update { it.copy(working = true, error = null) }
             try {
                 val me = repository.changeLanguage(language)
+                val languageChanged = me.language != state.value.me?.language
+                if (languageChanged) guideCache = newGuideCache()
                 applyProfileUpdate(me)
                 _state.update {
                     it.copy(
                         working = false,
-                        ratings = it.ratings.copy(loaded = false),
-                        guide = it.guide.copy(loaded = false),
+                        ratings = it.ratings.copy(
+                            loaded = false,
+                            loading = !languageChanged && it.ratings.loading,
+                            fishOptions = if (languageChanged) emptyList() else it.ratings.fishOptions,
+                        ),
+                        guide = it.guide.copy(loaded = false, loading = !languageChanged && it.guide.loading),
                         shop = it.shop.copy(loaded = false),
                         tournaments = it.tournaments.copy(loaded = false, selectedTournament = null),
                     )
@@ -779,10 +788,12 @@ class RiverKingViewModel(
         val me = state.value.me ?: return
         if (state.value.ratings.loading) return
         if (!force && state.value.ratings.loaded) return
+        val cache = guideCache
         viewModelScope.launch {
             _state.update { it.copy(ratings = it.ratings.copy(loading = true), error = null) }
             try {
-                val guide = if (state.value.ratings.fishOptions.isEmpty()) repository.loadGuide() else null
+                val guide = if (state.value.ratings.fishOptions.isEmpty()) cache.load() else null
+                if (cache !== guideCache) return@launch
                 val ratingsState = state.value.ratings
                 val fishOptions = guide?.fish ?: ratingsState.fishOptions
                 val normalizedFishId = if (isFishFilterValidForLocation(fishOptions, ratingsState.fishId, ratingsState.locationId)) {
@@ -806,6 +817,7 @@ class RiverKingViewModel(
                 } else {
                     raw
                 }
+                if (cache !== guideCache) return@launch
                 _state.update {
                     it.copy(
                         ratings = it.ratings.copy(
@@ -818,6 +830,8 @@ class RiverKingViewModel(
                     )
                 }
             } catch (error: Throwable) {
+                if (error is CancellationException) throw error
+                if (cache !== guideCache) return@launch
                 val message = describeError(error)
                 _state.update {
                     it.copy(
@@ -844,11 +858,12 @@ class RiverKingViewModel(
         if (state.value.me == null) return
         if (state.value.guide.loading) return
         if (!force && state.value.guide.loaded) return
+        val cache = guideCache
         viewModelScope.launch {
             _state.update { it.copy(guide = it.guide.copy(loading = true), error = null) }
             try {
                 val data = coroutineScope {
-                    val guide = async { repository.loadGuide() }
+                    val guide = async { cache.load() }
                     val achievements = async { repository.loadAchievements() }
                     val quests = async { repository.loadQuests() }
                     GuideUiState(
@@ -859,6 +874,7 @@ class RiverKingViewModel(
                         quests = quests.await(),
                     )
                 }
+                if (cache !== guideCache) return@launch
                 _state.update {
                     val previousGuide = it.guide
                     it.copy(
@@ -875,6 +891,8 @@ class RiverKingViewModel(
                     )
                 }
             } catch (error: Throwable) {
+                if (error is CancellationException) throw error
+                if (cache !== guideCache) return@launch
                 val message = describeError(error)
                 _state.update {
                     it.copy(
@@ -1413,6 +1431,7 @@ class RiverKingViewModel(
         cancelTelegramJobs()
         viewModelScope.launch {
             repository.logout()
+            guideCache = newGuideCache()
             _state.value = RiverKingUiState(
                 loading = false,
                 login = repository.lastLoginDraft(),
@@ -1428,6 +1447,7 @@ class RiverKingViewModel(
             _state.update { it.copy(working = true, error = null) }
             try {
                 repository.deleteAccount()
+                guideCache = newGuideCache()
                 _state.value = RiverKingUiState(
                     loading = false,
                     login = repository.lastLoginDraft(),
@@ -1595,6 +1615,7 @@ class RiverKingViewModel(
     }
 
     private fun onAuthenticated(me: MeResponseDto) {
+        guideCache = newGuideCache()
         _state.update {
             RiverKingUiState(
                 loading = false,
@@ -1778,8 +1799,8 @@ class RiverKingViewModel(
         return me.locationId.toString()
     }
 
-    private fun warmupPlayerSurfaces() {
-        loadGuide(force = true)
+    private fun warmupPlayerSurfaces(forceGuide: Boolean = true) {
+        loadGuide(force = forceGuide)
         loadShop(force = true)
         if (shouldExposeReferralPanel(state.value)) {
             loadReferrals(force = true)
