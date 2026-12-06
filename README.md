@@ -217,7 +217,8 @@ Use [config.example.properties](config.example.properties) as the starting point
 - `BROWSER_SESSION_COOKIE_NAME`
 - `BROWSER_ALLOWED_ORIGINS`
 - `ADMIN_API_TOKEN`
-- `GOOGLE_AUTH_CLIENT_ID`
+- `GOOGLE_AUTH_CLIENT_ID` — Google OAuth web client ID; required for any Google sign-in to appear (browser Google Identity Services button + backend ID-token verification; Android reads it via `RIVERKING_GOOGLE_AUTH_CLIENT_ID`). Without it the Google button is hidden.
+- `GOOGLE_OIDC_ENABLED` — set `true` to show browser "Continue with Google" via the OIDC authorization-code flow instead of GSI; requires `GOOGLE_OIDC_CLIENT_ID` (falls back to `GOOGLE_AUTH_CLIENT_ID`) and `GOOGLE_OIDC_CLIENT_SECRET`, else it stays hidden.
 - `GOOGLE_PLAY_PACKAGE_NAME`
 - `GOOGLE_PLAY_SERVICE_ACCOUNT_FILE`
 - `TG_ANALYTICS_TOKEN`
