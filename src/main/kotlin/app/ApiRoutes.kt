@@ -50,6 +50,7 @@ import service.SpecialEventClubMemberLeaderboard
 import service.SpecialEventLeaderboard
 import service.SpecialEventPersonalEntry
 import service.SpecialEventService
+import util.FishingNetworkMetrics
 import util.Metrics
 import java.io.File
 import java.time.Instant
@@ -2102,17 +2103,36 @@ fun Application.apiRoutes(
 
         // Start cast: consume lure and validate
         post("/api/start-cast") {
-            val uid = call.requireUserId() ?: return@post call.respond(HttpStatusCode.Unauthorized)
+            val started = System.nanoTime()
+            var channel: AuthChannel? = null
+            var outcome: FishingNetworkMetrics.Result? = FishingNetworkMetrics.Result.ERROR
             try {
+                val auth = call.authContext()
+                if (auth == null) {
+                    outcome = FishingNetworkMetrics.Result.UNAUTHORIZED
+                    return@post call.respond(HttpStatusCode.Unauthorized)
+                }
+                channel = auth.channel
                 val includeArtHint = call.request.queryParameters["artHint"] == "1"
-                val result = onDb { fishing.startCast(uid, includeArtHint) }
+                val result = onDb { fishing.startCast(auth.userId, includeArtHint) }
                 call.respond(result)
+                outcome = FishingNetworkMetrics.Result.OK
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                outcome = null
+                throw e
             } catch (e: SpecialEventService.SpecialEventException) {
+                if (channel == null) throw e
+                outcome = FishingNetworkMetrics.Result.REJECTED
                 call.respond(HttpStatusCode.BadRequest, mapOf("error" to e.code))
             } catch (e: IllegalArgumentException) {
+                if (channel == null) throw e
+                outcome = FishingNetworkMetrics.Result.REJECTED
                 call.respond(HttpStatusCode.BadRequest, mapOf("error" to (e.message ?: "bad lure")))
             } catch (e: Exception) {
+                if (channel == null) throw e
                 call.respond(HttpStatusCode.TooManyRequests, mapOf("error" to (e.message ?: "rate limit")))
+            } finally {
+                outcome?.let { FishingNetworkMetrics.recordStart(channel, it, System.nanoTime() - started) }
             }
         }
 
