@@ -1837,6 +1837,15 @@
   window.ROD_PRO_TIP_TARGET = ROD_PRO_TIP_TARGET;
   window.ROD_SIZE_MULT = ROD_SIZE_MULT;
   window.ROD_BASE_X_FRACTION = ROD_BASE_X_FRACTION;
+  // RIV-52: pure catch-art context key. Includes confirmed selected bait so a
+  // pending speculative preload is invalidated after a lure change.
+  function catchArtContextKey(tab, me, authRequired) {
+    return tab === 'fish' && me && !authRequired
+      ? `${me.id}:${me.locationId}:${me.currentLureId ?? ''}`
+      : '';
+  }
+
+  window.catchArtContextKey = catchArtContextKey;
   window.TAP_CHALLENGE_GOAL = TAP_CHALLENGE_GOAL;
   window.TAP_CHALLENGE_DURATION_MS = TAP_CHALLENGE_DURATION_MS;
   window.CAST_READY_DELAY_MS = CAST_READY_DELAY_MS;

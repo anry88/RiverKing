@@ -702,7 +702,7 @@ function App(){
   const lastCatchAnimationShownRef = React.useRef(null);
   const pendingCatchArtRef = React.useRef(null);
   const catchArtContextRef = React.useRef('');
-  catchArtContextRef.current = tab === 'fish' && me && !authRequired ? `${me.id}:${me.locationId}` : '';
+  catchArtContextRef.current = (window.catchArtContextKey || ((tab, me, authRequired) => tab === 'fish' && me && !authRequired ? `${me.id}:${me.locationId}` : ''))(tab, me, authRequired);
   const claimingPrizeRef = React.useRef(false);
   const claimingRefRewardsRef = React.useRef(false);
   const markCatchAnimationShown = React.useCallback(id => {
@@ -1099,7 +1099,7 @@ function App(){
   React.useEffect(()=>{
     if(tab !== 'fish') cancelPendingCatchArt();
     return cancelPendingCatchArt;
-  }, [tab, me?.locationId, me?.id, authRequired]);
+  }, [tab, me?.locationId, me?.id, authRequired, me?.currentLureId]);
 
   function scheduleCatchArt(fish, castContext){
     cancelPendingCatchArt();
