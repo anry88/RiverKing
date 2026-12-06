@@ -75,9 +75,6 @@ data class BrowserPasswordRegisterReq(
 data class BrowserPasswordLoginReq(val login: String, val password: String)
 
 @Serializable
-data class BrowserGoogleAuthReq(val idToken: String, val ref: String? = null)
-
-@Serializable
 data class TooManyAttemptsError(val error: String, val retryAfterSeconds: Long)
 
 fun ApplicationCall.browserCookieToken(env: Env): String? =
@@ -249,7 +246,6 @@ fun Application.browserRoutes(env: Env, fishing: FishingService, sessions: Brows
     }
 
     val oidc = TelegramOidcService(env, fishing)
-    val googleOidc = GoogleOidcService(env, fishing)
     val telegramLinks = TelegramLinkService(env, fishing, auth)
 
     fun ApplicationCall.browserOriginAllowed(): Boolean = hasAllowedBrowserOrigin(env)
@@ -318,135 +314,6 @@ fun Application.browserRoutes(env: Env, fishing: FishingService, sessions: Brows
                 )
             }
             call.respondWithSession(created)
-        }
-
-        post("/api/browser/auth/google") {
-            if (!call.browserOriginAllowed()) {
-                return@post call.respond(HttpStatusCode.Forbidden, mapOf("error" to "browser_origin_rejected"))
-            }
-            val req = try { call.receive<BrowserGoogleAuthReq>() } catch (_: Exception) {
-                return@post call.respond(HttpStatusCode.BadRequest)
-            }
-            val result = try {
-                DbExecution.blocking {
-                    auth.loginGoogle(
-                        idToken = req.idToken,
-                        refToken = req.ref,
-                        deviceInfo = call.request.headers[HttpHeaders.UserAgent],
-                        registrationSource = "browser_google",
-                    )
-                }
-            } catch (e: AuthService.AuthException) {
-                return@post call.respond(HttpStatusCode.Unauthorized, mapOf("error" to e.message))
-            }
-            val created = DbExecution.blocking {
-                sessions.rotate(
-                    call.browserCookieToken(env),
-                    result.userId,
-                    call.request.headers[HttpHeaders.UserAgent],
-                )
-            }
-            call.respondWithSession(created)
-        }
-
-        post("/api/browser/auth/telegram/start") {
-            if (!oidc.enabled) {
-                return@post call.respond(HttpStatusCode.ServiceUnavailable, mapOf("error" to "telegram_oidc_disabled"))
-            }
-            if (!call.browserOriginAllowed()) {
-                return@post call.respond(HttpStatusCode.Forbidden, mapOf("error" to "browser_origin_rejected"))
-            }
-            val ref = try { call.receive<BrowserTelegramStartReq>() } catch (_: Exception) { BrowserTelegramStartReq() }.ref
-            val result = oidc.start(
-                kind = TelegramOidcService.Kind.LOGIN,
-                requesterUserId = null,
-                refToken = ref,
-                callbackUrl = telegramCallbackUrl(env),
-            )
-            call.setOidcBindingCookie(env, result.bindingCookieValue)
-            call.respond(BrowserTelegramStartDTO(result.authorizationUrl, result.expiresAt.epochSecond))
-        }
-
-        post("/api/browser/auth/telegram/link/start") {
-            if (!oidc.enabled) {
-                return@post call.respond(HttpStatusCode.ServiceUnavailable, mapOf("error" to "telegram_oidc_disabled"))
-            }
-            val resolved = call.guardBrowserMutation(env, sessions) ?: return@post
-            val result = oidc.start(
-                kind = TelegramOidcService.Kind.LINK,
-                requesterUserId = resolved.userId,
-                refToken = null,
-                callbackUrl = telegramCallbackUrl(env),
-            )
-            call.setOidcBindingCookie(env, result.bindingCookieValue)
-            call.respond(BrowserTelegramStartDTO(result.authorizationUrl, result.expiresAt.epochSecond))
-        }
-
-        post("/api/browser/auth/telegram/bot/start") {
-            if (!call.browserOriginAllowed()) {
-                return@post call.respond(HttpStatusCode.Forbidden, mapOf("error" to "browser_origin_rejected"))
-            }
-            val started = DbExecution.blocking { telegramLinks.startBrowserLogin() }
-            call.respond(
-                BrowserBotLoginStartDTO(
-                    sessionToken = started.sessionToken,
-                    telegramLink = started.telegramLink,
-                    expiresAt = started.expiresAt.epochSecond,
-                )
-            )
-        }
-
-        get("/api/browser/auth/telegram/bot/status/{token}") {
-            val token = call.parameters["token"]?.trim().orEmpty()
-            if (token.isEmpty()) return@get call.respond(HttpStatusCode.BadRequest)
-            val result = DbExecution.blocking { telegramLinks.pollBrowserLogin(token) }
-            if (result.status != "authorized") {
-                return@get call.respond(BrowserBotLoginStatusDTO(result.status, result.error))
-            }
-            val userId = result.userId ?: return@get call.respond(
-                BrowserBotLoginStatusDTO("failed", "invalid_session"),
-            )
-            val created = DbExecution.blocking {
-                sessions.rotate(
-                    call.browserCookieToken(env),
-                    userId,
-                    call.request.headers[HttpHeaders.UserAgent],
-                )
-            }
-            call.respondWithSession(created)
-        }
-
-        post("/api/browser/auth/google-oidc/start") {
-            if (!googleOidc.enabled) {
-                return@post call.respond(HttpStatusCode.ServiceUnavailable, mapOf("error" to "google_oidc_disabled"))
-            }
-            if (!call.browserOriginAllowed()) {
-                return@post call.respond(HttpStatusCode.Forbidden, mapOf("error" to "browser_origin_rejected"))
-            }
-            val ref = try { call.receive<BrowserTelegramStartReq>() } catch (_: Exception) { BrowserTelegramStartReq() }.ref
-            val result = googleOidc.start(ref, googleCallbackUrl(env))
-            call.setGoogleOidcBindingCookie(env, result.bindingCookieValue)
-            call.respond(BrowserTelegramStartDTO(result.authorizationUrl, result.expiresAt.epochSecond))
-        }
-
-        get("/api/browser/auth/google-oidc/callback") {
-            val binding = call.request.cookies[GoogleOidcService.BINDING_COOKIE]
-            val result = googleOidc.handleCallback(
-                state = call.request.queryParameters["state"],
-                code = call.request.queryParameters["code"],
-                errorParam = call.request.queryParameters["error"],
-                bindingCookieValue = binding,
-                callbackUrl = googleCallbackUrl(env),
-            )
-            call.clearGoogleOidcBindingCookie(env)
-            val error = result.error
-            if (error != null) return@get call.respondRedirect("/app?oidc_error=$error")
-            val userId = result.userId ?: return@get call.respondRedirect("/app?oidc_error=invalid_state")
-            val created = DbExecution.blocking {
-                sessions.rotate(call.browserCookieToken(env), userId, call.request.headers[HttpHeaders.UserAgent])
-            }
-            call.setBrowserSessionCookie(env, created)
-            call.respondRedirect("/app?oidc=google_login_ok")
         }
 
         get("/api/browser/auth/telegram/callback") {
@@ -581,20 +448,3 @@ fun ApplicationCall.clearOidcBindingCookie(env: Env) {
     )
 }
 
-fun googleCallbackUrl(env: Env): String = env.publicBaseUrl.trimEnd('/') + GoogleOidcService.CALLBACK_PATH
-
-fun ApplicationCall.setGoogleOidcBindingCookie(env: Env, value: String) {
-    response.cookies.append(
-        Cookie(name = GoogleOidcService.BINDING_COOKIE, value = value, maxAge = GoogleOidcService.STATE_TTL.seconds.toInt(),
-            path = "/api/browser/auth/google-oidc", secure = env.publicBaseUrl.startsWith("https", ignoreCase = true),
-            httpOnly = true, extensions = mapOf("SameSite" to "Lax"))
-    )
-}
-
-fun ApplicationCall.clearGoogleOidcBindingCookie(env: Env) {
-    response.cookies.append(
-        Cookie(name = GoogleOidcService.BINDING_COOKIE, value = "", maxAge = 0,
-            path = "/api/browser/auth/google-oidc", secure = env.publicBaseUrl.startsWith("https", ignoreCase = true),
-            httpOnly = true, extensions = mapOf("SameSite" to "Lax"))
-    )
-}

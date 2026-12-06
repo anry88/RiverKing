@@ -3,7 +3,7 @@
  *
  * The Telegram Mini App receives a signed `initData` payload from the Telegram
  * client. When that payload is absent the page is running as a normal website,
- * so it must authenticate through the browser password/Google endpoints and
+ * so it must authenticate through the browser password endpoints and
  * receive a host-only `rksid` session cookie instead.
  *
  * This file must run before the application scripts: it patches `fetch` so
@@ -133,15 +133,6 @@
     return data;
   }
 
-  async function google(idToken) {
-    const data = await postJson('/api/browser/auth/google', {
-      idToken,
-      ref: referralToken(),
-    });
-    clearReferralToken();
-    return data;
-  }
-
   async function logout() {
     try {
       await nativeFetch('/api/browser/logout', {
@@ -197,7 +188,6 @@
     restore,
     login,
     register,
-    google,
     logout,
     referralToken,
     onSession(listener) {
@@ -206,7 +196,5 @@
     },
     get session() { return session; },
     get csrfToken() { return csrfToken; },
-    googleClientId: config.googleClientId || '',
-    hasGoogle: Boolean(config.googleClientId),
   });
 })();
