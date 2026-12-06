@@ -97,6 +97,11 @@ fun main() {
         // Static Mini App (served from resources/webapp)
         routing {
             staticResources("/app/assets", "webapp/assets")
+            staticResources("/app/bundles", "webapp/bundles") {
+                preCompressed(CompressedFileType.BROTLI, CompressedFileType.GZIP)
+                cacheControl { listOf(CacheControl.MaxAge(maxAgeSeconds = 31_536_000)) }
+                modify { _, call -> call.response.header(HttpHeaders.Vary, HttpHeaders.AcceptEncoding) }
+            }
             get("/app/config.js") {
                 val js = """
                     window.APP_CONFIG = {

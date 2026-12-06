@@ -1,0 +1,34 @@
+name: Check production web build
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/web-build.yml'
+      - 'src/main/web-build/**'
+      - 'src/main/resources/webapp/index.html'
+      - 'src/main/resources/webapp/bundles/**'
+      - 'src/main/resources/webapp/scripts/**'
+  push:
+    branches: [develop]
+    paths:
+      - '.github/workflows/web-build.yml'
+      - 'src/main/web-build/**'
+      - 'src/main/resources/webapp/index.html'
+      - 'src/main/resources/webapp/bundles/**'
+      - 'src/main/resources/webapp/scripts/**'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - working-directory: src/main/web-build
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - working-directory: src/main/web-build
+        run: npm run check

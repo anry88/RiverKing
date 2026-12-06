@@ -6,13 +6,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>RiverKing — Mini App (Fishing-first)</title>
 
-  <!-- Telegram + libs -->
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-  <script src="https://unpkg.com/@babel/standalone@7.26.10/babel.min.js"></script>
-
+  <!-- Asset URLs are expanded by the web build. -->
+  <link rel="stylesheet" href="/app/bundles/theme-7b80a1ae8ab31b2b.css" />
   <style>
     :root {
       --tg-bg: #0e0f13;
@@ -395,17 +390,10 @@
 <body>
   <div id="root"></div>
 
-  <script type="text/babel" data-presets="env,react" src="/app/scripts/shared.js?v=web-content-1"></script>
-  <script type="text/babel" data-presets="env,react" src="/app/scripts/components.js?v=footer-2"></script>
-  <script type="text/babel" data-presets="env,react" src="/app/scripts/tabs/fishing.js?v=rod-layout-2"></script>
-  <script type="text/babel" data-presets="env,react" src="/app/scripts/tabs/tournaments.js?v=web-content-1"></script>
-  <script type="text/babel" data-presets="env,react" src="/app/scripts/tabs/ratings.js?v=web-content-1"></script>
-  <script type="text/babel" data-presets="env,react" src="/app/scripts/tabs/guide.js?v=web-content-1"></script>
-  <script type="text/babel" data-presets="env,react" src="/app/scripts/tabs/shop.js?v=web-content-1"></script>
-  <script src="/app/config.js"></script>
-  <script src="/app/scripts/browser.js?v=browser-1"></script>
-  <script type="text/babel" data-presets="env,react" src="/app/scripts/analytics.js"></script>
-  <script type="text/babel" data-presets="env,react" src="/app/scripts/app.jsx?v=catch-assets-1"></script>
+  <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script defer src="/app/bundles/vendor-43e9e21953855864.js"></script>
+  <script defer src="/app/config.js"></script>
+  <script defer src="/app/bundles/game-20ae4ec3fb2cfe6f.js"></script>
 </body>
 
 </html>
