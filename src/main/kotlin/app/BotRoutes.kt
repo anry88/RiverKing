@@ -22,6 +22,9 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.int
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
 import service.FishingService
 import service.PayService
 import service.StarsPaymentService
@@ -2432,14 +2435,16 @@ fun Application.botRoutes(env: Env) {
                         val uid = ensureUserId(from, registrationSource = "telegram") ?: return false
                         val lang = fishing.userLanguage(uid)
                         logCommandMetric("startapp", source = source)
-                        val link = "https://t.me/${env.botName}?startapp"
                         val responseText = if (lang == "ru") {
                             "Нажми кнопку, чтобы открыть игру"
                         } else {
                             "Tap the button to open the game"
                         }
                         val buttonText = if (lang == "ru") "Открыть игру" else "Open game"
-                        val markup = """{"inline_keyboard":[[{"text":"$buttonText","url":"$link"}]]}"""
+                        val markup = startAppButtonMarkup(
+                            buttonText, env.botName, env.publicBaseUrl,
+                            env.telegramDirectPrivateAppButton && chatId == from?.id,
+                        )
                         trySend(chatId, responseText, markup, replyTo)
                         return true
                     }
@@ -5076,6 +5081,22 @@ Available commands:
             call.respond(HttpStatusCode.OK)
         }
     }
+}
+
+internal fun startAppButtonMarkup(buttonText: String, botName: String, publicBaseUrl: String, directPrivate: Boolean): String {
+    val base = publicBaseUrl.trimEnd('/')
+    val uri = if (directPrivate) runCatching { java.net.URI(base) }.getOrNull() else null
+    val button = buildJsonObject {
+        put("text", JsonPrimitive(buttonText))
+        if (uri?.scheme == "https" && uri.host != null && uri.userInfo == null && uri.query == null && uri.fragment == null) {
+            put("web_app", buildJsonObject { put("url", JsonPrimitive("$base/app")) })
+        } else {
+            put("url", JsonPrimitive("https://t.me/$botName?startapp"))
+        }
+    }
+    return buildJsonObject {
+        put("inline_keyboard", buildJsonArray { add(buildJsonArray { add(button) }) })
+    }.toString()
 }
 
 @Serializable

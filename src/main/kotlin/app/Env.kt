@@ -45,6 +45,7 @@ data class Env(
     val browserAllowedOrigins: List<String> = emptyList(),
     val authLoginMaxAttempts: Int = 10,
     val authLoginWindowMinutes: Long = 15,
+    val telegramDirectPrivateAppButton: Boolean = false,
 ) {
     companion object {
         private const val DEFAULT_ITCH_PROJECT_URL = "https://anry88.itch.io/river-king"
@@ -148,6 +149,7 @@ data class Env(
                     configuredValue("AUTH_LOGIN_MAX_ATTEMPTS")?.toIntOrNull()?.coerceIn(1, 1_000) ?: 10,
                 authLoginWindowMinutes =
                     configuredValue("AUTH_LOGIN_WINDOW_MINUTES")?.toLongOrNull()?.coerceIn(1L, 1_440L) ?: 15L,
+                telegramDirectPrivateAppButton = configuredValue("TELEGRAM_DIRECT_PRIVATE_APP_BUTTON").equals("true", ignoreCase = true),
             )
         }
 

@@ -6,6 +6,18 @@ import kotlin.test.assertNull
 
 class BotRoutesTest {
     @Test
+    fun `direct start button is opt-in and requires https`() {
+        val staging = "https://staging.example.test/"
+        assertEquals(
+            """{"inline_keyboard":[[{"text":"Open","web_app":{"url":"https://staging.example.test/app"}}]]}""",
+            startAppButtonMarkup("Open", "testbot", staging, true),
+        )
+        val ordinary = """{"inline_keyboard":[[{"text":"Open","url":"https://t.me/testbot?startapp"}]]}"""
+        assertEquals(ordinary, startAppButtonMarkup("Open", "testbot", staging, false))
+        assertEquals(ordinary, startAppButtonMarkup("Open", "testbot", "http://localhost:8080", true))
+    }
+
+    @Test
     fun `start analytics uses fixed categories and never includes the argument`() {
         val cases = mapOf(
             null to "direct",
