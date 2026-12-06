@@ -43,13 +43,13 @@ function Header({me,lang,onEditNickname,onOpenLocations,onOpenBaits,onOpenRods,o
   return (
       <div className="-mx-4">
       <div className="app-header backdrop-blur bg-black/30 border-b border-white/10 flex flex-col items-center justify-center gap-1 text-center">
-        <div className="flex items-center gap-2 text-[11px] font-medium">
+        <div className="flex items-center gap-1 rounded-xl bg-black/40 border border-white/15 px-1 py-1 text-[13px] font-semibold shadow-lg">
           {languages.map(option=>(
             <button
               key={option.code}
               type="button"
               onClick={()=>{ if(lang!==option.code) onToggleLanguage?.(); }}
-              className={`px-2 py-1 rounded-md transition-colors ${lang===option.code ? 'bg-white/15 text-white' : 'text-white/60 hover:text-white/80'}`}
+              className={`px-3 py-1.5 rounded-lg transition-colors ${lang===option.code ? 'bg-emerald-500/40 text-white ring-1 ring-emerald-300/70' : 'text-white/75 hover:bg-white/10 hover:text-white'}`}
               aria-pressed={lang===option.code}
             >
               {option.label}
@@ -59,7 +59,7 @@ function Header({me,lang,onEditNickname,onOpenLocations,onOpenBaits,onOpenRods,o
             <button
               type="button"
               onClick={onOpenAccount}
-              className="px-2 py-1 rounded-md text-white/70 hover:text-white/90"
+              className="px-2 py-1 rounded-lg text-white/70 hover:bg-white/10 hover:text-white"
               aria-label={t('accountTitle')}
               title={t('accountTitle')}
             >
@@ -67,7 +67,7 @@ function Header({me,lang,onEditNickname,onOpenLocations,onOpenBaits,onOpenRods,o
             </button>
           )}
         </div>
-        <button onClick={onEditNickname} className="text-sm font-medium hover:underline leading-tight mb-5">
+        <button onClick={onEditNickname} className="text-sm font-medium hover:underline leading-tight mb-1">
           {me.username || '—'}
         </button>
       </div>

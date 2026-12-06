@@ -309,7 +309,11 @@
 
     /* overlay-aware UI pieces */
     .app-header {
-      height: calc(28px * var(--ui-scale) + var(--safe-top-ui) + var(--overlay-shift) + 13px);
+      /* The header stacks the language row and the nickname, so it must size
+         itself to the content instead of clipping the top row. */
+      height: auto;
+      min-height: calc(28px * var(--ui-scale) + var(--safe-top-ui) + var(--overlay-shift) + 13px);
+      box-sizing: border-box;
       padding: 0 calc(16px * var(--ui-scale));
       padding-top: calc(var(--safe-top-ui) + var(--overlay-shift) + 8px);
       padding-bottom: 5px;
