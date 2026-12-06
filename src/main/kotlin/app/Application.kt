@@ -113,6 +113,7 @@ fun main() {
                 val js = """
                     window.APP_CONFIG = {
                         devMode: ${env.devMode},
+                        durableFishingV2: ${env.durableFishingWebEnabled},
                         botName: "${env.botName}",
                         telegramOidcEnabled: ${env.telegramOidcEnabled},
                         tgAnalytics: {

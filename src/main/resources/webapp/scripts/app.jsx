@@ -2,6 +2,7 @@ const tg = window.Telegram?.WebApp;
 console.log('initData length:', tg?.initData?.length || 0, 'platform:', tg?.platform);
 const APP_CONFIG = window.APP_CONFIG || {};
 const APP_DEV_MODE = APP_CONFIG.devMode === true;
+const DURABLE_FISHING = APP_CONFIG.durableFishingV2 === true && typeof globalThis.crypto?.randomUUID === 'function';
 const TELEGRAM_BOT_NAME = APP_CONFIG.botName || 'river_king_bot';
 const BROWSER_CLIENT = window.RK_BROWSER || null;
 const BROWSER_MODE = Boolean(BROWSER_CLIENT?.mode);
@@ -539,6 +540,18 @@ function App(){
   const [shop,setShop] = React.useState([]);
   const loadedStartupFeedsRef = React.useRef(new Set());
   const firstCastPendingRef = React.useRef(false);
+  const durableCastIdRef = React.useRef(null);
+  const fishingRequestRef = React.useRef(null);
+  const [fishingRecovery,setFishingRecovery] = React.useState(false);
+  React.useEffect(()=>{
+    setFishingRecovery(false);
+    return ()=>{
+      const request = fishingRequestRef.current;
+      fishingRequestRef.current = null;
+      request?.abort();
+      durableCastIdRef.current = null;
+    };
+  },[me?.id,authRequired]);
   const deferStartupAlertsRef = React.useRef(null);
   const achievementFlightRef = React.useRef(null);
   const starterPackName = React.useMemo(() => (
@@ -1471,26 +1484,100 @@ function App(){
     }
   }
 
-  // These POSTs mutate gameplay. A missing or unusable reply is not proof
-  // that the server did nothing; never retry them automatically.
+  function waitFishingRetry(ms, signal){
+    return new Promise(resolve=>{
+      let timer;
+      const wake = ()=>{
+        clearTimeout(timer);
+        window.removeEventListener('online',wake);
+        signal.removeEventListener('abort',wake);
+        resolve();
+      };
+      if(signal.aborted) return wake();
+      window.addEventListener('online',wake,{once:true});
+      signal.addEventListener('abort',wake,{once:true});
+      timer=setTimeout(wake,ms);
+    });
+  }
+
+  // Legacy writes are never replayed. An opt-in write may be replayed only
+  // with the original cast ID (or start operation ID) and identical body.
   async function sendFishingAction(path, body){
-    const controller = new AbortController();
-    const timeout = setTimeout(()=>controller.abort(), 15000);
+    const request = new AbortController();
+    fishingRequestRef.current = request;
+    const starting = path.startsWith('/api/start-cast');
+    const finishing = path === '/api/cast';
+    let target = path;
+    let command = body;
+    const stable = DURABLE_FISHING && (starting || durableCastIdRef.current);
+    if(stable){
+      if(starting){
+        target = '/api/fishing/v2/start';
+        command = {operationId:crypto.randomUUID(),issuedAtMs:Date.now(),artHint:true};
+      }else{
+        const id = encodeURIComponent(durableCastIdRef.current);
+        target = '/api/fishing/v2/'+id+(finishing?'/finish':'/hook');
+      }
+    }
+    const encoded = command===undefined ? null : JSON.stringify(command);
+    let retries = 0;
     try{
-      const r = await fetch(path,{
-        method:'POST', credentials:'include', signal:controller.signal,
-        ...(body===undefined ? {} : {
-          headers:{'Content-Type':'application/json'},body:JSON.stringify(body)
-        })
-      });
-      if(r.status>=500) throw new Error('fishing_unconfirmed');
-      const data = r.ok ? await r.json() : await r.json().catch(()=>null);
-      if(r.ok && (!data || typeof data!=='object')) throw new Error('fishing_unconfirmed');
-      return {r,data};
-    }catch(e){
-      throw new Error('fishing_unconfirmed');
+      while(!request.signal.aborted){
+        if(stable && navigator.onLine===false){
+          setFishingRecovery(true);
+          await waitFishingRetry(15000,request.signal);
+          continue;
+        }
+        const attempt = new AbortController();
+        const abort = ()=>attempt.abort();
+        request.signal.addEventListener('abort',abort,{once:true});
+        let reply;
+        const timeout = setTimeout(abort, 15000);
+        try{
+          const r = await fetch(target,{
+            method:'POST', credentials:'include', signal:attempt.signal,
+            ...(encoded===null ? {} : {
+              headers:{'Content-Type':'application/json'},body:encoded
+            })
+          });
+          if(r.status>=500) throw new Error('unavailable');
+          const data = r.ok ? await r.json() : await r.json().catch(()=>null);
+          if(r.ok && (!data || typeof data!=='object')) throw new Error('unavailable');
+          if(stable && r.ok && (
+            starting ? typeof data.castId!=='string' || !data.result || !('currentLureId' in data.result)
+              : typeof (finishing?data.caught:data.success)!=='boolean'
+          )) throw new Error('unavailable');
+          reply = {r,data};
+        }catch(e){}finally{
+          clearTimeout(timeout);
+          request.signal.removeEventListener('abort',abort);
+        }
+        if(request.signal.aborted) break;
+        if(reply){
+          const {r,data} = reply;
+          if(stable && r.ok && starting){
+            durableCastIdRef.current = data.castId;
+            return {r,data:data.result};
+          }
+          if(stable && (finishing || (!starting && r.ok && data.success===false))) durableCastIdRef.current = null;
+          if(stable && !r.ok && (r.status===404 || r.status===409)){
+            reloadProfile();
+            throw new Error('fishing_cancelled');
+          }
+          return reply;
+        }
+        if(!stable) throw new Error('fishing_unconfirmed');
+        retries++;
+        if(retries>=2) setFishingRecovery(true);
+        const backoff = retries===1?350:retries===2?950:15000;
+        await waitFishingRetry(backoff,request.signal);
+      }
+      throw new Error('fishing_cancelled');
     }finally{
-      clearTimeout(timeout);
+      if(fishingRequestRef.current===request){
+        fishingRequestRef.current = null;
+        setFishingRecovery(false);
+      }
     }
   }
 
@@ -1563,9 +1650,8 @@ function App(){
       if(e.message==='unauthorized'){
         setError(t('authRequired'));
       } else if(e.message==='fishing_unconfirmed'){
-        setError(t('connectionLost'));
         reloadProfile();
-      } else {
+      } else if(e.message!=='fishing_cancelled'){
         setError(t('castOften'));
       }
     }finally{
@@ -1656,10 +1742,10 @@ function App(){
         lures:p.lures.map(l=> l.id===curId ? {...l,qty:Math.max(0,l.qty-1)} : l)
       }));
     }catch(e){
-      if(e.message==='fishing_unconfirmed') reloadProfile();
+      if(e.message==='fishing_unconfirmed'){ reloadProfile(); return; }
+      if(e.message==='fishing_cancelled') return;
       setError(e.message==='unauthorized'
         ? t('authRequired')
-        : e.message==='fishing_unconfirmed'? t('connectionLost')
         : e.message==='failed'? t('castFailed')
         : e.message==='casting'? t('alreadyCasting')
         : e.message==='No suitable fish'? t('noSuitableFish')
@@ -1714,9 +1800,7 @@ function App(){
       startTapChallenge(reaction, data.challenge, data.hookedFish);
     }catch(e){
       if(e.message==='fishing_unconfirmed') reloadProfile();
-      setError(e.message==='unauthorized'
-        ? t('authRequired')
-        : e.message==='fishing_unconfirmed'? t('connectionLost') : t('castOften'));
+      else if(e.message!=='fishing_cancelled') setError(e.message==='unauthorized' ? t('authRequired') : t('castOften'));
       castingRef.current = false;
       setCasting(false);
       setCurrentCastSpot(null);
@@ -1949,6 +2033,12 @@ function App(){
         )}
 
         <div className="flex-1 flex flex-col">
+          {tab === 'fish' && fishingRecovery && (
+            <div data-fishing-recovery="" role="status" aria-label={me.language==='ru'?'Подождите':'Please wait'}
+              className="pointer-events-none fixed right-3 top-[calc(var(--safe-top-ui)+6px)] z-30">
+              <span aria-hidden="true" className="block h-3 w-3 rounded-full border border-current border-r-transparent opacity-60 motion-safe:animate-spin" />
+            </div>
+          )}
           {tab === 'fish' && (
             <FishingTab
               me={me}

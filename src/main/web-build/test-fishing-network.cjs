@@ -19,7 +19,11 @@ const profile = {
   recent: [], caughtFishIds: [], dailyAvailable: false, autoFish: false,
   capabilities: { shop:['coins'], clubs:true, tournaments:true }
 };
-async function scenario(browser, mini, switchBait, loseFinalReply=false) {
+async function scenario(browser, mini, switchBait, recoveryMode=0) {
+  const durable = recoveryMode>0;
+  const knownId = "f4a7f920-3c48-4c83-943d-f18932abca3a";
+  const finishBodies = [];
+  let sawRecovery = false;
   const ctx = await browser.newContext({viewport:{width:390,height:844}, isMobile:true, hasTouch:true});
   const page = await ctx.newPage();
   page.setDefaultTimeout(8000);
@@ -29,6 +33,9 @@ async function scenario(browser, mini, switchBait, loseFinalReply=false) {
   const startGate = new Promise(r=>{releaseStart=r;});
   page.on('pageerror',e=>errors.push(e.message));
   await page.addInitScript(()=>{
+    new MutationObserver(()=>{
+      if(document.querySelector('[data-fishing-recovery]')) window.fixtureSawRecovery=true;
+    }).observe(document,{childList:true,subtree:true});
     Math.random = ()=>0;
     Object.defineProperty(navigator,'connection',{configurable:true,value:{effectiveType:'4g',downlink:10,saveData:false}});
   });
@@ -43,19 +50,21 @@ async function scenario(browser, mini, switchBait, loseFinalReply=false) {
     if(url.origin!==origin) return req.fulfill({status:204});
     requests.push({path:p, method:req.request().method()});
     const json=data=>req.fulfill({json:data});
-    if(p==='/app/config.js') return req.fulfill({contentType:'application/javascript',body:'window.APP_CONFIG={devMode:false};'});
+    if(p==='/app/config.js') return req.fulfill({contentType:'application/javascript',body:'window.APP_CONFIG={devMode:false,durableFishingV2:'+durable+'};'});
     if(p==='/api/browser/session') return json({authenticated:true,csrfToken:'fixture-only',profile});
     if(p==='/api/auth/telegram'||p==='/api/me') return json(profile);
-    if(p==='/api/start-cast'){
+    if(p==='/api/start-cast'||p==='/api/fishing/v2/start'){
       if(switchBait) await startGate;
-      return json({currentLureId: switchBait ? 2 : 1,catchArtHint:'Щука'});
+      const result={currentLureId:switchBait?2:1,catchArtHint:'Щука'};
+      return json(durable?{castId:knownId,result}:result);
     }
     if(p==='/api/lure/2') return json({ok:true});
-    if(p==='/api/hook') return json({success:true,autoFish:false,
+    if(p==='/api/hook'||p.endsWith('/'+knownId+'/hook')) return json({success:true,autoFish:false,
       hookedFish:{fish:'Окунь',rarity:'COMMON'},challenge:{tapGoal:1,durationMs:6000}});
-    if(p==='/api/cast') {
-      cast=JSON.parse(req.request().postData());
-      if(loseFinalReply) return req.abort('connectionreset');
+    if(p==='/api/cast'||p.endsWith('/'+knownId+'/finish')) {
+      finishBodies.push(req.request().postData());
+      cast=JSON.parse(finishBodies.at(-1));
+      if(recoveryMode===-1||finishBodies.length<=recoveryMode) return req.abort('connectionreset');
       return json({caught:true,autoFish:false,totalCoins:104,coins:4,
         catch:{id:99,fishId:10,fish:'Окунь',rarity:'COMMON',weight:1,location:'Pond'}});
     }
@@ -71,7 +80,7 @@ async function scenario(browser, mini, switchBait, loseFinalReply=false) {
     await page.locator(stage).waitFor();
     assert.equal(await page.evaluate(()=>window.RK_BROWSER_MODE),!mini);
     assert.equal(requests.filter(r=>boards.includes(r.path)).length,0,'no current boards on startup');
-    const startSeen=page.waitForRequest(r=>new URL(r.url()).pathname==='/api/start-cast');
+    const startSeen=page.waitForRequest(r=>['/api/start-cast','/api/fishing/v2/start'].includes(new URL(r.url()).pathname));
     const box=await page.locator(stage).boundingBox();
     await page.mouse.move(box.x+box.width*0.48,box.y+box.height*0.8);
     await page.mouse.down();
@@ -91,24 +100,35 @@ async function scenario(browser, mini, switchBait, loseFinalReply=false) {
     }
     await page.locator('.bite-splash-bite').waitFor();
     assert.equal(count('schuka'),switchBait?0:1,'stale hint must not fetch after bait change');
-    const hook=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/hook');
+    const hook=page.waitForResponse(r=>['/api/hook','/api/fishing/v2/'+knownId+'/hook'].includes(new URL(r.url()).pathname));
     await page.mouse.click(box.x+box.width*0.55,box.y+box.height*0.46);
     await hook;
     await page.locator('.bite-splash-tap').waitFor();
+    const legacyRecheck = recoveryMode===-1 ?
+      page.waitForResponse(r=>new URL(r.url()).pathname==='/api/me') : null;
     await page.mouse.click(box.x+box.width*0.55,box.y+box.height*0.46);
-    if(loseFinalReply) {
-      await page.getByText('Could not confirm the result. Check your connection.',{exact:true}).first().waitFor();
+    if(recoveryMode===-1) {
+      await legacyRecheck;
       assert.equal(cast?.success,true,'finalization was sent before losing the reply');
-      assert.equal(requests.filter(r=>r.path==='/api/cast').length,1,'never replay an unconfirmed finalization');
-      assert.equal(requests.filter(r=>boards.includes(r.path)).length,0);
-      assert.deepEqual(errors,[]);
-      console.log('Telegram emulation: lost final response visibly unconfirmed, no POST retry');
+      assert.equal(finishBodies.length,1,'legacy request must not repeat');
+      assert.equal(await page.getByText('Could not confirm the result.',{exact:false}).count(),0);
+      console.log('Legacy lost response: read-only profile sync, no replay or technical toast');
       return;
     }
     await page.waitForFunction(()=>document.body.innerText.includes('104'));
     assert.equal(cast?.success,true,'fixture confirmed the catch after a successful tap');
     assert.ok(count('okun')>0,'actual fish art loaded');
     assert.equal(requests.filter(r=>boards.includes(r.path)).length,0,'no live standings while fishing');
+    if(durable){
+      sawRecovery = await page.evaluate(()=>Boolean(window.fixtureSawRecovery));
+      assert.equal(sawRecovery,recoveryMode>=2,'show only the quiet indicator after repeated failures');
+      assert.equal(await page.locator('[data-fishing-recovery]').count(),0,'remove the indicator after recovery');
+      assert.equal(await page.getByText('Could not confirm the result.',{exact:false}).count(),0);
+      assert.equal(finishBodies.length,recoveryMode+1);
+      assert.equal(new Set(finishBodies).size,1,'replay must use the identical payload');
+      assert.equal(requests.filter(r=>r.path==='/api/fishing/v2/'+knownId+'/finish').length,recoveryMode+1);
+      console.log('v2 final result restored: '+recoveryMode+' lost replies, same cast and payload, no text');
+    }
     const onOpen=boards.map(p=>page.waitForResponse(r=>new URL(r.url()).pathname===p));
     await page.getByRole('button',{name:/^Tournaments$/}).click();
     await Promise.all(onOpen);
@@ -120,7 +140,7 @@ async function scenario(browser, mini, switchBait, loseFinalReply=false) {
 (async()=>{
   const executablePath=process.env.RIV_CHROME;
   const browser=await chromium.launch({headless:true,executablePath});
-  try { await scenario(browser,false,false); await scenario(browser,true,true); await scenario(browser,true,false,true); }
+  try { await scenario(browser,false,false); await scenario(browser,true,true); await scenario(browser,true,false,-1); await scenario(browser,false,false,1); await scenario(browser,true,false,2); }
   finally { await browser.close(); }
 })().catch(err=>{console.error(err);process.exitCode=1;});
 
