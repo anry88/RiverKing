@@ -2444,15 +2444,10 @@ fun Application.botRoutes(env: Env) {
                         return true
                     }
                     "/start" -> {
-                        val params = arg?.let { mapOf("payload" to it) } ?: emptyMap()
-                        logCommandMetric("start", params, source)
                         val payload = arg
-                        if (payload != null && (
-                                payload.startsWith("login_") ||
-                                    payload.startsWith("blogin_") ||
-                                    payload.startsWith("link_")
-                                )
-                        ) {
+                        val authStart = TelegramAuthStart.classify(payload)
+                        logCommandMetric("start", telegramStartMetricLabels(payload, authStart), source)
+                        if (payload != null && authStart != null) {
                             val telegramUser = from ?: return false
                             val result = runCatching {
                                 telegramLinks.completeFromTelegramCommand(
@@ -2466,20 +2461,17 @@ fun Application.botRoutes(env: Env) {
                                     ),
                                 )
                             }.getOrElse { e ->
-                                log.error("telegram link/login completion failed payload={}", payload, e)
-                                val purpose = when {
-                                    payload.startsWith("blogin_") -> "browser_login"
-                                    payload.startsWith("login_") -> "mobile_login"
-                                    else -> "telegram_link"
+                                // The exception message or cause may include request or database values.
+                                log.error(
+                                    "telegram link/login completion failed kind={} errorType={}",
+                                    authStart.kind,
+                                    e.javaClass.simpleName,
+                                )
+                                runCatching {
+                                    telegramLinks.failSession(payload.removePrefix(authStart.prefix), authStart.kind, "link_failed")
                                 }
-                                val prefix = when (purpose) {
-                                    "browser_login" -> "blogin_"
-                                    "mobile_login" -> "login_"
-                                    else -> "link_"
-                                }
-                                runCatching { telegramLinks.failSession(payload.removePrefix(prefix), purpose, "link_failed") }
                                 TelegramLinkService.TelegramStartCommandResult(
-                                    kind = purpose,
+                                    kind = authStart.kind,
                                     code = "link_failed",
                                     language = if ((telegramUser.language_code ?: "").startsWith("ru")) "ru" else "en",
                                 )
