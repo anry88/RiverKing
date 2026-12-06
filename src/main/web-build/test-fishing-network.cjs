@@ -137,10 +137,64 @@ async function scenario(browser, mini, switchBait, recoveryMode=0) {
     console.log((mini?'Telegram emulation':'Browser')+': one confirmed catch; stale hint '+(switchBait?'skipped':'not present')+'; 0 board reads while fishing, 2 on entry');
   } finally { releaseStart(); await ctx.close(); }
 }
+
+async function reloadPendingFinish(browser, phase) {
+  const ctx = await browser.newContext({viewport:{width:390,height:844}});
+  const page = await ctx.newPage();
+  const id = 'f4a7f920-3c48-4c83-943d-f18932abca3a';
+  const command = {wait:8,reaction:0.4,success:true};
+  const receipt = {caught:true,autoFish:false,totalCoins:104,coins:4,
+    catch:{id:99,fishId:10,fish:'Окунь',rarity:'COMMON',weight:1,location:'Pond'}};
+  const statePath = '/api/fishing/v2/'+id;
+  const query = [];
+  await page.addInitScript(({id,command,phase})=>{
+    if(sessionStorage.getItem('riv59-fixture-seeded')) return;
+    sessionStorage.setItem('riv59-fixture-seeded','1');
+    sessionStorage.setItem('rk.pending.finish.v2',JSON.stringify({
+      castId:id, owner:phase==='other-owner'?70002:70001, command, savedAt:Date.now()
+    }));
+  },{id,command,phase});
+  await page.route('**/*',async route=>{
+    const u=new URL(route.request().url()), p=u.pathname;
+    if(u.origin!==origin) return route.fulfill({status:204});
+    if(p==='/app/config.js') return route.fulfill({contentType:'application/javascript',
+      body:'window.APP_CONFIG={devMode:false,durableFishingV2:true};'});
+    if(p==='/api/browser/session') return route.fulfill({json:{authenticated:true,csrfToken:'fixture-only',profile}});
+    if(p==='/api/me') return route.fulfill({json:profile});
+    if(p.startsWith('/api/fishing/')){
+      query.push({path:p,method:route.request().method(),data:route.request().postData()});
+      if(p===statePath) return route.fulfill({json:{castId:id,phase,result:phase==='finalized'?receipt:undefined}});
+      if(p===statePath+'/finish') return route.fulfill({json:receipt});
+      return route.fulfill({status:500});
+    }
+    if(p.startsWith('/api/')&&!p.startsWith('/api/assets/')) return route.fulfill({json:[]});
+    const rel=p==='/app'?'index.html':p.replace(/^\/api\/assets\//,'assets/').replace(/^\/app\//,'');
+    const full=path.resolve(root,rel);
+    return full.startsWith(root+path.sep)&&existsSync(full)?route.fulfill({path:full}):route.fulfill({status:404});
+  });
+  try {
+    await page.goto(origin+'/app');
+    await page.locator(stage).waitFor();
+    await page.waitForFunction(()=>sessionStorage.getItem('rk.pending.finish.v2')===null);
+    if(phase==='other-owner'){
+      assert.deepEqual(query,[],'never query or replay a previous account');
+    }else if(phase==='finalized'){
+      assert.deepEqual(query,[{path:statePath,method:'GET',data:null}],'must not POST an already finalized cast');
+    }else{
+      assert.deepEqual(query,[{path:statePath,method:'GET',data:null},
+        {path:statePath+'/finish',method:'POST',data:JSON.stringify(command)}],'replay only recorded finish after verifying the server phase');
+    }
+    await page.reload();
+    await page.locator(stage).waitFor();
+    assert.equal(query.length, phase==='other-owner'?0:phase==='finalized'?1:2,'settled journal is not sent again after reload');
+    console.log('Reload '+phase+': checked server before replay; account scope preserved');
+  } finally { await ctx.close(); }
+}
+
 (async()=>{
   const executablePath=process.env.RIV_CHROME;
   const browser=await chromium.launch({headless:true,executablePath});
-  try { await scenario(browser,false,false); await scenario(browser,true,true); await scenario(browser,true,false,-1); await scenario(browser,false,false,1); await scenario(browser,true,false,2); }
+  try { await scenario(browser,false,false); await scenario(browser,true,true); await scenario(browser,true,false,-1); await scenario(browser,false,false,1); await scenario(browser,true,false,2); for(const phase of ["finalized","hooked","other-owner"]) await reloadPendingFinish(browser,phase); }
   finally { await browser.close(); }
 })().catch(err=>{console.error(err);process.exitCode=1;});
 

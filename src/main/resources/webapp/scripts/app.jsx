@@ -3,6 +3,41 @@ console.log('initData length:', tg?.initData?.length || 0, 'platform:', tg?.plat
 const APP_CONFIG = window.APP_CONFIG || {};
 const APP_DEV_MODE = APP_CONFIG.devMode === true;
 const DURABLE_FISHING = APP_CONFIG.durableFishingV2 === true && typeof globalThis.crypto?.randomUUID === 'function';
+const PENDING_FINISH_KEY = 'rk.pending.finish.v2';
+
+function forgetPendingFinish(owner, castId){
+  try{
+    const pending = JSON.parse(sessionStorage.getItem(PENDING_FINISH_KEY));
+    if(pending?.owner===owner && pending?.castId===castId) sessionStorage.removeItem(PENDING_FINISH_KEY);
+  }catch(e){}
+}
+
+function readPendingFinish(owner){
+  try{
+    const pending = JSON.parse(sessionStorage.getItem(PENDING_FINISH_KEY));
+    if(!pending) return null;
+    const c = pending.command, age = Date.now()-pending.savedAt;
+    if(pending.owner!==owner || typeof pending.castId!=='string' ||
+      !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(pending.castId) ||
+      !Number.isFinite(age) || age<0 || age>=86400000 ||
+      !Number.isInteger(c?.wait) || c.wait<5 || c.wait>30 ||
+      !Number.isFinite(c?.reaction) || typeof c?.success!=='boolean'){
+      sessionStorage.removeItem(PENDING_FINISH_KEY);
+      return null;
+    }
+    return {owner,castId:pending.castId,command:{wait:c.wait,reaction:c.reaction,success:c.success}};
+  }catch(e){ return null; }
+}
+
+function rememberPendingFinish(owner,castId,command){
+  // No session token, profile data, or auth material. Storage is tab-local.
+  try{
+    const previous = readPendingFinish(owner);
+    if(previous?.castId===castId) return;
+    sessionStorage.setItem(PENDING_FINISH_KEY,JSON.stringify({owner,castId,command,savedAt:Date.now()}));
+  }catch(e){}
+}
+
 const TELEGRAM_BOT_NAME = APP_CONFIG.botName || 'river_king_bot';
 const BROWSER_CLIENT = window.RK_BROWSER || null;
 const BROWSER_MODE = Boolean(BROWSER_CLIENT?.mode);
@@ -543,6 +578,8 @@ function App(){
   const durableCastIdRef = React.useRef(null);
   const fishingRequestRef = React.useRef(null);
   const [fishingRecovery,setFishingRecovery] = React.useState(false);
+  const resumeScopeRef = React.useRef(null);
+
   React.useEffect(()=>{
     setFishingRecovery(false);
     return ()=>{
@@ -1033,6 +1070,87 @@ function App(){
     return ()=>{ cancelled = true; controller.abort(); };
   },[]);
 
+  // On reload, consult the server before considering a replay of the one
+  // finalization that this same tab had already submitted. Never restore a
+  // locally guessed phase or send start / hook on behalf of a closed page.
+  React.useEffect(()=>{
+    const owner = me?.id;
+    if(!DURABLE_FISHING || owner==null || authRequired || resumeScopeRef.current===owner) return;
+    resumeScopeRef.current = owner;
+    const pending = readPendingFinish(owner);
+    if(!pending) return;
+    const controller = new AbortController();
+    const {signal} = controller;
+    firstCastPendingRef.current = true;
+    const show = result => {
+      if(signal.aborted || !result || typeof result.caught!=='boolean') return;
+      if(result.caught && result.catch?.id!=null){
+        setResult({...result.catch,coins:result.coins??0,todayCoins:result.todayCoins,
+          totalCoins:result.totalCoins,animationId:++catchAnimationIdRef.current});
+      }else if(!result.caught){
+        setError(t('fishEscaped'));
+      }
+      reloadProfile();
+    };
+    (async()=>{
+      let failures = 0;
+      try{
+        while(!signal.aborted){
+          const attempt = new AbortController();
+          const abort = ()=>attempt.abort();
+          const cancel = setTimeout(abort,15000);
+          signal.addEventListener('abort',abort,{once:true});
+          let observed;
+          try{
+            const r = await fetch('/api/fishing/v2/'+encodeURIComponent(pending.castId),{
+              credentials:'include',cache:'no-store',signal:attempt.signal
+            });
+            if(r.ok) observed=await r.json();
+            else if(r.status===404){
+              forgetPendingFinish(owner,pending.castId);
+              return;
+            }else if(r.status===401 || r.status===403) return;
+          }catch(e){}finally{
+            clearTimeout(cancel);
+            signal.removeEventListener('abort',abort);
+          }
+          if(signal.aborted) return;
+          if(observed && observed.castId===pending.castId){
+            if(observed.phase==='finalized' && observed.result){
+              forgetPendingFinish(owner,pending.castId);
+              show(observed.result);
+              return;
+            }
+            if(observed.phase==='hooked'){
+              durableCastIdRef.current=pending.castId;
+              const {r,data} = await sendFishingAction('/api/cast',pending.command);
+              if(r.ok) show(data);
+              return;
+            }
+            if(['waiting','expired','escaped'].includes(observed.phase)){
+              forgetPendingFinish(owner,pending.castId);
+              if(observed.phase==='escaped') show({caught:false});
+              return;
+            }
+          }
+          failures++;
+          if(failures>=2) setFishingRecovery(true);
+          await waitFishingRetry(failures===1?350:failures===2?950:15000,signal);
+        }
+      }catch(e){}finally{
+        if(!signal.aborted){
+          firstCastPendingRef.current=false;
+          setFishingRecovery(false);
+        }
+      }
+    })();
+    return ()=>{
+      controller.abort();
+      firstCastPendingRef.current=false;
+      resumeScopeRef.current=null;
+    };
+  },[me?.id,authRequired]);
+
   // Events and the shop don't belong to the fishing startup path. Load each
   // section on demand, even if another section's request fails or is cancelled.
   React.useEffect(()=>{
@@ -1520,6 +1638,8 @@ function App(){
       }
     }
     const encoded = command===undefined ? null : JSON.stringify(command);
+    const finishId = stable && finishing ? durableCastIdRef.current : null;
+    if(finishId && me?.id!=null) rememberPendingFinish(me.id,finishId,command);
     let retries = 0;
     try{
       while(!request.signal.aborted){
@@ -1559,6 +1679,7 @@ function App(){
             durableCastIdRef.current = data.castId;
             return {r,data:data.result};
           }
+          if(finishId && (r.ok || [400,404,409].includes(r.status))) forgetPendingFinish(me?.id,finishId);
           if(stable && (finishing || (!starting && r.ok && data.success===false))) durableCastIdRef.current = null;
           if(stable && !r.ok && (r.status===404 || r.status===409)){
             reloadProfile();
