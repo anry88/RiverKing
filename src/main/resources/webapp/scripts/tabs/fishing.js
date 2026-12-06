@@ -755,6 +755,7 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
   const rodImage = (window.ROD_IMAGES && currentRod?.code && window.ROD_IMAGES[currentRod.code])
     || (window.ROD_IMAGES && window.ROD_IMAGES.default)
     || ROD_IMG;
+  const rodAssetSrc = window.useAssetSrc(rodImage);
   const rodTipAnchor = (window.ROD_TIP_ANCHORS && currentRod?.code && window.ROD_TIP_ANCHORS[currentRod.code])
     || (window.ROD_TIP_ANCHORS && window.ROD_TIP_ANCHORS.default)
     || ROD_TIP_ANCHOR;
@@ -807,9 +808,10 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
     rodButtY = rodTop + rodH * ROD_BASE_ANCHOR.y;
   }
 
-  const rodPointToScreen = (px, py) => {
-    const ux = rodLeft + rodW * px;
-    const uy = rodTop + rodH * py;
+  // The rod image and the guides use the same SVG coordinates and rotate
+  // together. Responsive img rules must not resize the sprite independently.
+  const rodLocalPoint = ({ x, y }) => ({ x: rodLeft + rodW * x, y: rodTop + rodH * y });
+  const rodPointToScreen = ({ x: ux, y: uy }) => {
     if (!proMode || !rodRotation) return { x: ux, y: uy };
     const dx = ux - rodButtX;
     const dy = uy - rodButtY;
@@ -821,32 +823,22 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
     };
   };
 
-  const tipPoint = rodPointToScreen(rodTipAnchor.x, rodTipAnchor.y);
-  const tipX = tipPoint.x;
-  const tipY = tipPoint.y;
+  const rodTransform = rodRotation
+    ? `rotate(${rodRotation * 180 / Math.PI} ${rodButtX} ${rodButtY})`
+    : undefined;
+  const guidePoints = rodLinePoints.map(rodLocalPoint);
+  const rodLinePath = guidePoints.map(({ x, y }, index) => `${index === 0 ? 'M' : 'L'} ${x},${y}`).join(' ');
+  const lastGuide = guidePoints[guidePoints.length - 1] || rodLocalPoint(rodTipAnchor);
+  const { x: lineStartX, y: lineStartY } = rodPointToScreen(lastGuide);
+  const tipX = rodPointToScreen(rodLocalPoint(rodTipAnchor)).x;
 
   const shouldShowSlack = !casting && !biting && !tapping;
-  const { rodLinePath, waterLinePath } = React.useMemo(() => {
-    const rodPointsPx = rodLinePoints.map(p => rodPointToScreen(p.x, p.y));
-
-    let rPath = '';
-    let lastPoint = { x: tipX, y: tipY };
-
-    if (rodPointsPx.length > 0) {
-      rPath = `M ${rodPointsPx[0].x},${rodPointsPx[0].y}`;
-      for (let i = 1; i < rodPointsPx.length; i++) {
-        rPath += ` L ${rodPointsPx[i].x},${rodPointsPx[i].y}`;
-      }
-      lastPoint = rodPointsPx[rodPointsPx.length - 1];
-    } else {
-      // If no points, we don't draw a rod line, just start water line from tip
-      lastPoint = { x: tipX, y: tipY };
-    }
-
+  const waterLinePath = React.useMemo(() => {
+    const lastPoint = { x: lineStartX, y: lineStartY };
     let wPath = '';
     if (!Number.isFinite(lastPoint.x) || !Number.isFinite(lastPoint.y) || !Number.isFinite(lineAttach.x) || !Number.isFinite(lineAttach.y)) {
       wPath = `M ${lastPoint.x},${lastPoint.y} L ${lineAttach.x},${lineAttach.y}`;
-      return { rodLinePath: rPath, waterLinePath: wPath };
+      return wPath;
     }
 
     const dx = lineAttach.x - lastPoint.x;
@@ -874,8 +866,8 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
       const controlY = lastPoint.y + dy * 0.5 + gentleSag + (tapping ? h * 0.03 * fightIntensity : 0);
       wPath = `M ${lastPoint.x},${lastPoint.y} Q ${controlX},${controlY} ${lineAttach.x},${lineAttach.y}`;
     }
-    return { rodLinePath: rPath, waterLinePath: wPath };
-  }, [tipX, tipY, lineAttach.x, lineAttach.y, shouldShowSlack, h, rodLinePoints, rodLeft, rodW, rodTop, rodH, proMode, rodRotation, rodButtX, rodButtY, tapping, fightIntensity, floatVisual.xOffset]);
+    return wPath;
+  }, [lineStartX, lineStartY, lineAttach.x, lineAttach.y, shouldShowSlack, h, proMode, tapping, fightIntensity, floatVisual.xOffset]);
 
   const catchTargetPx = React.useMemo(() => {
     const targetX = rodButtX - rodW * (isSmall ? 0.22 : 0.16);
@@ -1438,6 +1430,7 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
           clipPath={shouldClipLine ? `url(#${lineClipId})` : undefined}
         />
         <path
+          data-fishing-water-line=""
           d={waterLinePath}
           stroke="rgba(255,255,255,0.55)"
           strokeWidth="1.1"
@@ -1519,32 +1512,37 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
         )}
       </div>
 
-      <AssetImage
-        src={rodImage}
-        alt="rod"
-        className="absolute select-none pointer-events-none"
-        style={{
-          left: rodLeft,
-          top: rodTop,
-          width: rodW,
-          height: rodH,
-          transform: rodRotation ? `rotate(${rodRotation}rad)` : undefined,
-          transformOrigin: proMode
-            ? `${ROD_PRO_BUTT_ANCHOR.x * 100}% ${ROD_PRO_BUTT_ANCHOR.y * 100}%`
-            : undefined
-        }}
-        loading="eager"
-        decoding="async"
-      />
-      <svg className="absolute inset-0 pointer-events-none" width={w} height={h} viewBox={`0 0 ${w} ${h}`}>
-        <path
-          d={rodLinePath}
-          stroke="rgba(255,255,255,0.42)"
-          strokeWidth="1.1"
-          strokeLinecap="round"
-          fill="none"
-        />
-      </svg>
+      {w > 0 && h > 0 && (
+        <svg
+          className="absolute inset-0 pointer-events-none select-none"
+          width={w}
+          height={h}
+          viewBox={`0 0 ${w} ${h}`}
+          aria-hidden="true"
+        >
+          <g transform={rodTransform}>
+            {rodAssetSrc && (
+              <image
+                data-fishing-rod=""
+                href={rodAssetSrc}
+                x={rodLeft}
+                y={rodTop}
+                width={rodW}
+                height={rodH}
+                preserveAspectRatio="none"
+              />
+            )}
+            <path
+              data-fishing-rod-guides=""
+              d={rodLinePath}
+              stroke="rgba(255,255,255,0.42)"
+              strokeWidth="1.1"
+              strokeLinecap="round"
+              fill="none"
+            />
+          </g>
+        </svg>
+      )}
 
       {catchImage && catchStyle && (
         <div className="absolute pointer-events-none" style={catchStyle} aria-hidden="true">
