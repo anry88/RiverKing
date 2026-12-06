@@ -33,9 +33,18 @@ data class Env(
     val authRefreshTokenTtlDays: Long,
     val adminApiToken: String,
     val googleAuthClientId: String,
+    val telegramOidcClientId: String = "",
+    val telegramOidcClientSecret: String = "",
+    val telegramOidcEnabled: Boolean = false,
     val googlePlayPackageName: String,
     val googlePlayServiceAccountFile: String,
     val eventAssetsDir: String,
+    val browserSessionIdleTtlMinutes: Long = 43_200L,
+    val browserSessionAbsoluteTtlDays: Long = 90L,
+    val browserSessionCookieName: String = "rksid",
+    val browserAllowedOrigins: List<String> = emptyList(),
+    val authLoginMaxAttempts: Int = 10,
+    val authLoginWindowMinutes: Long = 15,
 ) {
     companion object {
         private const val DEFAULT_ITCH_PROJECT_URL = "https://anry88.itch.io/river-king"
@@ -111,9 +120,34 @@ data class Env(
                 authRefreshTokenTtlDays = configuredValue("AUTH_REFRESH_TOKEN_TTL_DAYS")?.toLongOrNull() ?: 30L,
                 adminApiToken = configuredValue("ADMIN_API_TOKEN") ?: "",
                 googleAuthClientId = configuredValue("GOOGLE_AUTH_CLIENT_ID") ?: "",
+                telegramOidcClientId = configuredValue("TELEGRAM_OIDC_CLIENT_ID", "TELEGRAM_LOGIN_CLIENT_ID") ?: "",
+                telegramOidcClientSecret = configuredValue("TELEGRAM_OIDC_CLIENT_SECRET", "TELEGRAM_LOGIN_CLIENT_SECRET") ?: "",
                 googlePlayPackageName = configuredValue("GOOGLE_PLAY_PACKAGE_NAME") ?: "",
                 googlePlayServiceAccountFile = configuredValue("GOOGLE_PLAY_SERVICE_ACCOUNT_FILE") ?: "",
                 eventAssetsDir = configuredValue("EVENT_ASSETS_DIR") ?: "data/event-assets",
+                telegramOidcEnabled = configuredValue("TELEGRAM_OIDC_ENABLED")?.equals("true", ignoreCase = true)
+                    ?: (
+                        (configuredValue("TELEGRAM_OIDC_CLIENT_ID", "TELEGRAM_LOGIN_CLIENT_ID")?.isNotBlank() == true) &&
+                            (configuredValue("TELEGRAM_OIDC_CLIENT_SECRET", "TELEGRAM_LOGIN_CLIENT_SECRET")?.isNotBlank() == true)
+                        ),
+                browserSessionIdleTtlMinutes =
+                    configuredValue("BROWSER_SESSION_IDLE_TTL_MINUTES")?.toLongOrNull()?.coerceAtLeast(1L) ?: 43_200L,
+                browserSessionAbsoluteTtlDays =
+                    configuredValue("BROWSER_SESSION_ABSOLUTE_TTL_DAYS")?.toLongOrNull()?.coerceAtLeast(1L) ?: 90L,
+                browserSessionCookieName =
+                    configuredValue("BROWSER_SESSION_COOKIE_NAME")
+                        ?.takeIf { it.matches(Regex("^[A-Za-z0-9_-]{1,64}$")) }
+                        ?: "rksid",
+                browserAllowedOrigins =
+                    configuredValue("BROWSER_ALLOWED_ORIGINS")
+                        ?.split(',')
+                        ?.map { it.trim().trimEnd('/') }
+                        ?.filter { it.isNotEmpty() }
+                        ?: emptyList(),
+                authLoginMaxAttempts =
+                    configuredValue("AUTH_LOGIN_MAX_ATTEMPTS")?.toIntOrNull()?.coerceIn(1, 1_000) ?: 10,
+                authLoginWindowMinutes =
+                    configuredValue("AUTH_LOGIN_WINDOW_MINUTES")?.toLongOrNull()?.coerceIn(1L, 1_440L) ?: 15L,
             )
         }
 

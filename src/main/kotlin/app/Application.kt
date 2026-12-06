@@ -102,6 +102,7 @@ fun main() {
                     window.APP_CONFIG = {
                         devMode: ${env.devMode},
                         botName: "${env.botName}",
+                        telegramOidcEnabled: ${env.telegramOidcEnabled},
                         tgAnalytics: {
                             token: "${env.tgAnalyticsToken}",
                             scriptUrl: "${env.tgAnalyticsScriptUrl}",

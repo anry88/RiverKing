@@ -18,11 +18,17 @@ function ShopTab({
   buyPack,
   dailyAvailable,
   onOpenDaily,
-  onCoinPurchaseRequest
+  onCoinPurchaseRequest,
+  paymentMethods
 }){
   const coinLocale = (typeof document!=='undefined' && document.documentElement.lang==='en') ? 'en-US' : 'ru-RU';
+  const methods = Array.isArray(paymentMethods) ? paymentMethods : ['coins', 'telegram_stars'];
+  const canBuyStars = methods.includes('telegram_stars');
   return (
     <div className="mt-6">
+      {!canBuyStars && shop.length>0 && (
+        <div className="mb-3 text-xs opacity-70 text-center">{t('browserCoinsOnly')}</div>
+      )}
       {dailyAvailable && (
         <button
           type="button"
@@ -79,11 +85,13 @@ function ShopTab({
                         </div>
                       </div>
                       <div className="flex flex-col items-end gap-1">
-                        <button
-                          type="button"
-                          onClick={()=>buyPack(item.id)}
-                          className="px-3 py-1 rounded-xl bg-emerald-600 hover:bg-emerald-500"
-                        >{`${item.price}★`}</button>
+                        {canBuyStars && !item.coinOnly && (
+                          <button
+                            type="button"
+                            onClick={()=>buyPack(item.id)}
+                            className="px-3 py-1 rounded-xl bg-emerald-600 hover:bg-emerald-500"
+                          >{`${item.price}★`}</button>
+                        )}
                         {typeof item.coinPrice === 'number' && (
                           <button
                             type="button"
@@ -94,7 +102,7 @@ function ShopTab({
                             <span aria-hidden="true" className="leading-none">🪙</span>
                           </button>
                         )}
-                        {hasDiscount && (
+                        {canBuyStars && !item.coinOnly && hasDiscount && (
                           <div className="text-xs text-right">
                             <div className="line-through opacity-60">{`${item.originalPrice}★`}</div>
                             <div className="opacity-70">{t('shopDiscountInfo', { percent: discountPercent })}</div>

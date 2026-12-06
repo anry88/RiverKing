@@ -2,6 +2,13 @@ package stub
 
 import kotlinx.serialization.json.*
 
+// Within a size, prefer fresh water when both types are compatible.
+private val baitPacksByPriority = listOf(
+    "fresh_crate_l", "salt_crate_l",
+    "fresh_stock_m", "salt_stock_m",
+    "fresh_topup_s", "salt_topup_s",
+)
+
 class GameCycle(
     private val api: GameApi,
     private val chooseLure: (List<JsonObject>) -> JsonObject = { it.random() },
@@ -68,10 +75,15 @@ class GameCycle(
         val owned = if (available.isNotEmpty()) {
             chooseLure(available)
         } else {
-            val pack = api.get("/api/shop").jsonArray.flatMap { it.jsonObject.items("packs") }
-                .filter { it["coinPrice"] != null && it["coinPrice"] != JsonNull && it.long("coinPrice") <= profile.long("coins") }
-                .filter { it.items("items").any { item -> item.long("qty") > 0 && (allowed == null || item.string("name") in allowed) } }
-                .minWithOrNull(compareBy<JsonObject> { it.long("coinPrice") }.thenBy { it.string("id") }) ?: return false
+            val packs = api.get("/api/shop").jsonArray.flatMap { it.jsonObject.items("packs") }
+                .associateBy { it.string("id") }
+            val balance = profile.long("coins")
+            val pack = baitPacksByPriority.asSequence().mapNotNull(packs::get).firstOrNull { pack ->
+                val price = pack["coinPrice"]?.jsonPrimitive?.longOrNull ?: return@firstOrNull false
+                price <= balance && pack.items("items").any { item ->
+                    item.long("qty") > 0 && (allowed == null || item.string("name") in allowed)
+                }
+            } ?: return false
             val purchase = api.post("/api/shop/${pack.string("id")}/coins").jsonObject
             val availableAfterPurchase = purchase.items("lures").filter { it.long("qty") > 0 && compatible(it) }
             if (availableAfterPurchase.isEmpty()) return false

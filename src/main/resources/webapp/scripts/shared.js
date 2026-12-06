@@ -497,6 +497,15 @@
   const ROD_IMG_SIZE = { width: 1536, height: 1024 };
   const ROD_TIP_ANCHOR = ROD_TIP_ANCHORS.default || ROD_TIP_ANCHOR_DEFAULT;
   const ROD_BASE_ANCHOR = { x: 0.383, y: 0.998 };
+  // Pro (first-person) rod: the cork butt is anchored at the bottom-right
+  // corner, slightly outside the stage, so the handle is clipped and the rod
+  // grows out of the corner instead of hanging in the middle of the screen.
+  const ROD_PRO_BUTT_ANCHOR = { x: 1288 / 1536, y: 930 / 1024 };
+  const ROD_PRO_BUTT_OFFSET = { x: 0.055, y: 0.035 };
+  // Where the rod tip should point on the pro stage. Keeping this target
+  // (instead of a fixed width scale) makes the rod read correctly on both
+  // wide desktop stages and tall phones.
+  const ROD_PRO_TIP_TARGET = { x: 0.47, y: 0.23 };
   const ROD_SIZE_MULT = 1.5;
   const ROD_BASE_X_FRACTION = 2 / 3;
 
@@ -1070,6 +1079,55 @@
       browserBlockedTitle: 'Открывайте RiverKing через Telegram',
       browserBlockedBody: 'Этот Mini App работает только внутри официального клиента Telegram.',
       openViaTelegram: 'Открыть в Telegram',
+      browserAuthTitle: 'Вход в RiverKing',
+      browserAuthIntro: 'Войдите тем же логином и паролем, что в Android-приложении, — прогресс общий.',
+      browserAuthSignIn: 'Войти',
+      browserAuthSignUp: 'Регистрация',
+      browserAuthLogin: 'Логин',
+      browserAuthLoginHint: '3–32 символа: латиница, цифры, точка, дефис, подчёркивание',
+      browserAuthPassword: 'Пароль',
+      browserAuthPasswordHint: 'Не короче 8 символов',
+      browserAuthShowPassword: 'Показать пароль',
+      browserAuthHidePassword: 'Скрыть пароль',
+      browserAuthPasswordConfirm: 'Повторите пароль',
+      browserAuthSubmitSignIn: 'Войти',
+      browserAuthSubmitSignUp: 'Создать аккаунт',
+      browserAuthSwitchToSignUp: 'Нет аккаунта? Зарегистрироваться',
+      browserAuthSwitchToSignIn: 'Уже есть аккаунт? Войти',
+      browserAuthWorking: 'Проверяем…',
+      browserAuthInvalidLogin: 'Логин должен содержать 3–32 латинских символа, цифры, точку, дефис или подчёркивание.',
+      browserAuthInvalidPassword: 'Пароль должен быть от 8 до 128 символов.',
+      browserAuthPasswordMismatch: 'Пароли не совпадают.',
+      browserAuthInvalidCredentials: 'Неверный логин или пароль.',
+      browserAuthLoginTaken: 'Такой логин уже занят.',
+      browserAuthTooManyAttempts: seconds => `Слишком много попыток. Повторите через ${seconds} с.`,
+      browserAuthGenericError: 'Не удалось выполнить вход. Попробуйте ещё раз.',
+      browserAuthTelegram: 'Войти через Telegram',
+      browserAuthTelegramHint: 'Откроется бот: нажми «Start», и в браузер загрузится твой профиль из Telegram со всем прогрессом.',
+      browserAuthOpenTelegram: 'Открыть Telegram',
+      browserAuthTelegramPending: 'Ждём подтверждение в Telegram… вход завершится сам.',
+      browserAuthTelegramExpired: 'Ссылка истекла. Начните вход заново.',
+      browserAuthTelegramUseTelegram: 'Если Telegram уже привязан к другому профилю, войдите именно через Telegram — так откроется твой игровой прогресс.',
+      browserAuthOrPassword: 'или войдите по логину',
+      oidcConflict: 'Этот Telegram уже привязан к другому профилю RiverKing. Войдите в профиль, к которому он привязан; автоматическое объединение невозможно.',
+      oidcError: 'Не удалось завершить вход через Telegram. Попробуйте ещё раз.',
+      oidcLinkOk: 'Telegram привязан через Telegram Login.',
+      oidcLoginOk: 'Вы вошли через Telegram.',
+      accountTitle: 'Аккаунт',
+      accountLinkTelegram: 'Привязать Telegram',
+      accountLinkTelegramHint: 'Привяжите Telegram, чтобы получать уведомления, делиться уловом и играть в Mini App с тем же прогрессом.',
+      accountLinkOpenTelegram: 'Открыть Telegram',
+      accountLinkPending: 'Ждём подтверждение в Telegram…',
+      accountLinkCompleted: 'Telegram привязан.',
+      accountLinkExpired: 'Ссылка истекла. Начните заново.',
+      accountLinkFailed: 'Не удалось привязать Telegram.',
+      accountLinkUseTelegram: 'Этот Telegram уже привязан к другому профилю RiverKing. Выйдите из аккаунта и войдите через Telegram — так загрузится ваш прогресс.',
+      accountTelegramLinked: 'Telegram привязан',
+      accountLogout: 'Выйти',
+      accountLogoutHint: 'Браузерная сессия будет завершена на этом устройстве.',
+      accountClose: 'Закрыть',
+      sessionExpired: 'Сессия истекла. Войдите снова.',
+      browserCoinsOnly: 'В браузере доступна оплата только монетами.',
       loadFailed: 'Не удалось загрузить',
       loadProfileFailed: 'Не удалось загрузить профиль',
       purchaseFailed: 'Не удалось купить',
@@ -1082,6 +1140,7 @@
       locationLocked: 'Локация закрыта',
       changeLocationFailed: 'Не удалось сменить локацию',
       castFailed: 'Не удалось забросить',
+      connectionLost: 'Связь прервалась. Проверьте сеть — улов и прогресс сохранены на сервере.',
       selectBaitFailed: 'Не удалось выбрать приманку',
       selectRodFailed: 'Не удалось выбрать удочку',
       rodLocked: 'Удочка ещё недоступна',
@@ -1344,6 +1403,55 @@
       browserBlockedTitle: 'Open RiverKing in Telegram',
       browserBlockedBody: 'This Mini App is available only inside the official Telegram client.',
       openViaTelegram: 'Open in Telegram',
+      browserAuthTitle: 'Sign in to RiverKing',
+      browserAuthIntro: 'Use the same login and password as the Android app — your progress is shared.',
+      browserAuthSignIn: 'Sign in',
+      browserAuthSignUp: 'Create account',
+      browserAuthLogin: 'Login',
+      browserAuthLoginHint: '3–32 characters: letters, digits, dot, dash, underscore',
+      browserAuthPassword: 'Password',
+      browserAuthPasswordHint: 'At least 8 characters',
+      browserAuthShowPassword: 'Show password',
+      browserAuthHidePassword: 'Hide password',
+      browserAuthPasswordConfirm: 'Repeat password',
+      browserAuthSubmitSignIn: 'Sign in',
+      browserAuthSubmitSignUp: 'Create account',
+      browserAuthSwitchToSignUp: 'No account yet? Create one',
+      browserAuthSwitchToSignIn: 'Already have an account? Sign in',
+      browserAuthWorking: 'Checking…',
+      browserAuthInvalidLogin: 'Login must be 3–32 characters: letters, digits, dot, dash or underscore.',
+      browserAuthInvalidPassword: 'Password must be 8–128 characters.',
+      browserAuthPasswordMismatch: 'Passwords do not match.',
+      browserAuthInvalidCredentials: 'Wrong login or password.',
+      browserAuthLoginTaken: 'This login is already taken.',
+      browserAuthTooManyAttempts: seconds => `Too many attempts. Try again in ${seconds} s.`,
+      browserAuthGenericError: 'Sign-in failed. Please try again.',
+      browserAuthTelegram: 'Sign in with Telegram',
+      browserAuthTelegramHint: 'The bot opens: press Start and your Telegram profile with all progress loads in this browser.',
+      browserAuthOpenTelegram: 'Open Telegram',
+      browserAuthTelegramPending: 'Waiting for confirmation in Telegram… sign-in finishes automatically.',
+      browserAuthTelegramExpired: 'The link expired. Start the sign-in again.',
+      browserAuthTelegramUseTelegram: 'If Telegram is already linked to another profile, sign in with Telegram itself — that opens your game progress.',
+      browserAuthOrPassword: 'or sign in with a login',
+      oidcConflict: 'This Telegram is already linked to another RiverKing profile. Sign in to that profile; automatic merging is not available.',
+      oidcError: 'Could not finish Telegram sign-in. Please try again.',
+      oidcLinkOk: 'Telegram linked via Telegram Login.',
+      oidcLoginOk: 'You are signed in with Telegram.',
+      accountTitle: 'Account',
+      accountLinkTelegram: 'Link Telegram',
+      accountLinkTelegramHint: 'Link Telegram to get notifications, share catches, and play the Mini App with the same progress.',
+      accountLinkOpenTelegram: 'Open Telegram',
+      accountLinkPending: 'Waiting for confirmation in Telegram…',
+      accountLinkCompleted: 'Telegram linked.',
+      accountLinkExpired: 'The link expired. Start again.',
+      accountLinkFailed: 'Could not link Telegram.',
+      accountLinkUseTelegram: 'This Telegram is already linked to another RiverKing profile. Sign out and sign in with Telegram to load that progress.',
+      accountTelegramLinked: 'Telegram linked',
+      accountLogout: 'Sign out',
+      accountLogoutHint: 'The browser session will end on this device.',
+      accountClose: 'Close',
+      sessionExpired: 'Session expired. Sign in again.',
+      browserCoinsOnly: 'Only coin purchases are available in the browser.',
       loadFailed: 'Failed to load',
       loadProfileFailed: 'Failed to load profile',
       purchaseFailed: 'Purchase failed',
@@ -1356,6 +1464,7 @@
       locationLocked: 'Location locked',
       changeLocationFailed: 'Failed to change location',
       castFailed: 'Failed to cast',
+      connectionLost: 'Connection lost. Check your network — your catch and progress are saved on the server.',
       selectBaitFailed: 'Failed to select bait',
       selectRodFailed: 'Failed to select rod',
       rodLocked: 'This rod is locked',
@@ -1619,6 +1728,9 @@
   window.ROD_TIP_ANCHORS = ROD_TIP_ANCHORS;
   window.ROD_LINE_POINTS = ROD_LINE_POINTS;
   window.ROD_BASE_ANCHOR = ROD_BASE_ANCHOR;
+  window.ROD_PRO_BUTT_ANCHOR = ROD_PRO_BUTT_ANCHOR;
+  window.ROD_PRO_BUTT_OFFSET = ROD_PRO_BUTT_OFFSET;
+  window.ROD_PRO_TIP_TARGET = ROD_PRO_TIP_TARGET;
   window.ROD_SIZE_MULT = ROD_SIZE_MULT;
   window.ROD_BASE_X_FRACTION = ROD_BASE_X_FRACTION;
   window.TAP_CHALLENGE_GOAL = TAP_CHALLENGE_GOAL;

@@ -85,7 +85,10 @@ object DB {
                 AuthIdentities,
                 PasswordCredentials,
                 AuthSessions,
+                AuthLoginAttempts,
+                BrowserSessions,
                 AccountLinkSessions,
+                TelegramOidcStates,
                 Locations,
                 Fish,
                 Lures,
@@ -207,6 +210,9 @@ object DB {
         createIndex("ReferralRewards_user_claimed", ReferralRewards.tableName, listOf("user_id", "claimed"))
         createIndex("Users_referred_by", Users.tableName, listOf("referred_by"))
         createIndex("AuthSessions_user", AuthSessions.tableName, listOf("user_id"))
+        createIndex("AuthLoginAttempts_lookup", AuthLoginAttempts.tableName, listOf("scope", "subject_hash", "attempted_at"))
+        createIndex("AuthLoginAttempts_time", AuthLoginAttempts.tableName, listOf("attempted_at"))
+        createIndex("BrowserSessions_user", BrowserSessions.tableName, listOf("user_id", "revoked_at"))
         createIndex("AccountLinkSessions_requester_user", AccountLinkSessions.tableName, listOf("requester_user_id"))
         createIndex("AccountLinkSessions_resolved_user", AccountLinkSessions.tableName, listOf("resolved_user_id"))
         createIndex("AccountLinkSessions_telegram_user", AccountLinkSessions.tableName, listOf("telegram_user_id"))
@@ -1710,6 +1716,45 @@ object AuthSessions : Table() {
     val expiresAt = timestamp("expires_at")
     val createdAt = timestamp("created_at").clientDefault { Instant.now() }
     val deviceInfo = varchar("device_info", 255).nullable()
+
+    override val primaryKey = PrimaryKey(id)
+}
+
+object AuthLoginAttempts : LongIdTable() {
+    /** Throttling scope ("login"); the identifier is stored only as an HMAC-SHA256 digest. */
+    val scope = varchar("scope", 32)
+    val subjectHash = varchar("subject_hash", 64)
+    val attemptedAt = timestamp("attempted_at").clientDefault { Instant.now() }
+}
+
+object BrowserSessions : Table() {
+    /** SHA-256 of the opaque cookie secret; the raw token is never stored. */
+    val id = varchar("session_hash", 64)
+    val userId = reference("user_id", Users)
+    val createdAt = timestamp("created_at").clientDefault { Instant.now() }
+    val lastSeenAt = timestamp("last_seen_at").clientDefault { Instant.now() }
+    val idleExpiresAt = timestamp("idle_expires_at")
+    val absoluteExpiresAt = timestamp("absolute_expires_at")
+    val userAgent = varchar("user_agent", 255).nullable()
+    val rotatedTo = varchar("rotated_to", 64).nullable()
+    val revokedAt = timestamp("revoked_at").nullable()
+
+    override val primaryKey = PrimaryKey(id)
+}
+
+object TelegramOidcStates : Table() {
+    val id = varchar("id", 64)
+    val kind = varchar("kind", 16)
+    val requesterUserId = reference("requester_user_id", Users).nullable()
+    /** SHA-256 of the browser binding cookie set before redirecting to Telegram. */
+    val bindingHash = varchar("binding_hash", 64)
+    /** PKCE S256 code verifier (server-side only). */
+    val codeVerifier = varchar("code_verifier", 128)
+    val nonce = varchar("nonce", 128)
+    val refToken = varchar("ref_token", 128).nullable()
+    val createdAt = timestamp("created_at").clientDefault { Instant.now() }
+    val expiresAt = timestamp("expires_at")
+    val consumedAt = timestamp("consumed_at").nullable()
 
     override val primaryKey = PrimaryKey(id)
 }

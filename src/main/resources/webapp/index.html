@@ -220,6 +220,48 @@
       box-shadow: 0 0 0 10px rgba(255, 255, 255, .14);
     }
 
+    .bite-splash::before,
+    .bite-splash::after {
+      content: "";
+      position: absolute;
+      inset: -8px;
+      border-radius: 9999px;
+      border: 1.5px solid rgba(255, 255, 255, .55);
+      background: radial-gradient(circle, rgba(255,255,255,.18) 0%, transparent 62%);
+      animation: bitePulse 0.55s ease-out infinite;
+    }
+
+    .bite-splash::after { animation-delay: 0.18s; }
+
+    .bite-splash-tap::before,
+    .bite-splash-tap::after { border-color: rgba(255, 238, 150, .75); }
+
+    @keyframes bitePulse {
+      0% { opacity: .85; transform: scale(.55); }
+      100% { opacity: 0; transform: scale(1.65); }
+    }
+
+    .bite-splash-drops::before,
+    .bite-splash-drops::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 42%;
+      width: 4px;
+      height: 4px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, .85);
+      animation: biteDrop .6s ease-out infinite;
+    }
+
+    .bite-splash-drops::after { animation-delay: .25s; margin-left: 8px; }
+
+    @keyframes biteDrop {
+      0% { opacity: .9; transform: translate(-2px, -2px) scale(.5); }
+      60% { opacity: .7; }
+      100% { opacity: 0; transform: translate(6px, -18px) scale(1.2); }
+    }
+
     .bobber-cast {
       width: 24px;
       height: 24px;
@@ -267,7 +309,11 @@
 
     /* overlay-aware UI pieces */
     .app-header {
-      height: calc(28px * var(--ui-scale) + var(--safe-top-ui) + var(--overlay-shift) + 13px);
+      /* The header stacks the language row and the nickname, so it must size
+         itself to the content instead of clipping the top row. */
+      height: auto;
+      min-height: calc(28px * var(--ui-scale) + var(--safe-top-ui) + var(--overlay-shift) + 13px);
+      box-sizing: border-box;
       padding: 0 calc(16px * var(--ui-scale));
       padding-top: calc(var(--safe-top-ui) + var(--overlay-shift) + 8px);
       padding-bottom: 5px;
@@ -357,6 +403,7 @@
   <script type="text/babel" data-presets="env,react" src="/app/scripts/tabs/guide.js"></script>
   <script type="text/babel" data-presets="env,react" src="/app/scripts/tabs/shop.js"></script>
   <script src="/app/config.js"></script>
+  <script src="/app/scripts/browser.js?v=browser-1"></script>
   <script type="text/babel" data-presets="env,react" src="/app/scripts/analytics.js"></script>
   <script type="text/babel" data-presets="env,react" src="/app/scripts/app.jsx?v=footer-2"></script>
 </body>

@@ -3,6 +3,8 @@ console.log('initData length:', tg?.initData?.length || 0, 'platform:', tg?.plat
 const APP_CONFIG = window.APP_CONFIG || {};
 const APP_DEV_MODE = APP_CONFIG.devMode === true;
 const TELEGRAM_BOT_NAME = APP_CONFIG.botName || 'river_king_bot';
+const BROWSER_CLIENT = window.RK_BROWSER || null;
+const BROWSER_MODE = Boolean(BROWSER_CLIENT?.mode);
 
 const params = new URLSearchParams(window.location.search);
 const refToken = tg?.initDataUnsafe?.start_param
@@ -43,6 +45,475 @@ function randomProFishingCastSpot(){
   return { xRoll: Math.random(), yRoll: Math.random(), proMode: true, castDurationMs: CAST_ANIMATION_DEFAULT_MS };
 }
 
+function EyeIcon(){
+  return (
+    <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/>
+      <circle cx="12" cy="12" r="3"/>
+    </svg>
+  );
+}
+
+function EyeOffIcon(){
+  return (
+    <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/>
+      <line x1="1" y1="1" x2="23" y2="23"/>
+    </svg>
+  );
+}
+
+function PasswordField({ label, hint, value, onChange, autoComplete, maxLength, t }){
+  const [show,setShow] = React.useState(false);
+  const toggleLabel = show ? t('browserAuthHidePassword') : t('browserAuthShowPassword');
+  return (
+    <label className="block">
+      <span className="text-xs opacity-80">{label}</span>
+      <div className="relative mt-1">
+        <input
+          type={show ? 'text' : 'password'}
+          value={value}
+          onChange={onChange}
+          autoComplete={autoComplete}
+          maxLength={maxLength}
+          className="w-full p-2 pr-10 rounded-lg bg-black/30 border border-white/10"
+        />
+        <button
+          type="button"
+          onClick={e => { e.preventDefault(); e.stopPropagation(); setShow(s => !s); }}
+          aria-label={toggleLabel}
+          title={toggleLabel}
+          aria-pressed={show}
+          className="absolute inset-y-0 right-0 px-2.5 flex items-center justify-center text-white/60 hover:text-white"
+        >
+          {show ? <EyeOffIcon/> : <EyeIcon/>}
+        </button>
+      </div>
+      {hint && <span className="text-[10px] opacity-60">{hint}</span>}
+    </label>
+  );
+}
+
+function BrowserAuthScreen({ onAuthenticated }){
+  const [mode,setMode] = React.useState('login');
+  const [login,setLogin] = React.useState('');
+  const [password,setPassword] = React.useState('');
+  const [confirm,setConfirm] = React.useState('');
+  const [busy,setBusy] = React.useState(false);
+  const [error,setError] = React.useState(null);
+  const [telegramLink,setTelegramLink] = React.useState(null);
+  const [telegramStatus,setTelegramStatus] = React.useState(null);
+  const [lang,setLang] = React.useState(() => window.initLang || 'en');
+  const tt = React.useMemo(() => (window.makeT || makeT)(lang), [lang]);
+  const loginPattern = /^[a-z0-9._-]{3,32}$/;
+  const telegramOidcEnabled = Boolean(window.APP_CONFIG?.telegramOidcEnabled);
+  const oidcParams = React.useMemo(() => new URLSearchParams(window.location.search), []);
+  const oidcError = oidcParams.get('oidc_error');
+  const oidcConflict = oidcParams.get('oidc_conflict') === '1';
+
+  React.useEffect(() => {
+    document.documentElement.lang = lang;
+    try{ localStorage.setItem('lang', lang); }catch(e){}
+    if(typeof window.makeT === 'function') window.t = window.makeT(lang);
+  }, [lang]);
+
+  async function submit(event){
+    event.preventDefault();
+    if(busy) return;
+    const normalized = login.trim().toLowerCase();
+    if(!loginPattern.test(normalized)){
+      setError(tt('browserAuthInvalidLogin'));
+      return;
+    }
+    if(password.length < 8 || password.length > 128){
+      setError(tt('browserAuthInvalidPassword'));
+      return;
+    }
+    if(mode === 'register' && password !== confirm){
+      setError(tt('browserAuthPasswordMismatch'));
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try{
+      if(mode === 'register') await BROWSER_CLIENT.register(normalized, password, lang);
+      else await BROWSER_CLIENT.login(normalized, password);
+      onAuthenticated?.();
+    }catch(e){
+      const code = e?.message || '';
+      if(code === 'login_taken') setError(tt('browserAuthLoginTaken'));
+      else if(code === 'invalid_credentials' || code === 'invalid_login') setError(tt('browserAuthInvalidCredentials'));
+      else if(code === 'invalid_password') setError(tt('browserAuthInvalidPassword'));
+      else if(code === 'too_many_attempts') setError(tt('browserAuthTooManyAttempts', e.retryAfterSeconds || 60));
+      else setError(tt('browserAuthGenericError'));
+      setBusy(false);
+    }
+  }
+
+  async function telegramLogin(){
+    if(busy) return;
+    setBusy(true);
+    setError(null);
+    setTelegramStatus(null);
+    try{
+      if(telegramOidcEnabled){
+        const ref = BROWSER_CLIENT?.referralToken ? BROWSER_CLIENT.referralToken() : null;
+        const r = await fetch('/api/browser/auth/telegram/start', {
+          method: 'POST', credentials: 'include',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify({ ref }),
+        });
+        const d = await r.json().catch(() => null);
+        if(!r.ok || !d?.authorizationUrl){
+          setError(tt('browserAuthGenericError'));
+          setBusy(false);
+          return;
+        }
+        window.location.href = d.authorizationUrl;
+        return;
+      }
+      const r = await fetch('/api/browser/auth/telegram/bot/start', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Accept': 'application/json' },
+      });
+      const d = await r.json().catch(() => null);
+      if(!r.ok || !d?.telegramLink){
+        setError(tt('browserAuthGenericError'));
+        setBusy(false);
+        return;
+      }
+      setTelegramLink(d);
+      setBusy(false);
+      window.open(d.telegramLink, '_blank', 'noopener,noreferrer');
+    }catch(e){
+      setError(tt('browserAuthGenericError'));
+      setBusy(false);
+    }
+  }
+
+  React.useEffect(() => {
+    if(!telegramLink?.sessionToken) return undefined;
+    let cancelled = false;
+    const poll = async () => {
+      try{
+        const r = await fetch(`/api/browser/auth/telegram/bot/status/${encodeURIComponent(telegramLink.sessionToken)}`, {
+          credentials: 'include',
+          headers: { 'Accept': 'application/json' },
+        });
+        const d = await r.json().catch(() => null);
+        if(cancelled || !d) return;
+        if(d.authenticated){
+          cancelled = true;
+          setTelegramLink(null);
+          onAuthenticated?.();
+          return;
+        }
+        if(d.status === 'expired' || d.status === 'failed'){
+          cancelled = true;
+          setTelegramLink(null);
+          setTelegramStatus(d.status);
+        }
+      }catch(e){}
+    };
+    const timer = setInterval(poll, 2000);
+    poll();
+    return () => { cancelled = true; clearInterval(timer); };
+  }, [telegramLink, onAuthenticated]);
+
+  function switchMode(next){
+    if(busy) return;
+    setMode(next);
+    setError(null);
+  }
+
+  return (
+    <div className="app-content w-full overflow-auto flex items-center justify-center px-4 py-8">
+      <div className="w-full max-w-sm">
+        <div className="flex items-center justify-between mb-4">
+          <div className="text-2xl font-semibold">RiverKing</div>
+          <div className="flex items-center gap-2 text-[11px] font-medium">
+            {['ru','en'].map(code => (
+              <button
+                key={code}
+                type="button"
+                onClick={() => setLang(code)}
+                className={`px-2 py-1 rounded-md transition-colors ${lang===code ? 'bg-white/15 text-white' : 'text-white/60 hover:text-white/80'}`}
+                aria-pressed={lang===code}
+              >
+                {code === 'ru' ? '🇷🇺 RU' : '🇺🇸 EN'}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="glass rounded-2xl p-4">
+          <div className="text-lg font-semibold">{tt('browserAuthTitle')}</div>
+          <div className="text-xs opacity-70 mt-1 mb-4">{tt('browserAuthIntro')}</div>
+          {BROWSER_MODE && (
+            <div className="mb-4">
+              <button
+                type="button"
+                onClick={telegramLogin}
+                disabled={busy}
+                className="w-full py-2.5 rounded-xl bg-[#229ED9] hover:bg-[#1e8fc4] disabled:opacity-60 font-semibold flex items-center justify-center gap-2"
+              >
+                <svg viewBox="0 0 24 24" className="w-5 h-5" aria-hidden="true" fill="currentColor">
+                  <path d="M21.9 4.3 18.9 19c-.2 1-.8 1.2-1.7.8l-4.6-3.4-2.2 2.1c-.24.24-.44.44-.9.44l.32-4.6 8.4-7.6c.36-.32-.08-.5-.56-.18L7.3 12.9l-4.4-1.4c-.96-.3-.98-.96.2-1.4l17-6.6c.8-.3 1.5.2 1.8 1.4z"/>
+                </svg>
+                {tt('browserAuthTelegram')}
+              </button>
+              <div className="text-[11px] opacity-65 mt-2 leading-snug">{tt('browserAuthTelegramHint')}</div>
+              {telegramLink && (
+                <div className="mt-2 space-y-2">
+                  <a
+                    href={telegramLink.telegramLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block text-center w-full py-2 rounded-xl glass border border-white/10"
+                  >{tt('browserAuthOpenTelegram')}</a>
+                  <div className="text-xs text-emerald-300 text-center">{tt('browserAuthTelegramPending')}</div>
+                </div>
+              )}
+              {telegramStatus === 'expired' && (
+                <div className="text-xs text-rose-300 text-center mt-2">{tt('browserAuthTelegramExpired')}</div>
+              )}
+              {telegramStatus === 'failed' && (
+                <div className="text-xs text-rose-300 text-center mt-2">{tt('oidcConflict')}</div>
+              )}
+              <div className="flex items-center gap-3 mt-4">
+                <div className="h-px flex-1 bg-white/15"></div>
+                <div className="text-[11px] opacity-60">{tt('browserAuthOrPassword')}</div>
+                <div className="h-px flex-1 bg-white/15"></div>
+              </div>
+            </div>
+          )}
+          <div className="flex gap-2 mb-4">
+            <button
+              type="button"
+              onClick={() => switchMode('login')}
+              className={`flex-1 py-2 rounded-xl text-sm ${mode==='login' ? 'bg-emerald-600' : 'glass'}`}
+            >{tt('browserAuthSignIn')}</button>
+            <button
+              type="button"
+              onClick={() => switchMode('register')}
+              className={`flex-1 py-2 rounded-xl text-sm ${mode==='register' ? 'bg-emerald-600' : 'glass'}`}
+            >{tt('browserAuthSignUp')}</button>
+          </div>
+          <form onSubmit={submit} className="space-y-3">
+            <label className="block">
+              <span className="text-xs opacity-80">{tt('browserAuthLogin')}</span>
+              <input
+                value={login}
+                onChange={e => setLogin(e.target.value)}
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+                maxLength={32}
+                className="mt-1 w-full p-2 rounded-lg bg-black/30 border border-white/10"
+              />
+              <span className="text-[10px] opacity-60">{tt('browserAuthLoginHint')}</span>
+            </label>
+            <PasswordField
+              label={tt('browserAuthPassword')}
+              hint={tt('browserAuthPasswordHint')}
+              value={password}
+              onChange={e => setPassword(e.target.value)}
+              autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
+              maxLength={128}
+              t={tt}
+            />
+            {mode === 'register' && (
+              <PasswordField
+                label={tt('browserAuthPasswordConfirm')}
+                value={confirm}
+                onChange={e => setConfirm(e.target.value)}
+                autoComplete="new-password"
+                maxLength={128}
+                t={tt}
+              />
+            )}
+            {error && (
+              <div className="text-xs text-rose-300 bg-rose-900/30 rounded-lg px-3 py-2">{error}</div>
+            )}
+            <button
+              type="submit"
+              disabled={busy}
+              className="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60"
+            >
+              {busy
+                ? tt('browserAuthWorking')
+                : (mode === 'register' ? tt('browserAuthSubmitSignUp') : tt('browserAuthSubmitSignIn'))}
+            </button>
+          </form>
+          {oidcConflict ? (
+            <div className="text-xs text-rose-300 bg-rose-900/30 rounded-lg px-3 py-2 mt-3">{tt('oidcConflict')}</div>
+          ) : (oidcError && (
+            <div className="text-xs text-rose-300 bg-rose-900/30 rounded-lg px-3 py-2 mt-3">{tt('oidcError')}</div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function AccountMenu({ me, onClose, onRefresh }){
+  const capabilities = me?.capabilities || {};
+  const linked = capabilities.telegramNotifications === true || capabilities.shareCatchToTelegram === true;
+  const canLink = capabilities.linkTelegram === true;
+  const [link,setLink] = React.useState(null);
+  const [status,setStatus] = React.useState(null);
+  const [linkError,setLinkError] = React.useState(null);
+  const [busy,setBusy] = React.useState(false);
+
+  React.useEffect(() => {
+    if(!link?.sessionToken) return undefined;
+    let cancelled = false;
+    const poll = async () => {
+      try{
+        const r = await fetch(`/api/auth/telegram/link/status/${encodeURIComponent(link.sessionToken)}`, { credentials: 'include' });
+        if(!r.ok || cancelled) return;
+        const data = await r.json();
+        if(cancelled) return;
+        if(data.status === 'completed' || data.status === 'consumed'){
+          setStatus('completed');
+          setLink(null);
+          setBusy(false);
+          onRefresh?.();
+        }else if(data.status === 'expired'){
+          setStatus('expired');
+          setLink(null);
+          setBusy(false);
+        }else if(data.status === 'failed'){
+          setStatus('failed');
+          setLinkError(data.error || null);
+          setLink(null);
+          setBusy(false);
+        }
+      }catch(e){}
+    };
+    const timer = setInterval(poll, 2000);
+    poll();
+    return () => { cancelled = true; clearInterval(timer); };
+  }, [link, onRefresh]);
+
+  async function startLink(){
+    if(busy) return;
+    setBusy(true);
+    setStatus(null);
+    try{
+      const r = await fetch('/api/auth/telegram/link/start', { method: 'POST', credentials: 'include' });
+      if(!r.ok){
+        setStatus('failed');
+        setBusy(false);
+        return;
+      }
+      setLink(await r.json());
+      setBusy(false);
+    }catch(e){
+      setStatus('failed');
+      setBusy(false);
+    }
+  }
+
+  const oidcParams = React.useMemo(() => new URLSearchParams(window.location.search), []);
+  const oidcNotice = oidcParams.get('oidc') === 'link_ok' ? 'ok'
+    : oidcParams.get('oidc_error') === 'telegram_already_bound' ? 'conflict'
+    : oidcParams.get('oidc_error') ? 'error' : null;
+  const telegramOidcEnabled = Boolean(window.APP_CONFIG?.telegramOidcEnabled);
+
+  async function startOidcLink(){
+    if(busy) return;
+    setBusy(true);
+    setStatus(null);
+    try{
+      const r = await fetch('/api/browser/auth/telegram/link/start', { method: 'POST', credentials: 'include' });
+      const d = await r.json().catch(() => null);
+      if(!r.ok || !d?.authorizationUrl){
+        setStatus('failed');
+        setBusy(false);
+        return;
+      }
+      window.location.href = d.authorizationUrl;
+    }catch(e){
+      setStatus('failed');
+      setBusy(false);
+    }
+  }
+
+  async function logout(){
+    if(busy) return;
+    setBusy(true);
+    try{
+      await BROWSER_CLIENT.logout();
+      window.location.reload();
+    }catch(e){
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50">
+      <div onClick={onClose} className="absolute inset-0 bg-black/60"></div>
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 glass p-4 rounded-xl w-[90%] max-w-sm">
+        <div className="flex items-center justify-between mb-3">
+          <div className="text-lg font-semibold">{t('accountTitle')}</div>
+          <button type="button" onClick={onClose} className="px-3 py-1 rounded-xl hover:bg-white/10 leading-none">✕</button>
+        </div>
+        <div className="text-sm font-medium mb-1">{me?.username || '—'}</div>
+        <div className="text-xs opacity-70 mb-4">{linked ? t('accountTelegramLinked') : null}</div>
+        {!linked && canLink && (
+          <div className="space-y-2 mb-4">
+            <div className="text-xs opacity-70">{t('accountLinkTelegramHint')}</div>
+            <button
+              type="button"
+              onClick={startLink}
+              disabled={busy}
+              className="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60"
+            >{t('accountLinkTelegram')}</button>
+            {link && (
+              <a
+                href={link.telegramLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="block text-center w-full py-2 rounded-xl glass border border-white/10"
+              >{t('accountLinkOpenTelegram')}</a>
+            )}
+            {link && <div className="text-xs opacity-70 text-center">{t('accountLinkPending')}</div>}
+            {status === 'completed' && <div className="text-xs text-emerald-300 text-center">{t('accountLinkCompleted')}</div>}
+            {status === 'expired' && <div className="text-xs text-rose-300 text-center">{t('accountLinkExpired')}</div>}
+            {status === 'failed' && <div className="text-xs text-rose-300 text-center">{t('accountLinkFailed')}</div>}
+            {status === 'failed' && linkError === 'telegram_already_bound' && (
+              <div className="text-xs text-amber-200/90 text-center leading-snug">{t('accountLinkUseTelegram')}</div>
+            )}
+            {oidcNotice === 'ok' && <div className="text-xs text-emerald-300 text-center">{t('oidcLinkOk')}</div>}
+            {oidcNotice === 'conflict' && <div className="text-xs text-rose-300 text-center">{t('oidcConflict')}</div>}
+            {oidcNotice === 'error' && <div className="text-xs text-rose-300 text-center">{t('oidcError')}</div>}
+            {telegramOidcEnabled && (
+              <button
+                type="button"
+                onClick={startOidcLink}
+                disabled={busy}
+                className="w-full py-2 rounded-xl glass border border-white/10 disabled:opacity-60"
+              >{t('accountLinkTelegram')} (OIDC)</button>
+            )}
+          </div>
+        )}
+        {BROWSER_MODE && (
+          <div className="border-t border-white/10 pt-3">
+            <div className="text-xs opacity-70 mb-2">{t('accountLogoutHint')}</div>
+            <button
+              type="button"
+              onClick={logout}
+              disabled={busy}
+              className="w-full py-2 rounded-xl bg-rose-600/80 hover:bg-rose-500 disabled:opacity-60"
+            >{t('accountLogout')}</button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function App(){
   const [me,setMe] = React.useState(null);
   const [loading,setLoading] = React.useState(true);
@@ -63,6 +534,8 @@ function App(){
   const [baitsOpen, setBaitsOpen] = React.useState(false);
   const [rodsOpen, setRodsOpen] = React.useState(false);
   const [tab, setTab] = React.useState('fish');
+  const [authRequired, setAuthRequired] = React.useState(false);
+  const [accountOpen, setAccountOpen] = React.useState(false);
   const [shop,setShop] = React.useState([]);
   const starterPackName = React.useMemo(() => (
     shop.reduce((acc,c)=>acc.concat(c.packs),[]).find(p=>p.id==='bundle_starter')?.name || 'bundle_starter'
@@ -88,6 +561,74 @@ function App(){
   const [coinPurchaseProcessing,setCoinPurchaseProcessing] = React.useState(false);
   const [coinInsufficientOpen, setCoinInsufficientOpen] = React.useState(false);
   const prevTabRef = React.useRef('fish');
+  const tabRef = React.useRef('fish');
+  tabRef.current = tab;
+  const navigateTo = React.useCallback(nextTab => {
+    setPrizeHint(null);
+    const prev = tabRef.current;
+    if(prev === nextTab) return;
+    if(BROWSER_MODE){
+      try{
+        window.history.pushState(
+          { ...(window.history.state || {}), rkRiverKing: true, rkTab: nextTab, rkPrevTab: prev },
+          ''
+        );
+      }catch(e){}
+    }
+    setTab(nextTab);
+  }, []);
+  const closeClub = React.useCallback(() => {
+    if(BROWSER_MODE){
+      try{
+        if(window.history.state?.rkTab === 'club' && window.history.state?.rkRiverKing){
+          window.history.back();
+          return;
+        }
+      }catch(e){}
+    }
+    setPrizeHint(null);
+    setTab(prevTabRef.current || 'fish');
+  }, []);
+  React.useEffect(() => {
+    if(!BROWSER_MODE) return undefined;
+    try{
+      window.history.replaceState({ ...(window.history.state || {}), rkRiverKing: true, rkTab: tab }, '');
+    }catch(e){}
+    const handler = event => {
+      const state = event.state;
+      const next = state?.rkTab;
+      if(next === 'club' || MAIN_TAB_IDS.has(next)){
+        prevTabRef.current = state?.rkPrevTab || 'fish';
+        setPrizeHint(null);
+        setTab(next);
+      }else{
+        setPrizeHint(null);
+        setTab('fish');
+      }
+    };
+    window.addEventListener('popstate', handler);
+    return () => window.removeEventListener('popstate', handler);
+  }, []);
+  React.useEffect(() => {
+    if(!BROWSER_MODE) return undefined;
+    const handler = () => {
+      setMe(null);
+      setAuthRequired(true);
+    };
+    window.addEventListener('rk-browser-session-expired', handler);
+    return () => window.removeEventListener('rk-browser-session-expired', handler);
+  }, []);
+  const handleBrowserAuthenticated = React.useCallback(() => {
+    window.location.reload();
+  }, []);
+  React.useEffect(() => {
+    if(!BROWSER_MODE) return;
+    const p = new URLSearchParams(window.location.search);
+    if(p.get('oidc') === 'link_ok' || p.get('oidc_error') === 'telegram_already_bound' || p.get('oidc_error')){
+      setAccountOpen(true);
+    }
+    if(p.get('oidc') === 'link_ok') reloadProfile();
+  }, [reloadProfile]);
   const [achievements, setAchievements] = React.useState([]);
   const [achievementsLoading, setAchievementsLoading] = React.useState(false);
   const [achievementsError, setAchievementsError] = React.useState(null);
@@ -189,6 +730,18 @@ function App(){
       }
     }catch(e){}
   }, []);
+
+  React.useEffect(()=>{
+    if(!BROWSER_MODE) return undefined;
+    const onVisible = ()=>{
+      if(document.hidden) return;
+      if(!castingRef.current && !bitingRef.current && !tapActiveRef.current){
+        reloadProfile();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return ()=>document.removeEventListener('visibilitychange', onVisible);
+  }, [reloadProfile]);
 
   const loadAchievements = React.useCallback(async ()=>{
     setAchievementsLoading(true);
@@ -450,7 +1003,17 @@ function App(){
     let cancelled = false;
     (async()=>{
       setLoading(true);
-      if(!hasTelegramContext && !APP_DEV_MODE){
+      if(BROWSER_MODE){
+        const restored = await BROWSER_CLIENT.restore();
+        if(!restored?.authenticated && !APP_DEV_MODE){
+          if(!cancelled){
+            setAuthRequired(true);
+            setMe(null);
+            setLoading(false);
+          }
+          return;
+        }
+      } else if(!hasTelegramContext && !APP_DEV_MODE){
         if(!cancelled){
           setError(t('authRequired'));
           setMe(null);
@@ -459,13 +1022,15 @@ function App(){
         return;
       }
       try{
-        const initData = tg?.initData || tgParam;
-        if(initData){
-          await fetch(`/api/auth/telegram${refToken?`?ref=${refToken}`:''}`, {
-            method:'POST',
-            headers:{'Telegram-Init-Data': initData},
-            credentials:'include'
-          });
+        if(!BROWSER_MODE){
+          const initData = tg?.initData || tgParam;
+          if(initData){
+            await fetch(`/api/auth/telegram${refToken?`?ref=${refToken}`:''}`, {
+              method:'POST',
+              headers:{'Telegram-Init-Data': initData},
+              credentials:'include'
+            });
+          }
         }
       }catch(e){}
       try{
@@ -545,7 +1110,10 @@ function App(){
           }
         }catch(e){
           if(e.message==='unauthorized'){
-            if(!cancelled) setError(t('authRequired'));
+            if(!cancelled){
+              if(BROWSER_MODE) setAuthRequired(true);
+              else setError(t('authRequired'));
+            }
             if(!cancelled) setCurrentTournament(null);
             if(!cancelled) setUpcomingTournaments([]);
             if(!cancelled) setPastTournaments([]);
@@ -556,7 +1124,10 @@ function App(){
       }catch(e){
         startEssentialPreload();
         if(e.message==='unauthorized'){
-          if(!cancelled) setError(t('authRequired'));
+          if(!cancelled){
+            if(BROWSER_MODE) setAuthRequired(true);
+            else setError(t('authRequired'));
+          }
           if(!cancelled) setShop([]);
         } else {
           if(!cancelled) setError(t('loadProfileFailed'));
@@ -564,7 +1135,7 @@ function App(){
           window.t = t;
           document.documentElement.lang = initLang;
           try{ localStorage.setItem('lang', initLang); }catch(err){}
-          if(!cancelled) setMe({
+          if(!BROWSER_MODE && !cancelled) setMe({
             username:'angler',
             needsNickname:false,
             language:initLang,
@@ -797,6 +1368,10 @@ function App(){
 
   async function buyPack(id){
     setError(null);
+    if(BROWSER_MODE){
+      setError(t('browserCoinsOnly'));
+      return;
+    }
     try{
       const initData = tg?.initData || tgParam;
       const r = await fetch('/api/create-invoice',{
@@ -1080,9 +1655,16 @@ function App(){
         setError(t('fishEscaped'));
       }
     }catch(e){
-      setError(e.message==='unauthorized'
-        ? t('authRequired')
-        : t('castOften'));
+      if(e.message==='unauthorized'){
+        setError(t('authRequired'));
+      } else if(BROWSER_MODE){
+        // The catch may already be stored server-side even though the response
+        // was lost; refresh the profile so confirmed progress is never hidden.
+        setError(t('connectionLost'));
+        reloadProfile();
+      } else {
+        setError(t('castOften'));
+      }
     }finally{
       castingRef.current = false;
       setCasting(false);
@@ -1267,6 +1849,10 @@ function App(){
 
   React.useEffect(()=>{
     const handler = ()=>{
+      if(BROWSER_MODE && tapActiveRef.current){
+        finishTap(tapCountRef.current >= tapGoalRef.current);
+        return;
+      }
       tapActiveRef.current = false;
       setTapActive(false);
       if(tapTimerRef.current){
@@ -1274,8 +1860,13 @@ function App(){
         tapTimerRef.current = null;
       }
     };
+    const onVisibility = ()=>{ if(document.hidden) handler(); };
     window.addEventListener('blur', handler);
-    return ()=> window.removeEventListener('blur', handler);
+    document.addEventListener('visibilitychange', onVisibility);
+    return ()=>{
+      window.removeEventListener('blur', handler);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
   },[]);
 
   if(loading){
@@ -1290,7 +1881,10 @@ function App(){
   }
 
   if(!me){
-    const showTelegramBlocker = !hasTelegramContext && !APP_DEV_MODE && error === t('authRequired');
+    if(BROWSER_MODE && authRequired){
+      return <BrowserAuthScreen onAuthenticated={handleBrowserAuthenticated} />;
+    }
+    const showTelegramBlocker = !BROWSER_MODE && !hasTelegramContext && !APP_DEV_MODE && error === t('authRequired');
     return (
       <div className="app-content flex items-center justify-center">
         <div className="text-center max-w-sm px-6">
@@ -1298,6 +1892,13 @@ function App(){
           <div className="opacity-70 mt-2">
             {showTelegramBlocker ? t('browserBlockedBody') : (error || t('loadFailed'))}
           </div>
+          {BROWSER_MODE && (
+            <button
+              type="button"
+              onClick={()=>window.location.reload()}
+              className="inline-flex mt-5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-medium"
+            >{t('questsRefresh')}</button>
+          )}
           {showTelegramBlocker && (
             <a
               href={openInTelegramUrl}
@@ -1397,8 +1998,10 @@ function App(){
           onOpenBaits={!casting ? ()=>setBaitsOpen(true) : undefined}
           onOpenRods={!casting ? ()=>setRodsOpen(true) : undefined}
           onToggleLanguage={toggleLanguage}
+          onOpenAccount={BROWSER_MODE ? ()=>setAccountOpen(true) : undefined}
         />
         {nickOpen && <NicknameModal me={me} onClose={()=>setNickOpen(false)} onSave={saveNickname} />}
+        {accountOpen && <AccountMenu me={me} onClose={()=>setAccountOpen(false)} onRefresh={reloadProfile} />}
         {dailyOpen && <DailyModal streak={me.dailyStreak} available={me.dailyAvailable} rewards={me.dailyRewards} onClose={closeDailyModal} onClaim={claimDaily} />}
         {catchDetails && <CatchDetailsModal catchData={catchDetails} me={me} onClose={()=>setCatchDetails(null)} />}
         {coinPurchasePack && (
@@ -1486,14 +2089,14 @@ function App(){
               onOpenRods={!casting ? ()=>setRodsOpen(true) : undefined}
               onOpenClub={()=>{
                 prevTabRef.current = tab;
-                setTab('club');
+                navigateTo('club');
               }}
             />
           )}
           {tab === 'club' && (
             <ClubScreen
               active={tab === 'club'}
-              onClose={()=>setTab(prevTabRef.current || 'fish')}
+              onClose={closeClub}
               me={me}
               shop={shop}
               onReloadProfile={reloadProfile}
@@ -1537,6 +2140,7 @@ function App(){
               dailyAvailable={me.dailyAvailable}
               onOpenDaily={openDaily}
               onCoinPurchaseRequest={requestCoinPurchase}
+              paymentMethods={me.capabilities?.shop}
             />
           )}
           {tab === 'guide' && (
@@ -1577,6 +2181,7 @@ function App(){
           }
         }} />
         <RodsDrawer open={rodsOpen} onClose={()=>setRodsOpen(false)} me={me}
+          canBuyStars={me.capabilities ? (me.capabilities.shop || []).includes('telegram_stars') : true}
           onSelect={async id=>{
           try{
             const r = await fetch(`/api/rod/`+id,{method:'POST',credentials:'include'});
@@ -1606,10 +2211,7 @@ function App(){
     {tab !== 'club' && (
       <BottomNav
         tab={tab}
-        setTab={nextTab=>{
-          setPrizeHint(null);
-          setTab(nextTab);
-        }}
+        setTab={navigateTo}
         dailyAvailable={me.dailyAvailable}
         achievementsAvailable={achievementsClaimable}
       />

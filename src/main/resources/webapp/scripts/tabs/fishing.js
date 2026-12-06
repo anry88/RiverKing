@@ -564,7 +564,12 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
   const floatRelRef = React.useRef(floatRel);
   const [castLanded, setCastLanded] = React.useState(false);
   const tweenCancelRef = React.useRef(null);
-  const prevCastingRef = React.useRef(false);
+  // If the stage is mounted while a cast is already running (for example after
+  // opening the club and coming back), skip the cast tween instead of playing
+  // it again. The mount effect below jumps the bobber straight to its spot.
+  const prevCastingRef = React.useRef(Boolean(casting || biting || tapping));
+  const mountCastRef = React.useRef(Boolean(casting || biting || tapping));
+  const mountCastJumpRef = React.useRef(false);
   const cameraViewLeftRef = React.useRef(0);
   const touchPointsRef = React.useRef(new Map());
   const proPanRef = React.useRef(null);
@@ -683,7 +688,7 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
       let submerge;
       if (state === 'biting') {
         const extraWave = Math.sin((t * Math.PI * 2) / (basePeriod * 0.75));
-        const sinkOffset = proMode ? 10 : 0;
+        const sinkOffset = proMode ? 16 : 0;
         offset = sinkOffset + mainWave * 6.5 + extraWave * 1.8;
         tilt = Math.sin((t * Math.PI * 2) / (basePeriod * 0.9)) * 6.5;
         submerge = offset > 0 ? Math.min(1, offset / 11) : 0;
@@ -761,24 +766,68 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
   const rodScaleBase = Math.min((w * targetWFrac) / rodBaseWidth, (h * targetHFrac) / rodBaseHeight);
   const rodScale = rodScaleBase * ROD_SIZE_MULT;
 
-  const rodW = rodBaseWidth * rodScale;
-  const rodH = rodBaseHeight * rodScale;
+  let rodW = rodBaseWidth * rodScale;
+  let rodH = rodBaseHeight * rodScale;
+  let rodLeft = 0;
+  let rodTop = 0;
+  let rodRotation = 0;
+  let rodButtX = 0;
+  let rodButtY = 0;
 
-  const baseDesiredX = w * ROD_BASE_X_FRACTION;
-  const rodLeft = baseDesiredX - rodW * ROD_BASE_ANCHOR.x;
+  if (proMode) {
+    // Solve the sprite transform from the two points that matter: the cork
+    // butt must sit just outside the bottom-right corner, and the tip must
+    // point at ROD_PRO_TIP_TARGET. This keeps the whole rod (handle, reel,
+    // guides) visible in the same place on any stage aspect ratio.
+    const buttAnchor = ROD_PRO_BUTT_ANCHOR;
+    const buttOffset = ROD_PRO_BUTT_OFFSET;
+    const tipTarget = ROD_PRO_TIP_TARGET;
+    rodButtX = w * (1 + buttOffset.x);
+    rodButtY = h * (1 + buttOffset.y);
+    const targetX = w * tipTarget.x;
+    const targetY = h * tipTarget.y;
+    const spriteTipDx = (rodTipAnchor.x - buttAnchor.x) * rodBaseWidth;
+    const spriteTipDy = (rodTipAnchor.y - buttAnchor.y) * rodBaseHeight;
+    const spriteTipLength = Math.hypot(spriteTipDx, spriteTipDy) || 1;
+    const targetDx = targetX - rodButtX;
+    const targetDy = targetY - rodButtY;
+    const targetLength = Math.hypot(targetDx, targetDy) || 1;
+    const proScale = targetLength / spriteTipLength;
+    rodW = rodBaseWidth * proScale;
+    rodH = rodBaseHeight * proScale;
+    rodLeft = rodButtX - rodW * buttAnchor.x;
+    rodTop = rodButtY - rodH * buttAnchor.y;
+    rodRotation = Math.atan2(targetDy, targetDx) - Math.atan2(spriteTipDy, spriteTipDx);
+    while (rodRotation > Math.PI) rodRotation -= Math.PI * 2;
+    while (rodRotation < -Math.PI) rodRotation += Math.PI * 2;
+  } else {
+    rodLeft = w * ROD_BASE_X_FRACTION - rodW * ROD_BASE_ANCHOR.x;
+    rodTop = h - rodH + Math.min(Math.max(h * 0.08, 50), 140);
+    rodButtX = rodLeft + rodW * ROD_BASE_ANCHOR.x;
+    rodButtY = rodTop + rodH * ROD_BASE_ANCHOR.y;
+  }
 
-  const rodBottomOvershoot = proMode ? -h * 0.28 : Math.min(Math.max(h * 0.08, 50), 140);
-  const rodTop = h - rodH + rodBottomOvershoot;
+  const rodPointToScreen = (px, py) => {
+    const ux = rodLeft + rodW * px;
+    const uy = rodTop + rodH * py;
+    if (!proMode || !rodRotation) return { x: ux, y: uy };
+    const dx = ux - rodButtX;
+    const dy = uy - rodButtY;
+    const cos = Math.cos(rodRotation);
+    const sin = Math.sin(rodRotation);
+    return {
+      x: rodButtX + dx * cos - dy * sin,
+      y: rodButtY + dx * sin + dy * cos
+    };
+  };
 
-  const tipX = rodLeft + rodW * rodTipAnchor.x;
-  const tipY = rodTop + rodH * rodTipAnchor.y;
+  const tipPoint = rodPointToScreen(rodTipAnchor.x, rodTipAnchor.y);
+  const tipX = tipPoint.x;
+  const tipY = tipPoint.y;
 
   const shouldShowSlack = !casting && !biting && !tapping;
   const { rodLinePath, waterLinePath } = React.useMemo(() => {
-    const rodPointsPx = rodLinePoints.map(p => ({
-      x: rodLeft + rodW * p.x,
-      y: rodTop + rodH * p.y
-    }));
+    const rodPointsPx = rodLinePoints.map(p => rodPointToScreen(p.x, p.y));
 
     let rPath = '';
     let lastPoint = { x: tipX, y: tipY };
@@ -826,18 +875,16 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
       wPath = `M ${lastPoint.x},${lastPoint.y} Q ${controlX},${controlY} ${lineAttach.x},${lineAttach.y}`;
     }
     return { rodLinePath: rPath, waterLinePath: wPath };
-  }, [tipX, tipY, lineAttach.x, lineAttach.y, shouldShowSlack, h, rodLinePoints, rodLeft, rodW, rodTop, rodH, proMode, tapping, fightIntensity, floatVisual.xOffset]);
+  }, [tipX, tipY, lineAttach.x, lineAttach.y, shouldShowSlack, h, rodLinePoints, rodLeft, rodW, rodTop, rodH, proMode, rodRotation, rodButtX, rodButtY, tapping, fightIntensity, floatVisual.xOffset]);
 
   const catchTargetPx = React.useMemo(() => {
-    const baseX = rodLeft + rodW * ROD_BASE_ANCHOR.x;
-    const baseY = rodTop + rodH * ROD_BASE_ANCHOR.y;
-    const targetX = baseX - rodW * (isSmall ? 0.22 : 0.16);
-    const targetY = baseY - rodH * (isSmall ? 0.26 : 0.20);
+    const targetX = rodButtX - rodW * (isSmall ? 0.22 : 0.16);
+    const targetY = rodButtY - rodH * (isSmall ? 0.26 : 0.20);
     return {
       x: Math.min(w - 32, Math.max(32, targetX)),
       y: Math.min(h - 32, Math.max(32, targetY))
     };
-  }, [rodLeft, rodTop, rodW, rodH, isSmall, w, h]);
+  }, [rodButtX, rodButtY, rodW, rodH, isSmall, w, h]);
 
   const [catchAnim, setCatchAnim] = React.useState(null);
   const catchAnimRef = React.useRef(null);
@@ -1078,6 +1125,25 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
     return `${(clampCameraViewLeft(cameraViewLeft, cameraLimits) / panViewport.maxPan) * 100}%`;
   }, [cameraLimits, cameraViewLeft, panoramicMode, panViewport.maxPan]);
 
+  const resolveCastTarget = React.useCallback(() => {
+    if (!(w > 0 && Number.isFinite(tipX))) return null;
+    const tipRelX = tipX / w;
+    if (!Number.isFinite(tipRelX)) return null;
+    if (castSpot?.proMode || proMode) {
+      if (panoramicMode && castSpot?.panoramicAware) {
+        const worldTarget = proCastTargetFromSpot(castSpot, activeCastZone);
+        return worldToScreenRel(worldTarget, cameraViewLeftRef.current, panViewport.visibleWidth);
+      }
+      return proCastTargetFromSpot(castSpot || { xRoll: Math.random(), yRoll: Math.random() }, panoramicMode ? visibleCastZone : activeCastZone);
+    }
+    const minX = Math.max(0.05, tipRelX - 0.20);
+    const maxX = Math.max(minX, tipRelX - 0.05);
+    return {
+      x: minX + Math.random() * (maxX - minX),
+      y: WATER_TOP_REL + 0.12 + Math.random() * 0.18,
+    };
+  }, [activeCastZone, castSpot, panViewport.visibleWidth, panoramicMode, proMode, tipX, visibleCastZone, w]);
+
   React.useEffect(() => {
     if (casting) {
       if (!prevCastingRef.current) {
@@ -1086,30 +1152,10 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
           tweenCancelRef.current();
           tweenCancelRef.current = null;
         }
-        if (!(w > 0 && Number.isFinite(tipX))) {
+        const target = resolveCastTarget();
+        if (!target) {
           prevCastingRef.current = false;
           return;
-        }
-        const tipRelX = tipX / w;
-        if (!Number.isFinite(tipRelX)) {
-          prevCastingRef.current = false;
-          return;
-        }
-        let target;
-        if (castSpot?.proMode || proMode) {
-          if (panoramicMode && castSpot?.panoramicAware) {
-            const worldTarget = proCastTargetFromSpot(castSpot, activeCastZone);
-            target = worldToScreenRel(worldTarget, cameraViewLeftRef.current, panViewport.visibleWidth);
-          } else {
-            target = proCastTargetFromSpot(castSpot || { xRoll: Math.random(), yRoll: Math.random() }, panoramicMode ? visibleCastZone : activeCastZone);
-          }
-        } else {
-          const minX = Math.max(0.05, tipRelX - 0.20);
-          const maxX = Math.max(minX, tipRelX - 0.05);
-          target = {
-            x: minX + Math.random() * (maxX - minX),
-            y: WATER_TOP_REL + 0.12 + Math.random() * 0.18,
-          };
         }
         const startRel = floatRelRef.current;
         const relDistanceY = Math.abs((target?.y ?? startRel.y) - startRel.y);
@@ -1137,7 +1183,27 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
       setFloatRel(shorePosRel);
       prevCastingRef.current = false;
     }
-  }, [activeCastZone, casting, panViewport.visibleWidth, panoramicMode, shorePosRel, tipX, tweenTo, visibleCastZone, w, castSpot, proMode]);
+  }, [casting, resolveCastTarget, shorePosRel, tweenTo]);
+
+  React.useEffect(() => {
+    if (!mountCastRef.current || mountCastJumpRef.current) return;
+    if (!(casting || biting || tapping)) {
+      mountCastJumpRef.current = true;
+      return;
+    }
+    const target = resolveCastTarget();
+    if (!target) return;
+    if (tweenCancelRef.current) {
+      tweenCancelRef.current();
+      tweenCancelRef.current = null;
+    }
+    floatRelRef.current = target;
+    setFloatRel(target);
+    setCastLanded(true);
+    prevCastingRef.current = true;
+    mountCastJumpRef.current = true;
+  }, [biting, casting, resolveCastTarget, tapping]);
+
   const showRipple = castLanded && (biting || tapping);
   const proPointerRef = React.useRef(null);
   const handleProPointerDown = React.useCallback((event) => {
@@ -1169,15 +1235,18 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
       }
     }
     if (casting || !castReady) return;
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    const pointerId = event.pointerId ?? 1;
     proPointerRef.current = {
-      id: event.pointerId,
+      id: pointerId,
       x: event.clientX,
       y: event.clientY,
       startedAt: performance.now(),
       dx: 0,
       dy: 0,
     };
-    event.currentTarget.setPointerCapture?.(event.pointerId);
+    try { event.currentTarget.setPointerCapture?.(pointerId); } catch (err) { /* synthetic pointers may not have capturable ids */ }
+    event.preventDefault();
   }, [biting, castReady, casting, onHook, onTap, panoramicMode, proMode, tapping]);
 
   const handleProPointerMove = React.useCallback((event) => {
@@ -1198,7 +1267,8 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
       }
     }
     const active = proPointerRef.current;
-    if (!proMode || !active || active.id !== event.pointerId) return;
+    const pointerId = event.pointerId ?? active?.id ?? 1;
+    if (!proMode || !active || active.id !== pointerId) return;
     active.dx = event.clientX - active.x;
     active.dy = event.clientY - active.y;
     event.preventDefault();
@@ -1216,11 +1286,19 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
       }
     }
     const active = proPointerRef.current;
-    if (!proMode || !active || active.id !== event.pointerId) return;
+    const pointerId = event.pointerId ?? active?.id ?? 1;
+    if (!proMode || !active || active.id !== pointerId) return;
     proPointerRef.current = null;
-    event.currentTarget.releasePointerCapture?.(event.pointerId);
+    try { event.currentTarget.releasePointerCapture?.(pointerId); } catch (err) { /* synthetic pointers may not have capturable ids */ }
     if (cancelled) return;
-    const distance = Math.hypot(active.dx, active.dy);
+    const dx = Number.isFinite(event.clientX) && Number.isFinite(event.clientY) ? event.clientX - active.x : active.dx;
+    const dy = Number.isFinite(event.clientX) && Number.isFinite(event.clientY) ? event.clientY - active.y : active.dy;
+    const finalDx = Math.abs(dx) > Math.abs(active.dx) || active.dx === 0 ? dx : active.dx;
+    const finalDy = Math.abs(dy) > Math.abs(active.dy) || active.dy === 0 ? dy : active.dy;
+    active.dx = finalDx;
+    active.dy = finalDy;
+    const distance = Math.hypot(finalDx, finalDy);
+    event.preventDefault();
     const elapsedMs = performance.now() - active.startedAt;
     if (
       panoramicMode &&
@@ -1244,8 +1322,8 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
     }
     if (distance < 40 || casting || !castReady) return;
     onCast?.(proFishingCastSpotFromSwipe(
-      active.dx,
-      active.dy,
+      finalDx,
+      finalDy,
       w,
       h,
       elapsedMs,
@@ -1353,8 +1431,16 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
         )}
         <path
           d={waterLinePath}
-          stroke="rgba(255,255,255,0.3)"
-          strokeWidth="1.2"
+          stroke="rgba(4, 16, 24, 0.32)"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+          fill="none"
+          clipPath={shouldClipLine ? `url(#${lineClipId})` : undefined}
+        />
+        <path
+          d={waterLinePath}
+          stroke="rgba(255,255,255,0.55)"
+          strokeWidth="1.1"
           strokeLinecap="round"
           fill="none"
           clipPath={shouldClipLine ? `url(#${lineClipId})` : undefined}
@@ -1424,22 +1510,37 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
             }}
           />
         </div>
-        {showRipple && <div className="absolute inset-0 rounded-full ripple"></div>}
+        {showRipple && (
+          <>
+            <div className="absolute inset-0 rounded-full ripple"></div>
+            <div className={`absolute inset-0 bite-splash ${tapping ? 'bite-splash-tap' : 'bite-splash-bite'}`}></div>
+            <div className="absolute inset-0 bite-splash-drops"></div>
+          </>
+        )}
       </div>
 
       <AssetImage
         src={rodImage}
         alt="rod"
         className="absolute select-none pointer-events-none"
-        style={{ left: rodLeft, top: rodTop, width: rodW, height: rodH }}
+        style={{
+          left: rodLeft,
+          top: rodTop,
+          width: rodW,
+          height: rodH,
+          transform: rodRotation ? `rotate(${rodRotation}rad)` : undefined,
+          transformOrigin: proMode
+            ? `${ROD_PRO_BUTT_ANCHOR.x * 100}% ${ROD_PRO_BUTT_ANCHOR.y * 100}%`
+            : undefined
+        }}
         loading="eager"
         decoding="async"
       />
       <svg className="absolute inset-0 pointer-events-none" width={w} height={h} viewBox={`0 0 ${w} ${h}`}>
         <path
           d={rodLinePath}
-          stroke="rgba(255,255,255,0.3)"
-          strokeWidth="1.2"
+          stroke="rgba(255,255,255,0.42)"
+          strokeWidth="1.1"
           strokeLinecap="round"
           fill="none"
         />
