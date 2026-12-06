@@ -1,0 +1,236 @@
+{
+  "backgrounds/afsluitdijk_fish_migration_river.png": {
+    "webp": "web-startup/backgrounds/afsluitdijk_fish_migration_river-7b30245d010d.webp",
+    "png_sha256": "f502380ebfb4344d653c0348a5acf35cadfe6c9fdde23136d2522fe26f49d1e2",
+    "webp_sha256": "7b30245d010dea3e224efce11e34fa66a7712f4bd8e9fadf2d3b573627ac3080",
+    "bytes": 205672
+  },
+  "backgrounds/amazon_riverbed.png": {
+    "webp": "web-startup/backgrounds/amazon_riverbed-41e3ff619371.webp",
+    "png_sha256": "5a98a1b7218ae88bd9a3df33d4370f0d1d0f6232edcfa50c1c993755a2b85175",
+    "webp_sha256": "41e3ff6193719af79717ec85c358beb079700fbfc68d4c3fb0973cfad32a4df6",
+    "bytes": 59464
+  },
+  "backgrounds/columbia_river_gorge_bonneville_dam.png": {
+    "webp": "web-startup/backgrounds/columbia_river_gorge_bonneville_dam-d7a9dcf3eca4.webp",
+    "png_sha256": "faa11f29aca79bc5e00d4a9c83931f684ee532dd0f42f1eb156768ced5c99eb9",
+    "webp_sha256": "d7a9dcf3eca4edb488828ad7994323ed1e4f760f7ff64322778fcaf55f4109c6",
+    "bytes": 240726
+  },
+  "backgrounds/coral_flats.png": {
+    "webp": "web-startup/backgrounds/coral_flats-39be1aa574a7.webp",
+    "png_sha256": "991687ec8e90e4ac415a10f08414bde2644d55c0912ccaaea14b38d15255d6b5",
+    "webp_sha256": "39be1aa574a7ecc7fd2fa3930ce8a70448d3e5580eb57e857fe2c616473e5891",
+    "bytes": 138012
+  },
+  "backgrounds/fjord.png": {
+    "webp": "web-startup/backgrounds/fjord-838f9f099818.webp",
+    "png_sha256": "93e6d4d986eaf1bf3847fce95298e020893d5802d1d13396f840d2c7b6d11042",
+    "webp_sha256": "838f9f099818ff985f7bc82e3b635aeb704724814c3a26df222569a3d18001c0",
+    "bytes": 36696
+  },
+  "backgrounds/flooded_forest.png": {
+    "webp": "web-startup/backgrounds/flooded_forest-d6f4590c4aa7.webp",
+    "png_sha256": "b06d50bfc39ca43721d615be2e35d3013beb906c49d7fc677eea122395fb36c4",
+    "webp_sha256": "d6f4590c4aa779e09b6ed9432309d240573a72be30270d69ec1ce6108fc2c81e",
+    "bytes": 45322
+  },
+  "backgrounds/lake.png": {
+    "webp": "web-startup/backgrounds/lake-cdccdc85d463.webp",
+    "png_sha256": "99c9ac5b953e3dc015170e78881268785402313fb613be49e08a70840ac9cd9c",
+    "webp_sha256": "cdccdc85d463a1d4caf161c160129442e4b98c4310c649a10966854832e26007",
+    "bytes": 109536
+  },
+  "backgrounds/mangroves.png": {
+    "webp": "web-startup/backgrounds/mangroves-7d6f41561aee.webp",
+    "png_sha256": "c29d452097cf5948d148f36738756fd32a018c4ccd37cd3a99fe599ca9274c5c",
+    "webp_sha256": "7d6f41561aee2e1e5118311e9ed43b5b632f86bbc46a2140560ca06ae094e486",
+    "bytes": 79936
+  },
+  "backgrounds/mountain_river.png": {
+    "webp": "web-startup/backgrounds/mountain_river-f206c60a1a38.webp",
+    "png_sha256": "155827dcc6f3855f455b064c77b8a7260d08a23eba90ebed28656b242af002f2",
+    "webp_sha256": "f206c60a1a385ba456848279150e9a494b9ed629e3bd6448fbede8da774c9948",
+    "bytes": 247044
+  },
+  "backgrounds/open_ocean.png": {
+    "webp": "web-startup/backgrounds/open_ocean-cfbb1e5a447f.webp",
+    "png_sha256": "74af332d9b2e22880cfdf73b6659a9db5488c3bf3d53e6b7161286053dfcc0bb",
+    "webp_sha256": "cfbb1e5a447f9fc480746ed47799a7d6124e8af1d29214a0d57b2b8580f4f451",
+    "bytes": 46166
+  },
+  "backgrounds/pond.png": {
+    "webp": "web-startup/backgrounds/pond-0849d0e92cc4.webp",
+    "png_sha256": "54e28204d1d27262c6582abc8083da3851a1a17c5575f484b0973e8b26d2c454",
+    "webp_sha256": "0849d0e92cc484b38cd7bce6bf9fb35a0bfcbe48408f81f705610718b614e415",
+    "bytes": 177888
+  },
+  "backgrounds/porto_amolar.png": {
+    "webp": "web-startup/backgrounds/porto_amolar-62c87d68f547.webp",
+    "png_sha256": "f273096def4968bcf7a86c19ea7604c3cb81a07bdd10611b234bd1c6a74dae07",
+    "webp_sha256": "62c87d68f547bf1b77ab9decf04911632be285959fc52cae7d06c14a468a36dd",
+    "bytes": 225046
+  },
+  "backgrounds/poyang_lake_wetlands.png": {
+    "webp": "web-startup/backgrounds/poyang_lake_wetlands-c3f3057dfabd.webp",
+    "png_sha256": "2f519b5a761584b7866b2a96ed389271492dbb9906f5abde88f848dec71b8205",
+    "webp_sha256": "c3f3057dfabda8e48462ea4bc4a83137494d9a656fb08d45a810e57b82aa1955",
+    "bytes": 126608
+  },
+  "backgrounds/reservoir.png": {
+    "webp": "web-startup/backgrounds/reservoir-3734d827929f.webp",
+    "png_sha256": "aeea4efb09fc61e782381b89389f1ff31aea1d675704f518170b3ecfa93f79ba",
+    "webp_sha256": "3734d827929fb5ecfb4f5ced288f96ba6edb7a1539950d073a40a3491c5f005e",
+    "bytes": 105984
+  },
+  "backgrounds/river.png": {
+    "webp": "web-startup/backgrounds/river-d51be6caa4f7.webp",
+    "png_sha256": "7d5a9aa9495f4693556cd52516db631464e7b05a7f6b6eced2834226e0a8b462",
+    "webp_sha256": "d51be6caa4f7a34381d0b862bf144a49347d7d1d541fa7b2d5af1e86d71ed88b",
+    "bytes": 141254
+  },
+  "backgrounds/river_delta.png": {
+    "webp": "web-startup/backgrounds/river_delta-d74d887f82be.webp",
+    "png_sha256": "f70f77f082da5239cbfe015678eff6aead8a907aff5e3bba18072763b3b068e4",
+    "webp_sha256": "d74d887f82becdf3b53d9e9dcab0051899b1ff08ba57bed03454719c70935946",
+    "bytes": 131792
+  },
+  "backgrounds/sea_coast.png": {
+    "webp": "web-startup/backgrounds/sea_coast-a3e52a857e23.webp",
+    "png_sha256": "edf7278b4cd4697f7c52acf2bf4a349bf7d3edd86776a134e965b8974f14ffb3",
+    "webp_sha256": "a3e52a857e23d0fcbd49c6633f666dd2562c2ec316f3d678b662a4103823d09b",
+    "bytes": 38468
+  },
+  "backgrounds/south_american_rivers.png": {
+    "webp": "web-startup/backgrounds/south_american_rivers-5c4261c82854.webp",
+    "png_sha256": "37a6ff9ccf3a8cd406dd9b9e0f2b2fa6ba39093e4926ce50a1af0649b6f56cfc",
+    "webp_sha256": "5c4261c82854047270856d1af591208110607b9c680f88f6c1da4c124d88c143",
+    "bytes": 198058
+  },
+  "backgrounds/swamp.png": {
+    "webp": "web-startup/backgrounds/swamp-ce37a7eae3ab.webp",
+    "png_sha256": "57d4021b84732d1f56ea1e331aacc52a7ac2e5eba0721a0187e0e06454ccfdc4",
+    "webp_sha256": "ce37a7eae3abd3d510d3bdb2047a98307f7eeb32d3fd4d1e8806ffd1ace7646a",
+    "bytes": 93974
+  },
+  "backgrounds/tasaki_kannon.png": {
+    "webp": "web-startup/backgrounds/tasaki_kannon-56dbaf67878c.webp",
+    "png_sha256": "4ecc3e19c4949bf1b67b09f976e6744e78fe619f569f78bec60e76fec8307e76",
+    "webp_sha256": "56dbaf67878cc89ccc9e15de5d96c367e3c0e14dd65c1d27ba8e200ef8b50617",
+    "bytes": 214682
+  },
+  "rods/black_rod.png": {
+    "webp": "web-startup/rods/black_rod-374e345952eb.webp",
+    "png_sha256": "f578cd7768744e348c9b8cae14d670ea93316e14b6f3fdfbb48cebaa1a4db7a9",
+    "webp_sha256": "374e345952ebf9bd680b245baeaf23156193b9bba9c8b9ee754b3f978376e323",
+    "bytes": 56046
+  },
+  "rods/blue_rod.png": {
+    "webp": "web-startup/rods/blue_rod-5dd772d176b6.webp",
+    "png_sha256": "0802bb2cd87579e28754c1adc61aa7e17f63ee7f8fa690236089f8e2c006b4ab",
+    "webp_sha256": "5dd772d176b63b8c7c37a651c235f355ef74a92aaaf13e6fb197c0738684f64e",
+    "bytes": 76336
+  },
+  "rods/green_rod.png": {
+    "webp": "web-startup/rods/green_rod-02b8aac8b078.webp",
+    "png_sha256": "e7c228dcb79e7b4a273e779963af9e2b76192c022042342a943c397376ef864c",
+    "webp_sha256": "02b8aac8b07869e468c7dad888e027229fdb1f9e9c1c558f0e7182e38e1b8075",
+    "bytes": 56014
+  },
+  "rods/silver_rod.png": {
+    "webp": "web-startup/rods/silver_rod-5e001994924e.webp",
+    "png_sha256": "3726786be25c7247241d5029eccb23bf846e1bfc1949b4e675c08fe5670cf27a",
+    "webp_sha256": "5e001994924e36dca6e4f698f71cc0effc28a610fe7781730a14e62708bf464d",
+    "bytes": 56030
+  },
+  "rods/yellow_rod.png": {
+    "webp": "web-startup/rods/yellow_rod-e1154fdc89cc.webp",
+    "png_sha256": "dbcc8cd6fca39eb7972726913e1a2959b90243b32a99bdfdb9a9d362dc06c57b",
+    "webp_sha256": "e1154fdc89cc76fb857329051d0a38f4d171e8934f6ef3bc6ae601767da9d27a",
+    "bytes": 100914
+  },
+  "menu/bobber.png": {
+    "webp": "web-startup/menu/bobber-1e523bd1f114.webp",
+    "png_sha256": "4d0a46dfec622538a249175e17e3d220002a1b9f478e1d618a229466afd61785",
+    "webp_sha256": "1e523bd1f1149e1ac795667996aa2bf01e7ecb3b8d0ca98180505f4492576c7b",
+    "bytes": 2854
+  },
+  "menu/fishing.png": {
+    "webp": "web-startup/menu/fishing-90830b6962c4.webp",
+    "png_sha256": "5fa0f7a33ceb62ac04d2399e0c963ecd18943c51f06e7616253b7e6d82401423",
+    "webp_sha256": "90830b6962c45c3bf8cc9c6ba6ecefbf8f4349f1e1abe47dec5d93734b83e8a0",
+    "bytes": 5868
+  },
+  "menu/guide.png": {
+    "webp": "web-startup/menu/guide-c0217e2dcfe9.webp",
+    "png_sha256": "7e32dd1c161c2dd784a5a755a3472a5e40d44c9ade210d19c2326f8c7dff4616",
+    "webp_sha256": "c0217e2dcfe94a4f310ac0214cd086403236f3b17e21e1ff40290abf29ddb1e9",
+    "bytes": 5518
+  },
+  "menu/ratings.png": {
+    "webp": "web-startup/menu/ratings-23670646ac06.webp",
+    "png_sha256": "0d72bb29ac65d2aa7b9c41eb345c24f504c925f473ca391adb414b6ce8327125",
+    "webp_sha256": "23670646ac0643f74591a5895dba239af6cf00ce48bb858234c9cbe70eedd2c3",
+    "bytes": 5944
+  },
+  "menu/shop.png": {
+    "webp": "web-startup/menu/shop-f7860645cb36.webp",
+    "png_sha256": "06c1c61b151efeaff1836e28d89dba06c64a1b6ae53f6933ef00982c203347b7",
+    "webp_sha256": "f7860645cb36d2c6ee978edebb6114087d063be5f0ebff816cec73cdb147a34a",
+    "bytes": 5876
+  },
+  "menu/tournaments.png": {
+    "webp": "web-startup/menu/tournaments-a38c530e5d13.webp",
+    "png_sha256": "c1fdaf9be8d9deefcba8559734eab34275c259b2d2a8583af0b93ecc3e5fbe20",
+    "webp_sha256": "a38c530e5d1386c5e2b6c0d59cf6c788ebd2a9ce204cc8ace9dc685bd2c39d3d",
+    "bytes": 6122
+  },
+  "baits/brook_minnow.png": {
+    "webp": "web-startup/baits/brook_minnow-ab3be18c0c4d.webp",
+    "png_sha256": "412d85d822d300aefd88561d9efaafe2ee811b5f2f555ac79ed487c562ad7865",
+    "webp_sha256": "ab3be18c0c4de6f7708d24675915bb1fbbc4e5d3c4e5f7645272295fdba1bfd2",
+    "bytes": 2214
+  },
+  "baits/grain_crumble.png": {
+    "webp": "web-startup/baits/grain_crumble-d80a889caddc.webp",
+    "png_sha256": "088d4f8247b65d9e3a1c757610af59a360710280df7aad1f39844f6af299c844",
+    "webp_sha256": "d80a889caddc68fd7c0b176aa5021888531493de4bc18e4c84fc99744782762b",
+    "bytes": 3358
+  },
+  "baits/meadow_worm.png": {
+    "webp": "web-startup/baits/meadow_worm-de13fdad2e20.webp",
+    "png_sha256": "f24d6d21fd4f07e550083c94ac08195440812442645ea57f7ef1e491ce4c6078",
+    "webp_sha256": "de13fdad2e20daab73e85dbe6162ee090cba03d0e67bf7ee944629d971d1dcd1",
+    "bytes": 2368
+  },
+  "baits/neon_plankton.png": {
+    "webp": "web-startup/baits/neon_plankton-4549a85892dd.webp",
+    "png_sha256": "1243097c548435716f8a0e0a32d6be99187f0c64fc11e8603ca45aa9a1db28e2",
+    "webp_sha256": "4549a85892ddf9d24637f74e3916874b0745c56be1bb5c83eacf6a39b1612b3e",
+    "bytes": 2426
+  },
+  "baits/royal_shrimp.png": {
+    "webp": "web-startup/baits/royal_shrimp-ddd58d69e07f.webp",
+    "png_sha256": "8f192e7154a0457a3dbd6338ef0cc502a6e4d92f8e5a49a970ae34eb5d7a7ea7",
+    "webp_sha256": "ddd58d69e07fc89b014e1e84ab0331324b611fff54ed637f6a1060db3cac9572",
+    "bytes": 4024
+  },
+  "baits/seaweed_strand.png": {
+    "webp": "web-startup/baits/seaweed_strand-26c1ee451614.webp",
+    "png_sha256": "8843744b84976ebe63ba97ad6d52a0cb36d2af62ca77a99e7d77621d5b43fd17",
+    "webp_sha256": "26c1ee4516143b36162889a2e093b1e412243d253fe428d44188707bd8b516d5",
+    "bytes": 2562
+  },
+  "baits/silver_shiner.png": {
+    "webp": "web-startup/baits/silver_shiner-6b85ed8ae707.webp",
+    "png_sha256": "2ebce102d8cc520bd4c8341871c1037d3ba1976a3c63dca33ba70a5078f2feb1",
+    "webp_sha256": "6b85ed8ae7071bfd2d30d97c7a5dcdc6edcf34ea7ab1658c402d396e800f6e79",
+    "bytes": 2274
+  },
+  "baits/squid_rings.png": {
+    "webp": "web-startup/baits/squid_rings-046a656bd316.webp",
+    "png_sha256": "1a8167e94090daf55c3fd12e8899d4a1341d7c05d9124c374f4b04c63bf48680",
+    "webp_sha256": "046a656bd3160af30bcf67e2add85f1d5df8ef84841a014df8b641d07ae4d00f",
+    "bytes": 2626
+  }
+}
