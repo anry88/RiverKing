@@ -261,6 +261,25 @@ class AuthRoutesTest {
     }
 
     @Test
+    fun `telegram startup returns the same private profile as me`() = testApplication {
+        val env = testEnv("telegram-startup-profile").copy(botToken = "telegram-test-token", devMode = false)
+        application { installAuthTestModule(env) }
+        val initData = signedTelegramInitData(env.botToken, """{"id":879,"first_name":"Test"}""")
+        val startup = client.post("/api/auth/telegram?profile=1") { header("Telegram-Init-Data", initData) }
+        assertEquals(HttpStatusCode.OK, startup.status)
+        assertEquals("no-store", startup.headers[HttpHeaders.CacheControl])
+        val cookie = assertNotNull(startup.headers[HttpHeaders.SetCookie]).substringBefore(';')
+        val me = client.get("/api/me") { header(HttpHeaders.Cookie, cookie) }
+        assertEquals(HttpStatusCode.OK, me.status)
+        assertEquals(json.parseToJsonElement(me.bodyAsText()), json.parseToJsonElement(startup.bodyAsText()))
+        val invalid = client.post("/api/auth/telegram?profile=1") {
+            header(HttpHeaders.Cookie, cookie)
+            header("Telegram-Init-Data", "invalid")
+        }
+        assertEquals(HttpStatusCode.Unauthorized, invalid.status)
+    }
+
+    @Test
     fun `telegram auth rejects invalid hash even when third party signature is present`() = testApplication {
         val env = testEnv("telegram-invalid-signature").copy(
             botToken = "telegram-test-token",

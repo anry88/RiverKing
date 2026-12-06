@@ -6,6 +6,7 @@ import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import io.ktor.server.sessions.*
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -59,6 +60,53 @@ import java.time.ZoneId
 enum class AuthChannel { TELEGRAM_MINI_APP, BROWSER, BEARER, DEV }
 
 data class AuthContext(val userId: Long, val channel: AuthChannel)
+
+@Serializable
+data class DailyRewardItemDTO(val name: String, val qty: Int)
+
+@Serializable
+data class MeCapabilitiesDTO(
+    val play: Boolean,
+    val clubs: Boolean,
+    val tournaments: Boolean,
+    val events: Boolean,
+    val quests: Boolean,
+    val achievements: Boolean,
+    val referrals: Boolean,
+    val linkTelegram: Boolean,
+    val telegramNotifications: Boolean,
+    val shareCatchToTelegram: Boolean,
+    /** Payment methods the server accepts for the credential that authenticated this request. */
+    val shop: List<String>,
+)
+
+@Serializable
+data class MeResp(
+    val id: Long,
+    val username: String?,
+    val needsNickname: Boolean,
+    val lures: List<LureDTO>,
+    val currentLureId: Long?,
+    val rods: List<RodDTO>,
+    val currentRodId: Long?,
+    val totalWeight: Double,
+    val todayWeight: Double,
+    val locationId: Long,
+    val locations: List<LocationDTO>,
+    val caughtFishIds: List<Long>,
+    val recent: List<RecentDTO>,
+    val dailyAvailable: Boolean,
+    val dailyStreak: Int,
+    val dailyRewards: List<List<DailyRewardItemDTO>>,
+    val autoFish: Boolean,
+    val language: String,
+    val coins: Long,
+    val todayCoins: Long,
+    val telegramLinked: Boolean,
+    val telegramUsername: String? = null,
+    val authProviders: List<String> = emptyList(),
+    val capabilities: MeCapabilitiesDTO,
+)
 
 fun Application.apiRoutes(
     env: Env,
@@ -730,6 +778,137 @@ fun Application.apiRoutes(
 
     suspend fun ApplicationCall.requireUserId(): Long? = authContext()?.userId
 
+    suspend fun readProfile(authContext: AuthContext): MeResp {
+        val uid = authContext.userId
+        onDb { fishing.resetStaleCasting(uid) }
+        val language = onDbTransaction { Users.select { Users.id eq uid }.single()[Users.language] }
+        val lures = onDb { fishing.listLures(uid) }.map {
+            it.copy(
+                displayName = I18n.lure(it.name, language),
+                description = I18n.lureDescription(it.name, language),
+            )
+        }
+        val rods = onDb { fishing.listRods(uid) }.map { it.copy(name = I18n.rod(it.name, language)) }
+        val totalWeight = onDb { fishing.totalCaughtKg(uid) }
+        val todayWeight = onDb { fishing.todayCaughtKg(uid) }
+        val locs = onDb { fishing.locations(uid, language, ::eventAssetUrl) }.map {
+            if (it.isEvent) it else it.copy(name = I18n.location(it.name, language))
+        }
+        val dailyAvailable = onDb { fishing.canClaimDaily(uid) }
+        val dailyStreak = onDbTransaction { Users.select { Users.id eq uid }.single()[Users.dailyStreak] }
+
+        val dailyRewards = onDb { fishing.dailyRewardSchedule(uid) }.map { day ->
+            day.map { DailyRewardItemDTO(I18n.lure(it.name, language), it.qty) }
+        }
+        val displayName = onDb { fishing.displayName(uid) }
+        val storedLoc = onDbTransaction {
+            Users.selectAll().where { Users.id eq uid }.single()[Users.currentLocationId]?.value
+        }
+        val currentLocId = storedLoc?.takeIf { id -> locs.any { it.id == id && it.unlocked } }
+            ?: locs.first { it.unlocked }.id
+
+        if (storedLoc != currentLocId) {
+            onDbTransaction {
+                Users.update({ Users.id eq uid }) {
+                    it[currentLocationId] = currentLocId
+                }
+            }
+        }
+        val currentLureId = onDbTransaction {
+            Users.select { Users.id eq uid }.single()[Users.currentLureId]?.value
+        }
+        val currentRodId = onDbTransaction {
+            Users.select { Users.id eq uid }.single()[Users.currentRodId]?.value
+        }
+        val recent = onDb { fishing.recent(uid) }.map { r ->
+            r.copy(
+                fish = I18n.fish(r.fish, language),
+                location = onDb { fishing.localizedLocationName(r.location, language) }
+            )
+        }
+        val caughtFishIds = onDb { fishing.caughtFishIds(uid) }
+        val autoFish = onDbTransaction {
+            Users.select { Users.id eq uid }.single()[Users.autoFishUntil]
+                ?.isAfter(Instant.now()) ?: false
+        }
+        val telegramLinked = onDbTransaction {
+            Users.select { Users.id eq uid }.single()[Users.tgId] != null
+        }
+        val telegramUsername = onDbTransaction {
+            Users.select { Users.id eq uid }.single()[Users.username]
+                ?.takeIf { telegramLinked && it.isNotBlank() }
+        }
+        val authProviders = onDbTransaction {
+            AuthIdentities
+                .slice(AuthIdentities.provider)
+                .select { AuthIdentities.userId eq uid }
+                .map { it[AuthIdentities.provider] }
+                .distinct()
+        }
+        val totalCoins = onDbTransaction { Users.select { Users.id eq uid }.single()[Users.coins] }
+        val todayCoins = onDb { fishing.todayCoins(uid) }
+
+        val paymentMethods = buildList {
+            add("coins")
+            if (authContext.channel == AuthChannel.TELEGRAM_MINI_APP || authContext.channel == AuthChannel.DEV) {
+                add("telegram_stars")
+            }
+            if (authContext.channel == AuthChannel.BEARER || authContext.channel == AuthChannel.DEV) {
+                add("play")
+            }
+        }
+        val capabilities = MeCapabilitiesDTO(
+            play = true,
+            clubs = true,
+            tournaments = true,
+            events = true,
+            quests = true,
+            achievements = true,
+            referrals = true,
+            linkTelegram = !telegramLinked,
+            telegramNotifications = telegramLinked,
+            shareCatchToTelegram = telegramLinked,
+            shop = paymentMethods,
+        )
+
+        return MeResp(
+            uid,
+            displayName,
+            displayName == null,
+            lures,
+            currentLureId,
+            rods,
+            currentRodId,
+            totalWeight,
+            todayWeight,
+            currentLocId,
+            locs,
+            caughtFishIds,
+            recent,
+            dailyAvailable,
+            dailyStreak,
+            dailyRewards,
+            autoFish,
+            language,
+            totalCoins,
+            todayCoins,
+            telegramLinked,
+            telegramUsername,
+            authProviders,
+            capabilities,
+        )
+    }
+
+    // An optional bootstrap profile can fail independently of successful session creation.
+    suspend fun tryStartupProfile(context: AuthContext): MeResp? = try {
+        readProfile(context)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        log.warn("Could not include optional startup profile")
+        null
+    }
+
     routing {
         get("/api/mobile/update") {
             val headers = call.request.headers
@@ -821,7 +1000,13 @@ fun Application.apiRoutes(
                 )
             }
             call.sessions.set(AppSession(userId))
-            call.respond(HttpStatusCode.OK)
+            if (call.request.queryParameters["profile"] == "1") {
+                call.response.header(HttpHeaders.CacheControl, "no-store")
+                val profile = tryStartupProfile(AuthContext(userId, AuthChannel.TELEGRAM_MINI_APP))
+                if (profile != null) call.respond(profile) else call.respond(HttpStatusCode.OK)
+            } else {
+                call.respond(HttpStatusCode.OK)
+            }
         }
 
         post("/api/auth/telegram/mobile/start") {
@@ -963,175 +1148,10 @@ fun Application.apiRoutes(
             call.respond(HttpStatusCode.NoContent)
         }
 
-        // Profile
         get("/api/me") {
             val authContext = call.authContext() ?: return@get call.respond(HttpStatusCode.Unauthorized)
-            val uid = authContext.userId
-            onDb { fishing.resetStaleCasting(uid) }
-            val language = onDbTransaction { Users.select { Users.id eq uid }.single()[Users.language] }
-            val lures = onDb { fishing.listLures(uid) }.map {
-                it.copy(
-                    displayName = I18n.lure(it.name, language),
-                    description = I18n.lureDescription(it.name, language),
-                )
-            }
-            val rods = onDb { fishing.listRods(uid) }.map { it.copy(name = I18n.rod(it.name, language)) }
-            val totalWeight = onDb { fishing.totalCaughtKg(uid) }
-            val todayWeight = onDb { fishing.todayCaughtKg(uid) }
-            val locs = onDb { fishing.locations(uid, language, ::eventAssetUrl) }.map {
-                if (it.isEvent) it else it.copy(name = I18n.location(it.name, language))
-            }
-            val dailyAvailable = onDb { fishing.canClaimDaily(uid) }
-            val dailyStreak = onDbTransaction { Users.select { Users.id eq uid }.single()[Users.dailyStreak] }
-
-            @Serializable
-            data class DailyRewardItemDTO(val name: String, val qty: Int)
-
-            val dailyRewards = onDb { fishing.dailyRewardSchedule(uid) }.map { day ->
-                day.map { DailyRewardItemDTO(I18n.lure(it.name, language), it.qty) }
-            }
-            val displayName = onDb { fishing.displayName(uid) }
-            val storedLoc = onDbTransaction {
-                Users.selectAll().where { Users.id eq uid }.single()[Users.currentLocationId]?.value
-            }
-            val currentLocId = storedLoc?.takeIf { id -> locs.any { it.id == id && it.unlocked } }
-                ?: locs.first { it.unlocked }.id
-            
-            if (storedLoc != currentLocId) {
-                onDbTransaction {
-                    Users.update({ Users.id eq uid }) {
-                        it[currentLocationId] = currentLocId
-                    }
-                }
-            }
-            val currentLureId = onDbTransaction {
-                Users.select { Users.id eq uid }.single()[Users.currentLureId]?.value
-            }
-            val currentRodId = onDbTransaction {
-                Users.select { Users.id eq uid }.single()[Users.currentRodId]?.value
-            }
-            val recent = onDb { fishing.recent(uid) }.map { r ->
-                r.copy(
-                    fish = I18n.fish(r.fish, language),
-                    location = onDb { fishing.localizedLocationName(r.location, language) }
-                )
-            }
-            val caughtFishIds = onDb { fishing.caughtFishIds(uid) }
-            val autoFish = onDbTransaction {
-                Users.select { Users.id eq uid }.single()[Users.autoFishUntil]
-                    ?.isAfter(Instant.now()) ?: false
-            }
-            val telegramLinked = onDbTransaction {
-                Users.select { Users.id eq uid }.single()[Users.tgId] != null
-            }
-            val telegramUsername = onDbTransaction {
-                Users.select { Users.id eq uid }.single()[Users.username]
-                    ?.takeIf { telegramLinked && it.isNotBlank() }
-            }
-            val authProviders = onDbTransaction {
-                AuthIdentities
-                    .slice(AuthIdentities.provider)
-                    .select { AuthIdentities.userId eq uid }
-                    .map { it[AuthIdentities.provider] }
-                    .distinct()
-            }
-            val totalCoins = onDbTransaction { Users.select { Users.id eq uid }.single()[Users.coins] }
-            val todayCoins = onDb { fishing.todayCoins(uid) }
-
-            @Serializable
-            data class MeCapabilitiesDTO(
-                val play: Boolean,
-                val clubs: Boolean,
-                val tournaments: Boolean,
-                val events: Boolean,
-                val quests: Boolean,
-                val achievements: Boolean,
-                val referrals: Boolean,
-                val linkTelegram: Boolean,
-                val telegramNotifications: Boolean,
-                val shareCatchToTelegram: Boolean,
-                /** Payment methods the server accepts for the credential that authenticated this request. */
-                val shop: List<String>,
-            )
-
-            val paymentMethods = buildList {
-                add("coins")
-                if (authContext.channel == AuthChannel.TELEGRAM_MINI_APP || authContext.channel == AuthChannel.DEV) {
-                    add("telegram_stars")
-                }
-                if (authContext.channel == AuthChannel.BEARER || authContext.channel == AuthChannel.DEV) {
-                    add("play")
-                }
-            }
-            val capabilities = MeCapabilitiesDTO(
-                play = true,
-                clubs = true,
-                tournaments = true,
-                events = true,
-                quests = true,
-                achievements = true,
-                referrals = true,
-                linkTelegram = !telegramLinked,
-                telegramNotifications = telegramLinked,
-                shareCatchToTelegram = telegramLinked,
-                shop = paymentMethods,
-            )
-
-            @Serializable
-            data class MeResp(
-                val id: Long,
-                val username: String?,
-                val needsNickname: Boolean,
-                val lures: List<LureDTO>,
-                val currentLureId: Long?,
-                val rods: List<RodDTO>,
-                val currentRodId: Long?,
-                val totalWeight: Double,
-                val todayWeight: Double,
-                val locationId: Long,
-                val locations: List<LocationDTO>,
-                val caughtFishIds: List<Long>,
-                val recent: List<RecentDTO>,
-                val dailyAvailable: Boolean,
-                val dailyStreak: Int,
-                val dailyRewards: List<List<DailyRewardItemDTO>>,
-                val autoFish: Boolean,
-                val language: String,
-                val coins: Long,
-                val todayCoins: Long,
-                val telegramLinked: Boolean,
-                val telegramUsername: String? = null,
-                val authProviders: List<String> = emptyList(),
-                val capabilities: MeCapabilitiesDTO,
-            )
-            call.respond(
-                MeResp(
-                    uid,
-                    displayName,
-                    displayName == null,
-                    lures,
-                    currentLureId,
-                    rods,
-                    currentRodId,
-                    totalWeight,
-                    todayWeight,
-                    currentLocId,
-                    locs,
-                    caughtFishIds,
-                    recent,
-                    dailyAvailable,
-                    dailyStreak,
-                    dailyRewards,
-                    autoFish,
-                    language,
-                    totalCoins,
-                    todayCoins,
-                    telegramLinked,
-                    telegramUsername,
-                    authProviders,
-                    capabilities,
-                )
-            )
+            call.response.header(HttpHeaders.CacheControl, "no-store")
+            call.respond(readProfile(authContext))
         }
 
         post("/api/nickname") {
@@ -2409,5 +2429,5 @@ fun Application.apiRoutes(
         }
     }
 
-    browserRoutes(env, fishing, browserSessions)
+    browserRoutes(env, fishing, browserSessions) { tryStartupProfile(AuthContext(it, AuthChannel.BROWSER)) }
 }

@@ -61,6 +61,7 @@ data class BrowserSessionDTO(
     val idleExpiresAt: Long? = null,
     /** Absolute session deadline after which a new login is required. */
     val expiresAt: Long? = null,
+    val profile: MeResp? = null,
 )
 
 @Serializable
@@ -220,7 +221,12 @@ fun Application.installBrowserMutationGuard(env: Env, sessions: BrowserSessionSe
     }
 }
 
-fun Application.browserRoutes(env: Env, fishing: FishingService, sessions: BrowserSessionService) {
+fun Application.browserRoutes(
+    env: Env,
+    fishing: FishingService,
+    sessions: BrowserSessionService,
+    readProfile: (suspend (Long) -> MeResp?)? = null,
+) {
     val auth = AuthService(env, fishing)
 
     suspend fun ApplicationCall.respondWithSession(
@@ -385,6 +391,11 @@ fun Application.browserRoutes(env: Env, fishing: FishingService, sessions: Brows
         }
 
         get("/api/browser/session") {
+            call.response.header(HttpHeaders.CacheControl, "no-store")
+            val includeProfile = call.request.queryParameters["profile"] == "1"
+            if (includeProfile && call.request.headers[HttpHeaders.Origin] != null && !call.browserOriginAllowed()) {
+                return@get call.respond(HttpStatusCode.Forbidden, mapOf("error" to "browser_origin_rejected"))
+            }
             val token = call.browserCookieToken(env)
             val resolved = if (token == null) null else {
                 DbExecution.blocking { sessions.resolve(token) }?.also {
@@ -396,7 +407,8 @@ fun Application.browserRoutes(env: Env, fishing: FishingService, sessions: Brows
             }
             val userId = DbExecution.blocking { fishing.touchAuthenticatedUserById(resolved.userId) }
                 ?: return@get call.respond(BrowserSessionDTO(authenticated = false))
-            val (displayName, language) = DbExecution.blocking {
+            val profile = if (includeProfile) readProfile?.invoke(userId) else null
+            val (displayName, language) = if (profile != null) profile.username to profile.language else DbExecution.blocking {
                 fishing.displayName(userId) to fishing.userLanguage(userId)
             }
             call.respond(
@@ -411,6 +423,7 @@ fun Application.browserRoutes(env: Env, fishing: FishingService, sessions: Brows
                     csrfToken = resolved.csrfToken,
                     idleExpiresAt = resolved.idleExpiresAt.epochSecond,
                     expiresAt = resolved.absoluteExpiresAt.epochSecond,
+                    profile = profile,
                 )
             )
         }
