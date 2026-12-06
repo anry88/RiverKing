@@ -45,6 +45,55 @@ function randomProFishingCastSpot(){
   return { xRoll: Math.random(), yRoll: Math.random(), proMode: true, castDurationMs: CAST_ANIMATION_DEFAULT_MS };
 }
 
+function EyeIcon(){
+  return (
+    <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/>
+      <circle cx="12" cy="12" r="3"/>
+    </svg>
+  );
+}
+
+function EyeOffIcon(){
+  return (
+    <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/>
+      <line x1="1" y1="1" x2="23" y2="23"/>
+    </svg>
+  );
+}
+
+function PasswordField({ label, hint, value, onChange, autoComplete, maxLength, t }){
+  const [show,setShow] = React.useState(false);
+  const toggleLabel = show ? t('browserAuthHidePassword') : t('browserAuthShowPassword');
+  return (
+    <label className="block">
+      <span className="text-xs opacity-80">{label}</span>
+      <div className="relative mt-1">
+        <input
+          type={show ? 'text' : 'password'}
+          value={value}
+          onChange={onChange}
+          autoComplete={autoComplete}
+          maxLength={maxLength}
+          className="w-full p-2 pr-10 rounded-lg bg-black/30 border border-white/10"
+        />
+        <button
+          type="button"
+          onClick={e => { e.preventDefault(); e.stopPropagation(); setShow(s => !s); }}
+          aria-label={toggleLabel}
+          title={toggleLabel}
+          aria-pressed={show}
+          className="absolute inset-y-0 right-0 px-2.5 flex items-center justify-center text-white/60 hover:text-white"
+        >
+          {show ? <EyeOffIcon/> : <EyeIcon/>}
+        </button>
+      </div>
+      {hint && <span className="text-[10px] opacity-60">{hint}</span>}
+    </label>
+  );
+}
+
 function BrowserAuthScreen({ onAuthenticated }){
   const [mode,setMode] = React.useState('login');
   const [login,setLogin] = React.useState('');
@@ -324,30 +373,24 @@ function BrowserAuthScreen({ onAuthenticated }){
               />
               <span className="text-[10px] opacity-60">{tt('browserAuthLoginHint')}</span>
             </label>
-            <label className="block">
-              <span className="text-xs opacity-80">{tt('browserAuthPassword')}</span>
-              <input
-                type="password"
-                value={password}
-                onChange={e => setPassword(e.target.value)}
-                autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
-                maxLength={128}
-                className="mt-1 w-full p-2 rounded-lg bg-black/30 border border-white/10"
-              />
-              <span className="text-[10px] opacity-60">{tt('browserAuthPasswordHint')}</span>
-            </label>
+            <PasswordField
+              label={tt('browserAuthPassword')}
+              hint={tt('browserAuthPasswordHint')}
+              value={password}
+              onChange={e => setPassword(e.target.value)}
+              autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
+              maxLength={128}
+              t={tt}
+            />
             {mode === 'register' && (
-              <label className="block">
-                <span className="text-xs opacity-80">{tt('browserAuthPasswordConfirm')}</span>
-                <input
-                  type="password"
-                  value={confirm}
-                  onChange={e => setConfirm(e.target.value)}
-                  autoComplete="new-password"
-                  maxLength={128}
-                  className="mt-1 w-full p-2 rounded-lg bg-black/30 border border-white/10"
-                />
-              </label>
+              <PasswordField
+                label={tt('browserAuthPasswordConfirm')}
+                value={confirm}
+                onChange={e => setConfirm(e.target.value)}
+                autoComplete="new-password"
+                maxLength={128}
+                t={tt}
+              />
             )}
             {error && (
               <div className="text-xs text-rose-300 bg-rose-900/30 rounded-lg px-3 py-2">{error}</div>
