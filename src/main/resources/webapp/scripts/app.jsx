@@ -149,7 +149,6 @@ function BrowserAuthScreen({ onAuthenticated }){
           text: 'continue_with',
           shape: 'pill',
           width: 280,
-          locale: lang === 'ru' ? 'ru' : 'en',
         });
       }catch(e){ console.warn('google sign-in init failed', e); }
     };
@@ -162,7 +161,7 @@ function BrowserAuthScreen({ onAuthenticated }){
     script.onerror = () => { console.warn('google sign-in script failed'); };
     document.head.appendChild(script);
     return () => { cancelled = true; };
-  }, [googleClientId, onAuthenticated, tt, lang]);
+  }, [googleClientId, onAuthenticated, tt]);
 
   async function submit(event){
     event.preventDefault();
