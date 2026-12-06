@@ -19,7 +19,7 @@ const profile = {
   recent: [], caughtFishIds: [], dailyAvailable: false, autoFish: false,
   capabilities: { shop:['coins'], clubs:true, tournaments:true }
 };
-async function scenario(browser, mini, switchBait) {
+async function scenario(browser, mini, switchBait, loseFinalReply=false) {
   const ctx = await browser.newContext({viewport:{width:390,height:844}, isMobile:true, hasTouch:true});
   const page = await ctx.newPage();
   page.setDefaultTimeout(8000);
@@ -55,6 +55,7 @@ async function scenario(browser, mini, switchBait) {
       hookedFish:{fish:'Окунь',rarity:'COMMON'},challenge:{tapGoal:1,durationMs:6000}});
     if(p==='/api/cast') {
       cast=JSON.parse(req.request().postData());
+      if(loseFinalReply) return req.abort('connectionreset');
       return json({caught:true,autoFish:false,totalCoins:104,coins:4,
         catch:{id:99,fishId:10,fish:'Окунь',rarity:'COMMON',weight:1,location:'Pond'}});
     }
@@ -95,6 +96,15 @@ async function scenario(browser, mini, switchBait) {
     await hook;
     await page.locator('.bite-splash-tap').waitFor();
     await page.mouse.click(box.x+box.width*0.55,box.y+box.height*0.46);
+    if(loseFinalReply) {
+      await page.getByText('Could not confirm the result. Check your connection.',{exact:true}).first().waitFor();
+      assert.equal(cast?.success,true,'finalization was sent before losing the reply');
+      assert.equal(requests.filter(r=>r.path==='/api/cast').length,1,'never replay an unconfirmed finalization');
+      assert.equal(requests.filter(r=>boards.includes(r.path)).length,0);
+      assert.deepEqual(errors,[]);
+      console.log('Telegram emulation: lost final response visibly unconfirmed, no POST retry');
+      return;
+    }
     await page.waitForFunction(()=>document.body.innerText.includes('104'));
     assert.equal(cast?.success,true,'fixture confirmed the catch after a successful tap');
     assert.ok(count('okun')>0,'actual fish art loaded');
@@ -110,7 +120,7 @@ async function scenario(browser, mini, switchBait) {
 (async()=>{
   const executablePath=process.env.RIV_CHROME;
   const browser=await chromium.launch({headless:true,executablePath});
-  try { await scenario(browser,false,false); await scenario(browser,true,true); }
+  try { await scenario(browser,false,false); await scenario(browser,true,true); await scenario(browser,true,false,true); }
   finally { await browser.close(); }
 })().catch(err=>{console.error(err);process.exitCode=1;});
 

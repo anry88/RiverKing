@@ -1471,20 +1471,39 @@ function App(){
     }
   }
 
+  // These POSTs mutate gameplay. A missing or unusable reply is not proof
+  // that the server did nothing; never retry them automatically.
+  async function sendFishingAction(path, body){
+    const controller = new AbortController();
+    const timeout = setTimeout(()=>controller.abort(), 15000);
+    try{
+      const r = await fetch(path,{
+        method:'POST', credentials:'include', signal:controller.signal,
+        ...(body===undefined ? {} : {
+          headers:{'Content-Type':'application/json'},body:JSON.stringify(body)
+        })
+      });
+      if(r.status>=500) throw new Error('fishing_unconfirmed');
+      const data = r.ok ? await r.json() : await r.json().catch(()=>null);
+      if(r.ok && (!data || typeof data!=='object')) throw new Error('fishing_unconfirmed');
+      return {r,data};
+    }catch(e){
+      throw new Error('fishing_unconfirmed');
+    }finally{
+      clearTimeout(timeout);
+    }
+  }
+
   async function finalizeCatch(reaction, success){
     let caught = false;
     let autoFishActive = me.autoFish;
     try{
-      const r = await fetch(`/api/cast`,{
-        method:'POST', credentials:'include',
-        headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({wait:waitRef.current, reaction, success})
-      });
+      const {r,data:d} = await sendFishingAction('/api/cast',{wait:waitRef.current,reaction,success});
       if(!r.ok){
         if(r.status===401) throw new Error('unauthorized');
         throw 0;
       }
-      const d = await r.json();
+      if(typeof d.caught!=='boolean') throw new Error('fishing_unconfirmed');
       caught = d.caught;
       autoFishActive = d.autoFish;
       setMe(p=>({...p,autoFish:d.autoFish}));
@@ -1543,9 +1562,7 @@ function App(){
     }catch(e){
       if(e.message==='unauthorized'){
         setError(t('authRequired'));
-      } else if(BROWSER_MODE){
-        // The catch may already be stored server-side even though the response
-        // was lost; refresh the profile so confirmed progress is never hidden.
+      } else if(e.message==='fishing_unconfirmed'){
         setError(t('connectionLost'));
         reloadProfile();
       } else {
@@ -1625,13 +1642,13 @@ function App(){
     firstCastPendingRef.current = true;
     deferStartupAlertsRef.current?.();
     try{
-      const r = await fetch(`/api/start-cast?artHint=1`,{method:'POST',credentials:'include'});
+      const {r,data} = await sendFishingAction('/api/start-cast?artHint=1');
       if(!r.ok){
         if(r.status===401) throw new Error('unauthorized');
-        const e=await r.json().catch(()=>({}));
-        throw new Error(e.error||'failed');
+        throw new Error(data?.error||'failed');
       }
-      const {currentLureId, catchArtHint} = await r.json();
+      if(!('currentLureId' in data)) throw new Error('fishing_unconfirmed');
+      const {currentLureId, catchArtHint} = data;
       fishArtHint = catchArtHint;
       setMe(p=>({
         ...p,
@@ -1639,8 +1656,10 @@ function App(){
         lures:p.lures.map(l=> l.id===curId ? {...l,qty:Math.max(0,l.qty-1)} : l)
       }));
     }catch(e){
+      if(e.message==='fishing_unconfirmed') reloadProfile();
       setError(e.message==='unauthorized'
         ? t('authRequired')
+        : e.message==='fishing_unconfirmed'? t('connectionLost')
         : e.message==='failed'? t('castFailed')
         : e.message==='casting'? t('alreadyCasting')
         : e.message==='No suitable fish'? t('noSuitableFish')
@@ -1673,16 +1692,12 @@ function App(){
     bitingRef.current = false;
     setError(null);
     try{
-      const resp = await fetch(`/api/hook`,{
-        method:'POST', credentials:'include',
-        headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({wait:waitRef.current, reaction})
-      });
+      const {r:resp,data} = await sendFishingAction('/api/hook',{wait:waitRef.current,reaction});
       if(!resp.ok){
         if(resp.status===401) throw new Error('unauthorized');
         throw 0;
       }
-      const data = await resp.json();
+      if(typeof data.success!=='boolean') throw new Error('fishing_unconfirmed');
       setMe(p=>({...p, autoFish:data.autoFish}));
       if(!data.autoFish) setAutoCast(false);
       if(!data.success){
@@ -1698,9 +1713,10 @@ function App(){
       if(catchArtContextRef.current && hookedArt) preloadAsset?.(hookedArt);
       startTapChallenge(reaction, data.challenge, data.hookedFish);
     }catch(e){
+      if(e.message==='fishing_unconfirmed') reloadProfile();
       setError(e.message==='unauthorized'
         ? t('authRequired')
-        : t('castOften'));
+        : e.message==='fishing_unconfirmed'? t('connectionLost') : t('castOften'));
       castingRef.current = false;
       setCasting(false);
       setCurrentCastSpot(null);
