@@ -544,13 +544,16 @@ function App(){
   const starterPackName = React.useMemo(() => (
     shop.reduce((acc,c)=>acc.concat(c.packs),[]).find(p=>p.id==='bundle_starter')?.name || 'bundle_starter'
   ), [shop]);
-  const [currentTournament,setCurrentTournament] = React.useState(null);
+  const [boardRevision,bumpBoardRevision] = React.useReducer(n=>n+1,0);
+  const boardScope = me && !authRequired ? JSON.stringify([me.id,me.language]) : null;
+  const [currentBoards,setCurrentBoards] = React.useState(null);
+  const currentTournament = currentBoards?.scope===boardScope ? currentBoards?.tournament : null;
   const [upcomingTournaments,setUpcomingTournaments] = React.useState([]);
   const [pastTournaments,setPastTournaments] = React.useState([]);
   const [pastResult,setPastResult] = React.useState(null);
   const [tournamentTab,setTournamentTab] = React.useState('current');
   const [tournamentKind,setTournamentKind] = React.useState('regular');
-  const [currentEvent,setCurrentEvent] = React.useState(null);
+  const currentEvent = currentBoards?.scope===boardScope ? currentBoards?.event : null;
   const [previousEvent,setPreviousEvent] = React.useState(null);
   const [nickOpen,setNickOpen] = React.useState(false);
   const [prize,setPrize] = React.useState(null);
@@ -1036,14 +1039,35 @@ function App(){
     };
     request('/api/shop','shop',setShop,[]);
     if(tab==='tournaments'){
-      request('/api/tournament/current','current',setCurrentTournament,null);
       request('/api/tournaments/upcoming','upcoming',setUpcomingTournaments,[]);
       request('/api/tournaments/past','past',setPastTournaments,[]);
-      request('/api/events/current','event',setCurrentEvent,null);
       request('/api/events/previous','previous',setPreviousEvent,null);
     }
     return ()=>controller.abort();
   },[tab, me?.id, me?.language, authRequired]);
+
+  // A confirmed catch changes live standings, not the history. Don't download
+  // either board on the fishing screen; revalidate it when the player opens it.
+  React.useEffect(()=>{
+    if(tab!=='tournaments' || !boardScope) return;
+    const controller = new AbortController();
+    const {signal} = controller;
+    const read = async (path, field)=>{
+      try{
+        const r = await fetch(path,{credentials:'include',signal,cache:'no-store'});
+        if(!r.ok) return;
+        const value = r.status===204 ? null : await r.json();
+        if(signal.aborted) return;
+        setCurrentBoards(prev=>({
+          ...(prev?.scope===boardScope ? prev : {scope:boardScope}),
+          [field]:value
+        }));
+      }catch(e){}
+    };
+    read('/api/tournament/current','tournament');
+    read('/api/events/current','event');
+    return ()=>controller.abort();
+  },[tab,boardScope,boardRevision]);
 
   // Keep automatic reward / achievement notices, but yield to a user's cast.
   React.useEffect(()=>{
@@ -1416,26 +1440,6 @@ function App(){
         try{ localStorage.setItem('lang', m.language); }catch(e){}
         setMe(m);
       }
-      const s = await fetch(`/api/shop`,{credentials:'include'});
-      if(s.ok){ setShop(await s.json()); }
-      const ct = await fetch(`/api/tournament/current`,{credentials:'include'});
-      if(ct.status===200){ setCurrentTournament(await ct.json()); } else { setCurrentTournament(null); }
-      const ut = await fetch(`/api/tournaments/upcoming`,{credentials:'include'});
-      if(ut.status===200){
-        setUpcomingTournaments(await ut.json());
-      } else {
-        setUpcomingTournaments([]);
-      }
-      const pt = await fetch(`/api/tournaments/past`,{credentials:'include'});
-      if(pt.status===200){
-        setPastTournaments(await pt.json());
-      } else {
-        setPastTournaments([]);
-      }
-      const ce = await fetch(`/api/events/current`,{credentials:'include'});
-      if(ce.status===200){ setCurrentEvent(await ce.json()); } else { setCurrentEvent(null); }
-      const pe = await fetch(`/api/events/previous`,{credentials:'include'});
-      if(pe.status===200){ setPreviousEvent(await pe.json()); } else { setPreviousEvent(null); }
     }catch(e){}
   }
 
@@ -1532,7 +1536,7 @@ function App(){
         if(questProgressChanged){
           loadQuests();
         }
-        refreshPostCatchBoards();
+        bumpBoardRevision();
       } else {
         setError(t('fishEscaped'));
       }
@@ -1602,29 +1606,6 @@ function App(){
     if(next >= tapGoalRef.current){
       finishTap(true);
     }
-  }
-
-  async function refreshPostCatchBoards(){
-    try{
-      const [ct, ce] = await Promise.all([
-        fetch(`/api/tournament/current`,{credentials:'include'}).catch(()=>null),
-        fetch(`/api/events/current`,{credentials:'include'}).catch(()=>null)
-      ]);
-      if(ct){
-        if(ct.status===200){
-          setCurrentTournament(await ct.json());
-        } else {
-          setCurrentTournament(null);
-        }
-      }
-      if(ce){
-        if(ce.status===200){
-          setCurrentEvent(await ce.json());
-        } else {
-          setCurrentEvent(null);
-        }
-      }
-    }catch(e){}
   }
 
   async function cast(auto=false, visualSpot=null){
