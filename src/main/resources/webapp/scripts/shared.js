@@ -497,6 +497,15 @@
   const ROD_IMG_SIZE = { width: 1536, height: 1024 };
   const ROD_TIP_ANCHOR = ROD_TIP_ANCHORS.default || ROD_TIP_ANCHOR_DEFAULT;
   const ROD_BASE_ANCHOR = { x: 0.383, y: 0.998 };
+  // Pro (first-person) rod: the cork butt is anchored at the bottom-right
+  // corner, slightly outside the stage, so the handle is clipped and the rod
+  // grows out of the corner instead of hanging in the middle of the screen.
+  const ROD_PRO_BUTT_ANCHOR = { x: 1288 / 1536, y: 930 / 1024 };
+  const ROD_PRO_BUTT_OFFSET = { x: 0.055, y: 0.035 };
+  // Where the rod tip should point on the pro stage. Keeping this target
+  // (instead of a fixed width scale) makes the rod read correctly on both
+  // wide desktop stages and tall phones.
+  const ROD_PRO_TIP_TARGET = { x: 0.47, y: 0.23 };
   const ROD_SIZE_MULT = 1.5;
   const ROD_BASE_X_FRACTION = 2 / 3;
 
@@ -1705,6 +1714,9 @@
   window.ROD_TIP_ANCHORS = ROD_TIP_ANCHORS;
   window.ROD_LINE_POINTS = ROD_LINE_POINTS;
   window.ROD_BASE_ANCHOR = ROD_BASE_ANCHOR;
+  window.ROD_PRO_BUTT_ANCHOR = ROD_PRO_BUTT_ANCHOR;
+  window.ROD_PRO_BUTT_OFFSET = ROD_PRO_BUTT_OFFSET;
+  window.ROD_PRO_TIP_TARGET = ROD_PRO_TIP_TARGET;
   window.ROD_SIZE_MULT = ROD_SIZE_MULT;
   window.ROD_BASE_X_FRACTION = ROD_BASE_X_FRACTION;
   window.TAP_CHALLENGE_GOAL = TAP_CHALLENGE_GOAL;
