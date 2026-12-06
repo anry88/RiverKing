@@ -989,7 +989,6 @@ fun Application.apiRoutes(
         post("/api/account/delete") {
             val uid = call.requireUserId() ?: return@post call.respond(HttpStatusCode.Unauthorized)
             onDb { accountDeletion.deleteAccount(uid) }
-            onDb { browserSessions.revokeAllForUser(uid) }
             call.sessions.clear<AppSession>()
             if (call.browserCookieToken(env) != null) call.clearBrowserSessionCookie(env)
             call.respond(HttpStatusCode.NoContent)

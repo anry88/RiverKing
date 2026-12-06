@@ -5,6 +5,7 @@ import db.AccountLinkSessions
 import db.AchievementProgress
 import db.AuthIdentities
 import db.AuthSessions
+import db.BrowserSessions
 import db.ClubMembers
 import db.ClubQuestMemberProgress
 import db.ClubQuestRewardRecipients
@@ -23,6 +24,7 @@ import db.RatingPrizes
 import db.ReferralLinks
 import db.ReferralRewards
 import db.SubscriptionNotifications
+import db.TelegramOidcStates
 import db.UserPrizes
 import db.Users
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
@@ -49,7 +51,7 @@ class AccountDeletionService(
         runCatching { clubs.leaveClub(userId) }
 
         transaction {
-            val existing = Users.select { Users.id eq userId }.singleOrNull() ?: return@transaction
+            val existing = Users.select { Users.id eq userId }.forUpdate().singleOrNull() ?: return@transaction
 
             Users.update({ Users.referredBy eq userId }) {
                 it[referredBy] = null
@@ -59,6 +61,8 @@ class AccountDeletionService(
                 (AccountLinkSessions.requesterUserId eq userId) or
                     (AccountLinkSessions.resolvedUserId eq userId)
             }
+            TelegramOidcStates.deleteWhere { TelegramOidcStates.requesterUserId eq userId }
+            BrowserSessions.deleteWhere { BrowserSessions.userId eq userId }
             AuthSessions.deleteWhere { AuthSessions.userId eq userId }
             PasswordCredentials.deleteWhere { PasswordCredentials.userId eq userId }
             AuthIdentities.deleteWhere { AuthIdentities.userId eq userId }

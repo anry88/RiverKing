@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "pulsing-dot",
+        "value": "*",
+        "files": [
+          "src/main/resources/webapp/index.html"
+        ],
+        "createdAt": "2026-12-06T13:19:32.595Z",
+        "reason": "Agent: the two matched pseudo-elements are animated water droplets next to the bobber during a live bite or reeling phase, not decorative status indicators."
+      }
+    ]
+  }
+}

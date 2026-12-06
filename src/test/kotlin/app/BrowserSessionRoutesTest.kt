@@ -2,6 +2,7 @@ package app
 
 import db.BrowserSessions
 import db.DB
+import db.TelegramOidcStates
 import db.Users
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.bearerAuth
@@ -28,6 +29,7 @@ import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.select
 import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
+import service.FishingService
 import support.testEnv
 import java.time.Instant
 import kotlin.test.Test
@@ -193,6 +195,12 @@ class BrowserSessionRoutesTest {
 
         val created = service.create(userId)
         val cookie = "${env.browserSessionCookieName}=${created.cookieToken}"
+        TelegramOidcService(env, FishingService()).start(
+            TelegramOidcService.Kind.LINK,
+            userId,
+            null,
+            "$origin/api/browser/auth/telegram/callback",
+        )
         val deleted = client.post("/api/account/delete") {
             header(HttpHeaders.Cookie, cookie)
             header(HttpHeaders.Origin, origin)
@@ -202,6 +210,8 @@ class BrowserSessionRoutesTest {
         assertEquals(HttpStatusCode.Unauthorized, client.get("/api/me") { header(HttpHeaders.Cookie, cookie) }.status)
         val session = client.get("/api/browser/session") { header(HttpHeaders.Cookie, cookie) }
         assertEquals(false, json.decodeFromString<SessionResponse>(session.bodyAsText()).authenticated)
+        assertEquals(0L, transaction { BrowserSessions.select { BrowserSessions.userId eq userId }.count() })
+        assertEquals(0L, transaction { TelegramOidcStates.select { TelegramOidcStates.requesterUserId eq userId }.count() })
         assertEquals(0, transaction { Users.select { Users.id eq userId }.count() }.toInt())
     }
 
