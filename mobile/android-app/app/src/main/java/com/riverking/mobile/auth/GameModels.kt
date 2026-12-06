@@ -87,6 +87,12 @@ data class StartCastResultDto(
 )
 
 @Serializable
+internal data class DurableStartRequestDto(val operationId: String, val issuedAtMs: Long)
+
+@Serializable
+internal data class DurableStartResultDto(val castId: String, val result: StartCastResultDto)
+
+@Serializable
 data class HookRequestDto(
     val wait: Int,
     val reaction: Double,

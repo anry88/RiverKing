@@ -1425,6 +1425,13 @@ private fun FishingScreen(
             onHookFish = onHookFish,
             onTapChallenge = onTapChallenge,
         )
+        if (state.fishing.recovering) {
+            CircularProgressIndicator(
+                modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).size(14.dp),
+                strokeWidth = 1.5.dp,
+                color = RiverMist.copy(alpha = 0.6f),
+            )
+        }
     }
 
     when (activeSheet) {

@@ -7,6 +7,9 @@ import com.riverking.mobile.auth.AchievementClaimDto
 import com.riverking.mobile.auth.AchievementDto
 import com.riverking.mobile.auth.AppUpdateInfoDto
 import com.riverking.mobile.auth.AuthRepository
+import com.riverking.mobile.auth.HookRequestDto
+import com.riverking.mobile.auth.DurableStartRequestDto
+import com.riverking.mobile.auth.CastRequestDto
 import com.riverking.mobile.auth.CatchStatsDto
 import com.riverking.mobile.auth.CastResultDto
 import com.riverking.mobile.auth.CatchDto
@@ -43,7 +46,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import java.util.UUID
 import kotlin.random.Random
+
+private class MissingDurableCast : IllegalStateException()
 
 enum class AuthMode {
     LOGIN,
@@ -112,6 +118,7 @@ data class FishingUiState(
     val lastCast: CastResultDto? = null,
     val lastCatchWasNewFish: Boolean = false,
     val lastEscape: Boolean = false,
+    val recovering: Boolean = false,
 )
 
 data class TournamentsUiState(
@@ -225,6 +232,10 @@ class RiverKingViewModel(
     private fun newGuideCache() = GuideRequestCache(viewModelScope, repository::loadGuide)
 
     private var guideCache = newGuideCache()
+    private val durableFishing = BuildConfig.DEBUG && BuildConfig.DISTRIBUTION_CHANNEL == "direct" && BuildConfig.DURABLE_FISHING_V2
+    private var fishingRequestJob: Job? = null
+    private var activeDurableCast: String? = null
+
     private var waitJob: Job? = null
     private var biteJob: Job? = null
     private var tapJob: Job? = null
@@ -506,6 +517,18 @@ class RiverKingViewModel(
         }
     }
 
+    private suspend fun <Command, Result> replayDurableFishing(command: Command, submit: suspend (Command) -> Result): Result =
+        repeatFishingCommand(command, isTransient = repository::isAmbiguousFishingFailure, onRecovery = { recovering ->
+            _state.update { it.copy(fishing = it.fishing.copy(recovering = recovering)) }
+        }, submit = submit)
+
+    private suspend fun fishingFailureMessage(error: Throwable): String? {
+        if (error is CancellationException) throw error
+        val uncertain = error is Exception && repository.isAmbiguousFishingFailure(error)
+        if (uncertain || error is MissingDurableCast || (durableFishing && repository.isSettledFishingConflict(error))) return null
+        return describeError(error)
+    }
+
     fun beginCast(auto: Boolean = false, visualSpot: FishingCastSpot? = null) {
         val current = state.value
         val me = current.me ?: return
@@ -517,7 +540,7 @@ class RiverKingViewModel(
         }
 
         val castSpot = visualSpot ?: randomFishingCastSpot()
-        viewModelScope.launch {
+        fishingRequestJob = viewModelScope.launch {
             _state.update {
                 it.copy(
                     fishing = it.fishing.copy(
@@ -536,7 +559,12 @@ class RiverKingViewModel(
                 )
             }
             try {
-                val start = repository.startCast()
+                val start = if (durableFishing) {
+                    val command = DurableStartRequestDto(UUID.randomUUID().toString(), System.currentTimeMillis())
+                    replayDurableFishing(command, repository::durableStart).also {
+                        activeDurableCast = UUID.fromString(it.castId).toString()
+                    }.result
+                } else repository.startCast()
                 val waitSeconds = Random.nextInt(5, 31)
                 val nextLureId = start.currentLureId ?: me.currentLureId
                 _state.update { currentState ->
@@ -567,7 +595,8 @@ class RiverKingViewModel(
                 }
                 launchWaitCountdown(waitSeconds)
             } catch (error: Throwable) {
-                val message = describeError(error)
+                val message = fishingFailureMessage(error)
+                activeDurableCast = null
                 _state.update {
                     it.copy(
                         fishing = it.fishing.copy(
@@ -1616,6 +1645,7 @@ class RiverKingViewModel(
     }
 
     private fun onAuthenticated(me: MeResponseDto) {
+        cancelFishingJobs()
         guideCache = newGuideCache()
         _state.update {
             RiverKingUiState(
@@ -1871,10 +1901,13 @@ class RiverKingViewModel(
         } else {
             ((System.currentTimeMillis() - biteStartedAtMillis).coerceAtLeast(0L) / 1_000.0)
         }
-        viewModelScope.launch {
+        fishingRequestJob = viewModelScope.launch {
             _state.update { it.copy(fishing = it.fishing.copy(phase = FishingPhase.RESOLVING)) }
             try {
-                val result = repository.hook(wait = wait, reaction = reaction)
+                val result = if (durableFishing) {
+                    val id = activeDurableCast ?: throw MissingDurableCast()
+                    replayDurableFishing(HookRequestDto(wait, reaction)) { repository.durableHook(id, it) }
+                } else repository.hook(wait = wait, reaction = reaction)
                 _state.update {
                     it.copy(
                         me = it.me?.copy(autoFish = result.autoFish),
@@ -1885,6 +1918,7 @@ class RiverKingViewModel(
                     )
                 }
                 if (!result.success) {
+                    activeDurableCast = null
                     _state.update {
                         it.copy(
                             fishing = it.fishing.copy(
@@ -1900,7 +1934,8 @@ class RiverKingViewModel(
                 hookReactionSeconds = reaction
                 startTapChallenge(result)
             } catch (error: Throwable) {
-                val message = describeError(error)
+                val message = fishingFailureMessage(error)
+                activeDurableCast = null
                 _state.update { it.copy(error = message) }
                 startCooldown(triggerAutoCast = false)
             }
@@ -1942,15 +1977,16 @@ class RiverKingViewModel(
     private fun finalizeCatch(success: Boolean) {
         if (state.value.fishing.phase != FishingPhase.TAP_CHALLENGE) return
         tapJob?.cancel()
-        viewModelScope.launch {
+        fishingRequestJob = viewModelScope.launch {
             _state.update { it.copy(fishing = it.fishing.copy(phase = FishingPhase.RESOLVING)) }
             try {
                 val previousCaughtFishIds = state.value.me?.caughtFishIds.orEmpty()
-                val cast = repository.cast(
-                    wait = state.value.fishing.castWaitSeconds,
-                    reaction = hookReactionSeconds,
-                    success = success,
-                )
+                val command = CastRequestDto(state.value.fishing.castWaitSeconds, hookReactionSeconds, success)
+                val cast = if (durableFishing) {
+                    val id = activeDurableCast ?: throw MissingDurableCast()
+                    replayDurableFishing(command) { repository.durableFinish(id, it) }
+                } else repository.cast(command.wait, command.reaction, command.success)
+                activeDurableCast = null
                 val isNewFish = cast.catch?.fishId?.let { fishId -> fishId !in previousCaughtFishIds } == true
                 applyPostCatchProfileUpdate(cast, isNewFish)
                 _state.update {
@@ -1982,7 +2018,8 @@ class RiverKingViewModel(
                     }
                 }
             } catch (error: Throwable) {
-                val message = describeError(error)
+                val message = fishingFailureMessage(error)
+                activeDurableCast = null
                 _state.update { it.copy(error = message) }
                 startCooldown(triggerAutoCast = false)
             }
@@ -2118,6 +2155,9 @@ class RiverKingViewModel(
     }
 
     private fun cancelFishingJobs() {
+        fishingRequestJob?.cancel()
+        fishingRequestJob = null
+        activeDurableCast = null
         waitJob?.cancel()
         biteJob?.cancel()
         tapJob?.cancel()

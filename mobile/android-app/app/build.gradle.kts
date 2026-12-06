@@ -1,3 +1,4 @@
+import java.net.URI
 import java.util.Properties
 
 plugins {
@@ -24,6 +25,13 @@ val useCanonicalApplicationId = (findProperty("RIVERKING_CANONICAL_APPLICATION_I
     ?: false
 val apiBaseUrl = (findProperty("RIVERKING_API_BASE_URL") as String?)
     ?: "https://riverking.tg-games.com"
+val durableFishingDebug = (findProperty("RIVERKING_DURABLE_FISHING_V2") as String?)?.toBooleanStrictOrNull() ?: false
+if (durableFishingDebug) {
+    val host = URI(apiBaseUrl).host.orEmpty()
+    check(host in setOf("10.0.2.2", "127.0.0.1", "localhost") || host.endsWith(".trycloudflare.com")) {
+        "Durable fishing debug flag is restricted to a test origin"
+    }
+}
 val publicWebUrl = ((findProperty("RIVERKING_PUBLIC_WEB_URL") as String?) ?: apiBaseUrl).trimEnd('/')
 val googleClientId = (findProperty("RIVERKING_GOOGLE_AUTH_CLIENT_ID") as String?) ?: ""
 val versionCodeValue = ((findProperty("RIVERKING_VERSION_CODE") as String?) ?: trackedVersionProperty("RIVERKING_VERSION_CODE"))
@@ -75,6 +83,7 @@ android {
         versionName = versionNameValue
 
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
+        buildConfigField("boolean", "DURABLE_FISHING_V2", "false")
         buildConfigField("String", "GOOGLE_AUTH_CLIENT_ID", "\"$googleClientId\"")
         buildConfigField("boolean", "GOOGLE_AUTH_ENABLED", googleClientId.isNotBlank().toString())
         buildConfigField("String", "ITCH_PROJECT_URL", "\"$itchProjectUrl\"")
@@ -118,6 +127,7 @@ android {
     buildTypes {
         debug {
             isMinifyEnabled = false
+            buildConfigField("boolean", "DURABLE_FISHING_V2", durableFishingDebug.toString())
         }
         release {
             isMinifyEnabled = false

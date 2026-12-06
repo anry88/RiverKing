@@ -3,6 +3,7 @@ package com.riverking.mobile.auth
 import com.riverking.mobile.BuildConfig
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.ClientRequestException
+import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.HttpResponseValidator
 import io.ktor.client.plugins.ResponseException
@@ -56,6 +57,10 @@ class AuthRepository(
     }
 
     private val client = HttpClient(io.ktor.client.engine.okhttp.OkHttp) {
+        if (BuildConfig.DURABLE_FISHING_V2) {
+            // The v2 command runner owns retry policy; don't hide retries in the engine.
+            engine { config { retryOnConnectionFailure(false) } }
+        }
         expectSuccess = true
         install(ContentNegotiation) {
             json(json)
@@ -203,6 +208,23 @@ class AuthRepository(
 
     suspend fun cast(wait: Int, reaction: Double, success: Boolean): CastResultDto =
         withFreshAccessToken { accessToken -> api.cast(accessToken, wait, reaction, success) }
+
+    internal suspend fun durableStart(command: DurableStartRequestDto): DurableStartResultDto =
+        withFreshAccessToken { api.durableStart(it, command) }
+
+    internal suspend fun durableHook(castId: String, command: HookRequestDto): HookResultDto =
+        withFreshAccessToken { api.durableHook(it, castId, command) }
+
+    internal suspend fun durableFinish(castId: String, command: CastRequestDto): CastResultDto =
+        withFreshAccessToken { api.durableFinish(it, castId, command) }
+
+    internal fun isAmbiguousFishingFailure(error: Exception): Boolean =
+        error is ServerResponseException || error is HttpRequestTimeoutException ||
+            error is io.ktor.serialization.JsonConvertException || isTransientNetworkError(error)
+
+    internal fun isSettledFishingConflict(error: Throwable): Boolean =
+        error is ClientRequestException &&
+            error.response.status in setOf(HttpStatusCode.Conflict, HttpStatusCode.NotFound)
 
     suspend fun catchDetails(catchId: Long): CatchDto =
         withFreshAccessToken { accessToken -> api.catchDetails(accessToken, catchId) }

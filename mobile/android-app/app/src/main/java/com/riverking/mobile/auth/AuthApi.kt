@@ -136,6 +136,27 @@ class AuthApi(
             setBody(CastRequestDto(wait = wait, reaction = reaction, success = success))
         }.body()
 
+    internal suspend fun durableStart(accessToken: String, command: DurableStartRequestDto): DurableStartResultDto =
+        client.post("$baseUrl/api/fishing/v2/start") {
+            bearerAuth(accessToken)
+            header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+            setBody(command)
+        }.body()
+
+    internal suspend fun durableHook(accessToken: String, castId: String, command: HookRequestDto): HookResultDto =
+        client.post("$baseUrl/api/fishing/v2/$castId/hook") {
+            bearerAuth(accessToken)
+            header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+            setBody(command)
+        }.body()
+
+    internal suspend fun durableFinish(accessToken: String, castId: String, command: CastRequestDto): CastResultDto =
+        client.post("$baseUrl/api/fishing/v2/$castId/finish") {
+            bearerAuth(accessToken)
+            header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+            setBody(command)
+        }.body()
+
     suspend fun catchDetails(accessToken: String, catchId: Long): CatchDto =
         client.get("$baseUrl/api/catches/$catchId") {
             bearerAuth(accessToken)
