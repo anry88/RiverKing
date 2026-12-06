@@ -79,7 +79,7 @@ function TournamentsTab({
     const src = String(packageId).startsWith('autofish')
       ? '/app/assets/shop/autofish.png'
       : `/app/assets/shop/${packageId}.png`;
-    return <AssetImage src={src} alt="" className="w-5 h-5 object-contain" onError={ev=>{ if(ev?.currentTarget) ev.currentTarget.style.display='none'; }} />;
+    return <AssetImage loading="lazy" artSize="thumb" src={src} alt="" className="w-5 h-5 object-contain" onError={ev=>{ if(ev?.currentTarget) ev.currentTarget.style.display='none'; }} />;
   }, []);
 
   const renderPrizeHint = (rank, prize) => {
@@ -165,7 +165,7 @@ function TournamentsTab({
             </div>
             {isPersonal && (
               row.fish && (me.caughtFishIds||[]).includes(row.fishId) ? (
-                <AssetImage src={FISH_IMG[row.fish]} alt={row.fish} className="w-8 h-8 object-contain shrink-0" onError={ev=>{ if(ev?.currentTarget) ev.currentTarget.style.display='none'; }} />
+                <AssetImage loading="lazy" artSize="thumb" src={FISH_IMG[row.fish]} alt={row.fish} className="w-8 h-8 object-contain shrink-0" onError={ev=>{ if(ev?.currentTarget) ev.currentTarget.style.display='none'; }} />
               ) : (
                 <div className="w-8 h-8 bg-gray-800 rounded flex items-center justify-center relative shrink-0">
                   <span className="text-lg opacity-20">🐟</span>
@@ -231,7 +231,7 @@ function TournamentsTab({
             <div className="space-y-4">
               <div className="overflow-hidden rounded-xl glass text-left">
                 {selectedEvent.event.imageUrl && (
-                  <img src={selectedEvent.event.imageUrl} alt="" className="w-full h-28 object-cover" />
+                  <img loading="lazy" src={selectedEvent.event.imageUrl} alt="" className="w-full h-28 object-cover" />
                 )}
                 <div className="p-4">
                   <div className="text-base font-semibold mb-1">{selectedEvent.event.name}</div>
@@ -324,7 +324,7 @@ function TournamentsTab({
                       {!isAggregateMetric(currentTournament.tournament.metric) && (
                         e.fish ? (
                           (me.caughtFishIds||[]).includes(e.fishId) ? (
-                            <AssetImage src={FISH_IMG[e.fish]} alt={e.fish} className="w-8 h-8 object-contain shrink-0" onError={ev=>{ if(ev?.currentTarget) ev.currentTarget.style.display='none'; }} />
+                            <AssetImage loading="lazy" artSize="thumb" src={FISH_IMG[e.fish]} alt={e.fish} className="w-8 h-8 object-contain shrink-0" onError={ev=>{ if(ev?.currentTarget) ev.currentTarget.style.display='none'; }} />
                           ) : (
                             <div className="w-8 h-8 bg-gray-800 rounded flex items-center justify-center relative shrink-0">
                               <span className="text-lg opacity-20">🐟</span>
@@ -393,7 +393,7 @@ function TournamentsTab({
                       {!isAggregateMetric(currentTournament.tournament.metric) && (
                         currentTournament.mine.fish ? (
                           (me.caughtFishIds||[]).includes(currentTournament.mine.fishId) ? (
-                            <AssetImage src={FISH_IMG[currentTournament.mine.fish]} alt={currentTournament.mine.fish} className="w-8 h-8 object-contain shrink-0" onError={ev=>{ if(ev?.currentTarget) ev.currentTarget.style.display='none'; }} />
+                            <AssetImage loading="lazy" artSize="thumb" src={FISH_IMG[currentTournament.mine.fish]} alt={currentTournament.mine.fish} className="w-8 h-8 object-contain shrink-0" onError={ev=>{ if(ev?.currentTarget) ev.currentTarget.style.display='none'; }} />
                           ) : (
                             <div className="w-8 h-8 bg-gray-800 rounded flex items-center justify-center relative shrink-0">
                               <span className="text-lg opacity-20">🐟</span>
@@ -500,7 +500,7 @@ function TournamentsTab({
                     {!isAggregateMetric(pastResult.tournament.metric) && (
                       e.fish ? (
                         (me.caughtFishIds||[]).includes(e.fishId) ? (
-                          <AssetImage src={FISH_IMG[e.fish]} alt={e.fish} className="w-8 h-8 object-contain shrink-0" onError={ev=>{ if(ev?.currentTarget) ev.currentTarget.style.display='none'; }} />
+                          <AssetImage loading="lazy" artSize="thumb" src={FISH_IMG[e.fish]} alt={e.fish} className="w-8 h-8 object-contain shrink-0" onError={ev=>{ if(ev?.currentTarget) ev.currentTarget.style.display='none'; }} />
                         ) : (
                           <div className="w-8 h-8 bg-gray-800 rounded flex items-center justify-center relative shrink-0">
                             <span className="text-lg opacity-20">🐟</span>
@@ -569,7 +569,7 @@ function TournamentsTab({
                     {!isAggregateMetric(pastResult.tournament.metric) && (
                       pastResult.mine.fish ? (
                         (me.caughtFishIds||[]).includes(pastResult.mine.fishId) ? (
-                          <AssetImage src={FISH_IMG[pastResult.mine.fish]} alt={pastResult.mine.fish} className="w-8 h-8 object-contain shrink-0" onError={ev=>{ if(ev?.currentTarget) ev.currentTarget.style.display='none'; }} />
+                          <AssetImage loading="lazy" artSize="thumb" src={FISH_IMG[pastResult.mine.fish]} alt={pastResult.mine.fish} className="w-8 h-8 object-contain shrink-0" onError={ev=>{ if(ev?.currentTarget) ev.currentTarget.style.display='none'; }} />
                         ) : (
                           <div className="w-8 h-8 bg-gray-800 rounded flex items-center justify-center relative shrink-0">
                             <span className="text-lg opacity-20">🐟</span>

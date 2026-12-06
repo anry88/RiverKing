@@ -75,7 +75,7 @@ function ShopTab({
                   return (
                     <div key={item.id} className="p-3 rounded-xl border border-white/10 flex items-center justify-between">
                       <div className="flex items-center gap-3">
-                        <AssetImage src={getShopIcon(item.id)} alt={item.name} className="w-10 h-10 object-contain" onError={e=>{ if(e?.currentTarget) e.currentTarget.style.display='none'; }} />
+                        <AssetImage loading="lazy" artSize="thumb" src={getShopIcon(item.id)} alt={item.name} className="w-10 h-10 object-contain" onError={e=>{ if(e?.currentTarget) e.currentTarget.style.display='none'; }} />
                         <div>
                           <div className="font-semibold">{item.name}</div>
                           <div className="text-xs opacity-70">{item.desc}</div>

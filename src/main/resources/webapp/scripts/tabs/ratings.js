@@ -126,7 +126,7 @@ function Ratings({me, setMe, onCatchClick}){
             <div className="flex flex-1 min-w-0 items-center gap-3">
               <div className="flex items-center gap-2 shrink-0">
                 {(me.caughtFishIds||[]).includes(c.fishId) ? (
-                  <AssetImage src={FISH_IMG[c.fish]} alt={c.fish} className="w-10 h-10 object-contain" onError={e=>{ if(e?.currentTarget) e.currentTarget.style.display='none'; }} />
+                  <AssetImage loading="lazy" artSize="thumb" src={FISH_IMG[c.fish]} alt={c.fish} className="w-10 h-10 object-contain" onError={e=>{ if(e?.currentTarget) e.currentTarget.style.display='none'; }} />
                 ) : (
                   <div className="w-10 h-10 bg-gray-800 rounded flex items-center justify-center relative">
                     <span className="text-xl opacity-20">🐟</span>

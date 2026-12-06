@@ -165,9 +165,9 @@ function Guide({
                   <>
                     {bgUrl ? (
                       loc.imageUrl ? (
-                        <img src={bgUrl} alt={loc.name} className="w-full h-40 object-cover rounded-lg mb-2"/>
+                        <img loading="lazy" src={bgUrl} alt={loc.name} className="w-full h-40 object-cover rounded-lg mb-2"/>
                       ) : (
-                        <AssetImage src={bgUrl} alt={loc.name} className="w-full h-40 object-cover rounded-lg mb-2"/>
+                        <AssetImage loading="lazy" artSize="thumb" src={bgUrl} alt={loc.name} className="w-full h-40 object-cover rounded-lg mb-2"/>
                       )
                     ) : (
                       <div className="w-full h-40 bg-gray-800 rounded-lg mb-2 flex items-center justify-center text-3xl">?</div>
@@ -234,7 +234,7 @@ function Guide({
             return (
               <div key={f.id} className="p-4 glass rounded-xl text-center">
                 {caught ? (
-                  <AssetImage src={FISH_IMG[f.name]} alt={f.name} className="w-24 h-24 object-contain mb-2 mx-auto" onError={e=>{ if(e?.currentTarget) e.currentTarget.style.display='none'; }} />
+                  <AssetImage loading="lazy" artSize="thumb" src={FISH_IMG[f.name]} alt={f.name} className="w-24 h-24 object-contain mb-2 mx-auto" onError={e=>{ if(e?.currentTarget) e.currentTarget.style.display='none'; }} />
                 ) : (
                   <div className="w-24 h-24 bg-gray-800 rounded mb-2 mx-auto flex items-center justify-center relative">
                     <span className="text-4xl opacity-20">🐟</span>
@@ -339,7 +339,7 @@ function AchievementsSection({achievements, loading, error, onReload, onClaim, c
         const statusText = a.levelIndex > 0 ? t('achievementInProgress') : t('achievementLocked');
         return (
           <div key={a.code} className="p-4 glass rounded-xl flex gap-3 items-start">
-            <AssetImage src={imageForAchievement(a.code, a.levelIndex)} alt={a.name} className="w-16 h-16 object-contain" />
+            <AssetImage loading="lazy" artSize="thumb" src={imageForAchievement(a.code, a.levelIndex)} alt={a.name} className="w-16 h-16 object-contain" />
             <div className="flex-1">
               <div className="font-semibold leading-tight">{a.name}</div>
               <div className="text-xs opacity-70 mt-1 mb-2">{a.description}</div>

@@ -45,6 +45,7 @@
     "baits/squid_rings.png": "web-startup/baits/squid_rings-046a656bd316.webp",
   });
   // End generated startup art.
+  const CONTENT_ART_VERSION = '484cdf995d99';
   let startupWebpSupport;
   function canDecodeStartupWebp() {
     if (!startupWebpSupport) {
@@ -115,21 +116,38 @@
     };
   }
 
-  function getCachedAssetSrc(src) {
+  function assetVariant(info, artSize) {
+    const [directory] = info.key.split('/');
+    if (info.key.endsWith('.png') && (directory === 'fish' || (directory === 'backgrounds' && artSize === 'thumb'))) {
+      return `web-content/${CONTENT_ART_VERSION}/${artSize}/${info.requestPath.slice(0,-4)}.webp`;
+    }
+    if (Object.prototype.hasOwnProperty.call(STARTUP_ART_WEBP, info.key)) return STARTUP_ART_WEBP[info.key];
+    if (info.key.endsWith('.png') && ['achievements', 'shop', 'baits'].includes(directory)) {
+      return `web-content/${CONTENT_ART_VERSION}/thumb/${info.requestPath.slice(0,-4)}.webp`;
+    }
+    return null;
+  }
+
+  function assetCacheKey(info, artSize) {
+    return info.resolved ? info.key : assetVariant(info, artSize) || info.key;
+  }
+
+  function getCachedAssetSrc(src, artSize) {
     const info = parseAssetDescriptor(src);
     if (!info) return null;
-    const cached = assetCache.get(info.key);
+    const cached = assetCache.get(assetCacheKey(info, artSize));
     return typeof cached === 'string' ? cached : null;
   }
 
-  function ensureAssetSrc(src, priority = 'auto') {
+  function ensureAssetSrc(src, priority = 'auto', artSize = 'full') {
     const info = parseAssetDescriptor(src);
     if (!info) return Promise.reject(new Error('invalid asset path'));
     if (info.resolved) {
       assetCache.set(info.key, info.resolved);
       return Promise.resolve(info.resolved);
     }
-    const cached = assetCache.get(info.key);
+    const cacheKey = assetCacheKey(info, artSize);
+    const cached = assetCache.get(cacheKey);
     if (typeof cached === 'string') return Promise.resolve(cached);
     if (cached) return cached;
     const requestPath = info.requestPath;
@@ -137,7 +155,7 @@
     // Legacy rod PNGs keep their existing version; startup variants have their own content hashes.
     const assetVersion = requestPath.startsWith('rods/') ? '?v=2' : '';
     const original = `/api/assets/${requestPath}${assetVersion}`;
-    const variant = Object.prototype.hasOwnProperty.call(STARTUP_ART_WEBP, info.key) ? STARTUP_ART_WEBP[info.key] : null;
+    const variant = assetVariant(info, artSize);
     const options = { credentials: 'include', priority };
     const inflight = (async () => {
       if (variant && await canDecodeStartupWebp()) {
@@ -156,14 +174,14 @@
       })
       .then(blob => {
         const url = URL.createObjectURL(blob);
-        assetCache.set(info.key, url);
+        assetCache.set(cacheKey, url);
         return url;
       })
       .catch(err => {
-        assetCache.delete(info.key);
+        assetCache.delete(cacheKey);
         throw err;
       });
-    assetCache.set(info.key, inflight);
+    assetCache.set(cacheKey, inflight);
     return inflight;
   }
 
@@ -207,8 +225,10 @@
   }
 
   function useAssetSrc(src, options = {}) {
-    const { onError } = options;
-    const [resolved, setResolved] = React.useState(() => getCachedAssetSrc(src));
+    const { onError, artSize = 'full' } = options;
+    const onErrorRef = React.useRef(onError);
+    onErrorRef.current = onError;
+    const [resolved, setResolved] = React.useState(() => getCachedAssetSrc(src, artSize));
     const [revision, setRevision] = React.useState(assetRevision);
     React.useEffect(() => subscribeAssetRevision(setRevision), []);
     React.useEffect(() => {
@@ -226,30 +246,49 @@
         setResolved(info.resolved);
         return;
       }
-      const cached = getCachedAssetSrc(src);
+      const cached = getCachedAssetSrc(src, artSize);
       if (cached) {
         setResolved(cached);
         return;
       }
-      ensureAssetSrc(src)
+      setResolved(null);
+      ensureAssetSrc(src, 'auto', artSize)
         .then(url => { if (!cancelled) setResolved(url); })
         .catch(err => {
           if (cancelled) return;
           setResolved(null);
-          if (typeof onError === 'function') {
-            try { onError(err); }
+          if (typeof onErrorRef.current === 'function') {
+            try { onErrorRef.current(err); }
             catch (handlerErr) { console.warn('asset error handler threw', handlerErr); }
           }
         });
       return () => { cancelled = true; };
-    }, [src, onError, revision]);
+    }, [src, artSize, revision]);
     return resolved;
   }
 
-  const AssetImage = React.forwardRef(({ src, onError, ...rest }, ref) => {
+  const AssetImage = React.forwardRef(({ src, onError, loading, artSize, ...rest }, ref) => {
     const innerRef = React.useRef(null);
+    const [inRange, setInRange] = React.useState(false);
+    React.useEffect(() => {
+      if (loading !== 'lazy' || inRange) return;
+      if (typeof IntersectionObserver !== 'function' || !innerRef.current) {
+        setInRange(true);
+        return;
+      }
+      // A native loading attribute does not delay the authenticated fetch in useAssetSrc.
+      const observer = new IntersectionObserver(entries => {
+        if (entries.some(entry => entry.isIntersecting)) {
+          setInRange(true);
+          observer.disconnect();
+        }
+      }, { rootMargin: '180px' });
+      observer.observe(innerRef.current);
+      return () => observer.disconnect();
+    }, [loading, inRange]);
     React.useImperativeHandle(ref, () => innerRef.current);
-    const resolved = useAssetSrc(src, {
+    const resolved = useAssetSrc(loading !== 'lazy' || inRange ? src : null, {
+      artSize,
       onError: err => {
         if (typeof onError === 'function') {
           const target = innerRef.current;
@@ -264,7 +303,7 @@
       if (typeof ref === 'function') ref(node);
       else if (ref) ref.current = node;
     }, [ref]);
-    return <img {...rest} ref={handleRef} src={resolved || undefined} onError={onError} />;
+    return <img {...rest} ref={handleRef} loading={loading} src={resolved || undefined} onError={onError} />;
   });
 
   window.useAssetSrc = useAssetSrc;
