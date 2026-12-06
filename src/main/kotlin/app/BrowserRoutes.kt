@@ -250,6 +250,7 @@ fun Application.browserRoutes(env: Env, fishing: FishingService, sessions: Brows
 
     val oidc = TelegramOidcService(env, fishing)
     val googleOidc = GoogleOidcService(env, fishing)
+    val telegramLinks = TelegramLinkService(env, fishing, auth)
 
     fun ApplicationCall.browserOriginAllowed(): Boolean = hasAllowedBrowserOrigin(env)
 
@@ -381,6 +382,40 @@ fun Application.browserRoutes(env: Env, fishing: FishingService, sessions: Brows
             call.respond(BrowserTelegramStartDTO(result.authorizationUrl, result.expiresAt.epochSecond))
         }
 
+        post("/api/browser/auth/telegram/bot/start") {
+            if (!call.browserOriginAllowed()) {
+                return@post call.respond(HttpStatusCode.Forbidden, mapOf("error" to "browser_origin_rejected"))
+            }
+            val started = DbExecution.blocking { telegramLinks.startBrowserLogin() }
+            call.respond(
+                BrowserBotLoginStartDTO(
+                    sessionToken = started.sessionToken,
+                    telegramLink = started.telegramLink,
+                    expiresAt = started.expiresAt.epochSecond,
+                )
+            )
+        }
+
+        get("/api/browser/auth/telegram/bot/status/{token}") {
+            val token = call.parameters["token"]?.trim().orEmpty()
+            if (token.isEmpty()) return@get call.respond(HttpStatusCode.BadRequest)
+            val result = DbExecution.blocking { telegramLinks.pollBrowserLogin(token) }
+            if (result.status != "authorized") {
+                return@get call.respond(BrowserBotLoginStatusDTO(result.status, result.error))
+            }
+            val userId = result.userId ?: return@get call.respond(
+                BrowserBotLoginStatusDTO("failed", "invalid_session"),
+            )
+            val created = DbExecution.blocking {
+                sessions.rotate(
+                    call.browserCookieToken(env),
+                    userId,
+                    call.request.headers[HttpHeaders.UserAgent],
+                )
+            }
+            call.respondWithSession(created)
+        }
+
         post("/api/browser/auth/google-oidc/start") {
             if (!googleOidc.enabled) {
                 return@post call.respond(HttpStatusCode.ServiceUnavailable, mapOf("error" to "google_oidc_disabled"))
@@ -505,6 +540,16 @@ data class BrowserTelegramStartReq(val ref: String? = null)
 
 @Serializable
 data class BrowserTelegramStartDTO(val authorizationUrl: String, val expiresAt: Long)
+
+@Serializable
+data class BrowserBotLoginStartDTO(
+    val sessionToken: String,
+    val telegramLink: String,
+    val expiresAt: Long,
+)
+
+@Serializable
+data class BrowserBotLoginStatusDTO(val status: String, val error: String? = null)
 
 fun telegramCallbackUrl(env: Env): String = env.publicBaseUrl.trimEnd('/') + TelegramOidcService.CALLBACK_PATH
 

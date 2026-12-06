@@ -52,6 +52,8 @@ function BrowserAuthScreen({ onAuthenticated }){
   const [confirm,setConfirm] = React.useState('');
   const [busy,setBusy] = React.useState(false);
   const [error,setError] = React.useState(null);
+  const [telegramLink,setTelegramLink] = React.useState(null);
+  const [telegramStatus,setTelegramStatus] = React.useState(null);
   const [lang,setLang] = React.useState(() => window.initLang || 'en');
   const googleRef = React.useRef(null);
   const googleClientId = BROWSER_CLIENT?.googleClientId || '';
@@ -163,25 +165,72 @@ function BrowserAuthScreen({ onAuthenticated }){
     if(busy) return;
     setBusy(true);
     setError(null);
+    setTelegramStatus(null);
     try{
-      const ref = BROWSER_CLIENT?.referralToken ? BROWSER_CLIENT.referralToken() : null;
-      const r = await fetch('/api/browser/auth/telegram/start', {
-        method: 'POST', credentials: 'include',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify({ ref }),
+      if(telegramOidcEnabled){
+        const ref = BROWSER_CLIENT?.referralToken ? BROWSER_CLIENT.referralToken() : null;
+        const r = await fetch('/api/browser/auth/telegram/start', {
+          method: 'POST', credentials: 'include',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify({ ref }),
+        });
+        const d = await r.json().catch(() => null);
+        if(!r.ok || !d?.authorizationUrl){
+          setError(tt('browserAuthGenericError'));
+          setBusy(false);
+          return;
+        }
+        window.location.href = d.authorizationUrl;
+        return;
+      }
+      const r = await fetch('/api/browser/auth/telegram/bot/start', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Accept': 'application/json' },
       });
       const d = await r.json().catch(() => null);
-      if(!r.ok || !d?.authorizationUrl){
+      if(!r.ok || !d?.telegramLink){
         setError(tt('browserAuthGenericError'));
         setBusy(false);
         return;
       }
-      window.location.href = d.authorizationUrl;
+      setTelegramLink(d);
+      setBusy(false);
+      window.open(d.telegramLink, '_blank', 'noopener,noreferrer');
     }catch(e){
       setError(tt('browserAuthGenericError'));
       setBusy(false);
     }
   }
+
+  React.useEffect(() => {
+    if(!telegramLink?.sessionToken) return undefined;
+    let cancelled = false;
+    const poll = async () => {
+      try{
+        const r = await fetch(`/api/browser/auth/telegram/bot/status/${encodeURIComponent(telegramLink.sessionToken)}`, {
+          credentials: 'include',
+          headers: { 'Accept': 'application/json' },
+        });
+        const d = await r.json().catch(() => null);
+        if(cancelled || !d) return;
+        if(d.authenticated){
+          cancelled = true;
+          setTelegramLink(null);
+          onAuthenticated?.();
+          return;
+        }
+        if(d.status === 'expired' || d.status === 'failed'){
+          cancelled = true;
+          setTelegramLink(null);
+          setTelegramStatus(d.status);
+        }
+      }catch(e){}
+    };
+    const timer = setInterval(poll, 2000);
+    poll();
+    return () => { cancelled = true; clearInterval(timer); };
+  }, [telegramLink, onAuthenticated]);
 
   function switchMode(next){
     if(busy) return;
@@ -211,6 +260,44 @@ function BrowserAuthScreen({ onAuthenticated }){
         <div className="glass rounded-2xl p-4">
           <div className="text-lg font-semibold">{tt('browserAuthTitle')}</div>
           <div className="text-xs opacity-70 mt-1 mb-4">{tt('browserAuthIntro')}</div>
+          {BROWSER_MODE && (
+            <div className="mb-4">
+              <button
+                type="button"
+                onClick={telegramLogin}
+                disabled={busy}
+                className="w-full py-2.5 rounded-xl bg-[#229ED9] hover:bg-[#1e8fc4] disabled:opacity-60 font-semibold flex items-center justify-center gap-2"
+              >
+                <svg viewBox="0 0 24 24" className="w-5 h-5" aria-hidden="true" fill="currentColor">
+                  <path d="M21.9 4.3 18.9 19c-.2 1-.8 1.2-1.7.8l-4.6-3.4-2.2 2.1c-.24.24-.44.44-.9.44l.32-4.6 8.4-7.6c.36-.32-.08-.5-.56-.18L7.3 12.9l-4.4-1.4c-.96-.3-.98-.96.2-1.4l17-6.6c.8-.3 1.5.2 1.8 1.4z"/>
+                </svg>
+                {tt('browserAuthTelegram')}
+              </button>
+              <div className="text-[11px] opacity-65 mt-2 leading-snug">{tt('browserAuthTelegramHint')}</div>
+              {telegramLink && (
+                <div className="mt-2 space-y-2">
+                  <a
+                    href={telegramLink.telegramLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block text-center w-full py-2 rounded-xl glass border border-white/10"
+                  >{tt('browserAuthOpenTelegram')}</a>
+                  <div className="text-xs text-emerald-300 text-center">{tt('browserAuthTelegramPending')}</div>
+                </div>
+              )}
+              {telegramStatus === 'expired' && (
+                <div className="text-xs text-rose-300 text-center mt-2">{tt('browserAuthTelegramExpired')}</div>
+              )}
+              {telegramStatus === 'failed' && (
+                <div className="text-xs text-rose-300 text-center mt-2">{tt('oidcConflict')}</div>
+              )}
+              <div className="flex items-center gap-3 mt-4">
+                <div className="h-px flex-1 bg-white/15"></div>
+                <div className="text-[11px] opacity-60">{tt('browserAuthOrPassword')}</div>
+                <div className="h-px flex-1 bg-white/15"></div>
+              </div>
+            </div>
+          )}
           <div className="flex gap-2 mb-4">
             <button
               type="button"
@@ -275,14 +362,6 @@ function BrowserAuthScreen({ onAuthenticated }){
                 : (mode === 'register' ? tt('browserAuthSubmitSignUp') : tt('browserAuthSubmitSignIn'))}
             </button>
           </form>
-          {telegramOidcEnabled && (
-            <button
-              type="button"
-              onClick={telegramLogin}
-              disabled={busy}
-              className="w-full py-2 mt-3 rounded-xl glass border border-white/10 disabled:opacity-60"
-            >{tt('browserAuthTelegram')}</button>
-          )}
           {oidcConflict ? (
             <div className="text-xs text-rose-300 bg-rose-900/30 rounded-lg px-3 py-2 mt-3">{tt('oidcConflict')}</div>
           ) : (oidcError && (
@@ -311,6 +390,7 @@ function AccountMenu({ me, onClose, onRefresh }){
   const canLink = capabilities.linkTelegram === true;
   const [link,setLink] = React.useState(null);
   const [status,setStatus] = React.useState(null);
+  const [linkError,setLinkError] = React.useState(null);
   const [busy,setBusy] = React.useState(false);
 
   React.useEffect(() => {
@@ -333,6 +413,7 @@ function AccountMenu({ me, onClose, onRefresh }){
           setBusy(false);
         }else if(data.status === 'failed'){
           setStatus('failed');
+          setLinkError(data.error || null);
           setLink(null);
           setBusy(false);
         }
@@ -428,9 +509,13 @@ function AccountMenu({ me, onClose, onRefresh }){
             {link && <div className="text-xs opacity-70 text-center">{t('accountLinkPending')}</div>}
             {status === 'completed' && <div className="text-xs text-emerald-300 text-center">{t('accountLinkCompleted')}</div>}
             {status === 'expired' && <div className="text-xs text-rose-300 text-center">{t('accountLinkExpired')}</div>}
-            {status === 'failed' && <div className="text-xs text-rose-300 text-center">{t('accountLinkFailed')}</div>}            {oidcNotice === 'ok' && <div className="text-xs text-emerald-300 text-center">{t('oidcLinkOk')}</div>}
+            {status === 'failed' && <div className="text-xs text-rose-300 text-center">{t('accountLinkFailed')}</div>}
+            {status === 'failed' && linkError === 'telegram_already_bound' && (
+              <div className="text-xs text-amber-200/90 text-center leading-snug">{t('accountLinkUseTelegram')}</div>
+            )}
+            {oidcNotice === 'ok' && <div className="text-xs text-emerald-300 text-center">{t('oidcLinkOk')}</div>}
             {oidcNotice === 'conflict' && <div className="text-xs text-rose-300 text-center">{t('oidcConflict')}</div>}
-            {oidcNotice === 'error' && <div className="text-xs text-rose-300 text-center">{t('oidcError')}</div>}            {status === 'failed' && <div className="text-xs text-rose-300 text-center">{t('accountLinkFailed')}</div>}
+            {oidcNotice === 'error' && <div className="text-xs text-rose-300 text-center">{t('oidcError')}</div>}
             {telegramOidcEnabled && (
               <button
                 type="button"

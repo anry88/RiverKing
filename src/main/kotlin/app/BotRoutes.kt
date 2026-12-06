@@ -461,6 +461,14 @@ fun Application.botRoutes(env: Env) {
                 }
                 val accountLogin = result.accountLogin
                 return when (result.kind to result.code) {
+                    "browser_login" to "completed",
+                    "browser_login" to "already_completed" -> {
+                        if (lang == "ru") {
+                            "Вход через Telegram подтверждён. Вернись в браузер — игра загрузится сама."
+                        } else {
+                            "Telegram sign-in confirmed. Return to the browser tab — the game will load automatically."
+                        } to null
+                    }
                     "mobile_login" to "completed",
                     "mobile_login" to "already_completed" -> {
                         if (lang == "ru") {
@@ -500,6 +508,7 @@ fun Application.botRoutes(env: Env) {
                         } to null
                     }
                     "mobile_login" to "session_expired",
+                    "browser_login" to "session_expired",
                     "telegram_link" to "session_expired" -> {
                         if (lang == "ru") {
                             "Ссылка устарела. Вернись в приложение и начни привязку заново."
@@ -2438,7 +2447,12 @@ fun Application.botRoutes(env: Env) {
                         val params = arg?.let { mapOf("payload" to it) } ?: emptyMap()
                         logCommandMetric("start", params, source)
                         val payload = arg
-                        if (payload != null && (payload.startsWith("login_") || payload.startsWith("link_"))) {
+                        if (payload != null && (
+                                payload.startsWith("login_") ||
+                                    payload.startsWith("blogin_") ||
+                                    payload.startsWith("link_")
+                                )
+                        ) {
                             val telegramUser = from ?: return false
                             val result = telegramLinks.completeFromTelegramCommand(
                                 rawToken = payload,

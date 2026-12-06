@@ -35,6 +35,12 @@ class TelegramLinkService(
         val authResult: AuthService.AuthResult? = null,
     )
 
+    data class BrowserLoginStatus(
+        val status: String,
+        val error: String? = null,
+        val userId: Long? = null,
+    )
+
     data class LinkStatus(
         val status: String,
         val error: String? = null,
@@ -68,6 +74,7 @@ class TelegramLinkService(
         val commandPrefix: String,
     ) {
         MOBILE_LOGIN("mobile_login", "login_"),
+        BROWSER_LOGIN("browser_login", "blogin_"),
         TELEGRAM_LINK("telegram_link", "link_");
 
         companion object {
@@ -76,6 +83,8 @@ class TelegramLinkService(
     }
 
     fun startMobileLogin(): LinkStart = createSession(LinkPurpose.MOBILE_LOGIN, requesterUserId = null)
+
+    fun startBrowserLogin(): LinkStart = createSession(LinkPurpose.BROWSER_LOGIN, requesterUserId = null)
 
     fun startTelegramLink(userId: Long): LinkStart = createSession(LinkPurpose.TELEGRAM_LINK, requesterUserId = userId)
 
@@ -116,6 +125,42 @@ class TelegramLinkService(
         }
     }
 
+    fun pollBrowserLogin(sessionToken: String): BrowserLoginStatus {
+        val session = transaction { loadSession(sessionToken, LinkPurpose.BROWSER_LOGIN) }
+            ?: return BrowserLoginStatus(status = "failed", error = "invalid_session")
+        if (session.status == "pending" && session.expiresAt.isBefore(now())) {
+            expireSession(session.id)
+            return BrowserLoginStatus(status = "expired", error = "session_expired")
+        }
+        return when (session.status) {
+            "pending" -> BrowserLoginStatus(status = "pending")
+            "failed" -> {
+                val error = session.errorCode ?: "link_failed"
+                BrowserLoginStatus(
+                    status = if (error == "session_expired") "expired" else "failed",
+                    error = error,
+                )
+            }
+            "consumed" -> BrowserLoginStatus(status = "failed", error = "login_session_used")
+            "completed" -> {
+                val resolvedUserId = session.resolvedUserId
+                    ?: return BrowserLoginStatus(status = "failed", error = "invalid_session")
+                if (session.consumedAt != null) {
+                    return BrowserLoginStatus(status = "failed", error = "login_session_used")
+                }
+                val userId = fishing.ensureUserById(resolvedUserId)
+                transaction {
+                    AccountLinkSessions.update({ AccountLinkSessions.id eq session.id }) {
+                        it[AccountLinkSessions.status] = "consumed"
+                        it[AccountLinkSessions.consumedAt] = now()
+                    }
+                }
+                BrowserLoginStatus(status = "authorized", userId = userId)
+            }
+            else -> BrowserLoginStatus(status = "failed", error = "invalid_session")
+        }
+    }
+
     fun pollTelegramLink(userId: Long, sessionToken: String): LinkStatus {
         val session = transaction { loadSession(sessionToken, LinkPurpose.TELEGRAM_LINK) }
             ?: return LinkStatus(status = "failed", error = "invalid_session")
@@ -151,6 +196,15 @@ class TelegramLinkService(
                 val sessionToken = rawToken.removePrefix(LinkPurpose.MOBILE_LOGIN.commandPrefix)
                 completeMobileLogin(sessionToken, tgUser).copy(
                     returnToAppUrl = buildReturnToAppUrl("login", sessionToken),
+                )
+            }
+            rawToken.startsWith(LinkPurpose.BROWSER_LOGIN.commandPrefix) -> {
+                val sessionToken = rawToken.removePrefix(LinkPurpose.BROWSER_LOGIN.commandPrefix)
+                completeMobileLogin(
+                    sessionToken = sessionToken,
+                    tgUser = tgUser,
+                    purpose = LinkPurpose.BROWSER_LOGIN,
+                    kind = "browser_login",
                 )
             }
             rawToken.startsWith(LinkPurpose.TELEGRAM_LINK.commandPrefix) -> {
@@ -196,16 +250,18 @@ class TelegramLinkService(
     private fun completeMobileLogin(
         sessionToken: String,
         tgUser: TgWebAppAuth.TgUser,
+        purpose: LinkPurpose = LinkPurpose.MOBILE_LOGIN,
+        kind: String = "mobile_login",
     ): TelegramStartCommandResult {
-        val current = transaction { loadSession(sessionToken, LinkPurpose.MOBILE_LOGIN) }
-            ?: return TelegramStartCommandResult("mobile_login", "invalid_session", normalizeLanguage(tgUser.languageCode))
+        val current = transaction { loadSession(sessionToken, purpose) }
+            ?: return TelegramStartCommandResult(kind, "invalid_session", normalizeLanguage(tgUser.languageCode))
         if (current.status == "pending" && current.expiresAt.isBefore(now())) {
             expireSession(sessionToken)
-            return TelegramStartCommandResult("mobile_login", "session_expired", normalizeLanguage(tgUser.languageCode))
+            return TelegramStartCommandResult(kind, "session_expired", normalizeLanguage(tgUser.languageCode))
         }
         if (current.status == "failed") {
             return TelegramStartCommandResult(
-                kind = "mobile_login",
+                kind = kind,
                 code = current.errorCode ?: "link_failed",
                 language = normalizeLanguage(tgUser.languageCode),
             )
@@ -215,7 +271,7 @@ class TelegramLinkService(
                 ?: normalizeLanguage(tgUser.languageCode)
             val accountLogin = current.resolvedUserId?.let { runCatching { currentPasswordLogin(it) }.getOrNull() }
             return TelegramStartCommandResult(
-                kind = "mobile_login",
+                kind = kind,
                 code = "already_completed",
                 language = linkedLanguage,
                 accountLogin = accountLogin,
@@ -231,7 +287,7 @@ class TelegramLinkService(
         )
         val language = fishing.userLanguage(userId)
         transaction {
-            val session = loadSession(sessionToken, LinkPurpose.MOBILE_LOGIN)
+            val session = loadSession(sessionToken, purpose)
                 ?: return@transaction
             if (session.status != "pending") return@transaction
             AccountLinkSessions.update({ AccountLinkSessions.id eq sessionToken }) {
@@ -244,7 +300,7 @@ class TelegramLinkService(
             }
         }
         return TelegramStartCommandResult(
-            kind = "mobile_login",
+            kind = kind,
             code = "completed",
             language = language,
             accountLogin = currentPasswordLogin(userId),
