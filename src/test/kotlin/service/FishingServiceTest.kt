@@ -349,7 +349,7 @@ class FishingServiceTest {
         assertEquals(before - 1, lureQty(optedIn, startingLure))
         transaction {
             val user = Users.select { Users.id eq optedIn }.single()
-            val location = user[Users.currentLocationId]
+            val location = requireNotNull(user[Users.currentLocationId])
             val lure = Lures.select { Lures.id eq startingLure }.single()
             val eligible = (LocationFishWeights innerJoin Fish).select {
                 (LocationFishWeights.locationId eq location) and
