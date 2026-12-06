@@ -124,6 +124,7 @@ class FishingService(private val clock: Clock = Clock.systemUTC()) {
         val recommendedRodUnlocked: Boolean? = null,
         val recommendedRodPriceStars: Int? = null,
         val recommendedRodPackId: String? = null,
+        val catchArtHint: String? = null,
     )
 
     private val freshDailyRewards: List<List<DailyReward>> = listOf(
@@ -1775,7 +1776,7 @@ class FishingService(private val clock: Clock = Clock.systemUTC()) {
         }
     }
 
-    fun startCast(userId: Long): StartCastResult = transaction {
+    fun startCast(userId: Long, includeArtHint: Boolean = false): StartCastResult = transaction {
         val userRow = Users.select { Users.id eq userId }.single()
         require(!userRow[Users.isCasting]) { "casting" }
         PendingCatches.deleteWhere { PendingCatches.userId eq userId }
@@ -1797,8 +1798,14 @@ class FishingService(private val clock: Clock = Clock.systemUTC()) {
         val locRow = Locations.select { Locations.id eq locId }.single()
         val event = eventForLocationTx(userId, locRow, Instant.now(clock))
         if (event == null) require(locRow[Locations.unlockKg] <= total) { "locked" }
-        val hasFish = fishPoolForLocationTx(locId, lurePred, lureWater, event).isNotEmpty()
-        require(hasFish) { "No suitable fish" }
+        val pool = fishPoolForLocationTx(locId, lurePred, lureWater, event)
+        require(pool.isNotEmpty()) { "No suitable fish" }
+        // Asset hint only: this uses a representative wait, does not draw the actual catch,
+        // and uses the lure consumed now, not an automatically selected replacement.
+        val catchArtHint = if (includeArtHint) {
+            val factor = (0.5 + lureRow[Lures.rarityBonus]).coerceIn(0.0, 1.0)
+            pool.maxByOrNull { it.poolWeight * rarityModifier(it.rarity, factor) }?.fishName
+        } else null
 
         InventoryLures.update({ (InventoryLures.userId eq userId) and (InventoryLures.lureId eq lureId) }) {
             it[InventoryLures.qty] = q - 1
@@ -1856,6 +1863,7 @@ class FishingService(private val clock: Clock = Clock.systemUTC()) {
             recommendedRodUnlocked = recommendedRodUnlocked,
             recommendedRodPriceStars = recommendedRodPrice,
             recommendedRodPackId = recommendedRodPackId,
+            catchArtHint = catchArtHint,
         )
     }
 

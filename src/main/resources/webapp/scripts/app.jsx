@@ -696,7 +696,9 @@ function App(){
   const [struggleIntensity,setStruggleIntensity] = React.useState(0);
   const catchAnimationIdRef = React.useRef(0);
   const lastCatchAnimationShownRef = React.useRef(null);
-  const essentialAssetsRef = React.useRef(new Set());
+  const pendingCatchArtRef = React.useRef(null);
+  const catchArtContextRef = React.useRef('');
+  catchArtContextRef.current = tab === 'fish' && me && !authRequired ? `${me.id}:${me.locationId}` : '';
   const claimingPrizeRef = React.useRef(false);
   const claimingRefRewardsRef = React.useRef(false);
   const markCatchAnimationShown = React.useCallback(id => {
@@ -950,56 +952,6 @@ function App(){
 
   React.useEffect(()=>{
     try{ tg?.ready(); tg?.expand(); tg?.MainButton?.hide?.(); tg?.enableClosingConfirmation?.(); }catch(e){}
-    const essentialAssets = new Set();
-    const addEssential = src => {
-      if(typeof src === 'string' && src.trim()) essentialAssets.add(src);
-    };
-    addEssential(BOBBER_ICON);
-    if(Array.isArray(window.BOTTOM_NAV_ITEMS)){
-      window.BOTTOM_NAV_ITEMS.forEach(item => {
-        if(item && typeof item.icon === 'string') addEssential(item.icon);
-      });
-    }
-    const rodImages = window.ROD_IMAGES ? Object.values(window.ROD_IMAGES) : (window.ROD_IMG ? [ROD_IMG] : []);
-    rodImages.forEach(addEssential);
-    const backgrounds = window.LOCATION_BG ? Object.values(window.LOCATION_BG) : [];
-    backgrounds.forEach(addEssential);
-    if(window.ACHIEVEMENT_ART){
-      Object.values(window.ACHIEVEMENT_ART).forEach(levelMap => {
-        if(levelMap && typeof levelMap === 'object'){
-          Object.values(levelMap).forEach(addEssential);
-        }
-      });
-    }
-    if(window.ACHIEVEMENT_IMAGES){
-      Object.values(window.ACHIEVEMENT_IMAGES).forEach(addEssential);
-    }
-    essentialAssetsRef.current = essentialAssets;
-
-    let preloadStarted = false;
-    let preloadPromise = Promise.resolve();
-    const startEssentialPreload = () => {
-      if(preloadStarted) return preloadPromise;
-      preloadStarted = true;
-      if(!preloadAsset || essentialAssets.size===0){
-        preloadPromise = Promise.resolve();
-        return preloadPromise;
-      }
-      const assets = Array.from(essentialAssets);
-      preloadPromise = Promise.all(assets.map(src => {
-        try{
-          return preloadAsset(src);
-        }catch(err){
-          console.warn('asset preload invocation failed', src, err);
-          return Promise.resolve(null);
-        }
-      })).catch(err => {
-        console.warn('essential asset preload batch failed', err);
-        return null;
-      });
-      return preloadPromise;
-    };
-
     let cancelled = false;
     (async()=>{
       setLoading(true);
@@ -1047,7 +999,8 @@ function App(){
         if(cancelled) return;
         setMe(d);
         try{ window.assetAuthReady?.(); }catch(e){}
-        startEssentialPreload();
+        // The fishing screen needs the profile, not the shop or tournament feeds.
+        setLoading(false);
         loadAchievements();
         try{
           const s = await fetch(`/api/shop`,{credentials:'include'});
@@ -1122,7 +1075,6 @@ function App(){
           }
         }
       }catch(e){
-        startEssentialPreload();
         if(e.message==='unauthorized'){
           if(!cancelled){
             if(BROWSER_MODE) setAuthRequired(true);
@@ -1164,16 +1116,6 @@ function App(){
           if(!cancelled) setShop([]);
         }
       }finally{
-        try{
-          const maybePromise = startEssentialPreload();
-          if(maybePromise && typeof maybePromise.then === 'function'){
-            maybePromise.catch(err => {
-              console.warn('essential asset preload failed', err);
-            });
-          }
-        }catch(err){
-          console.warn('essential asset preload invocation failed', err);
-        }
         if(!cancelled){
           setLoading(false);
         }
@@ -1182,57 +1124,31 @@ function App(){
     return ()=>{ cancelled = true; };
   },[]);
 
-  const loadAdditionalAssets = React.useCallback(()=>{
-    if(typeof preloadAsset !== 'function') return;
-    const extras = new Set();
-    const addExtra = src => {
-      if(typeof src === 'string' && src.trim()) extras.add(src);
-    };
-    if(window.FISH_IMG){
-      Object.values(window.FISH_IMG).forEach(addExtra);
+  function cancelPendingCatchArt(){
+    if(pendingCatchArtRef.current !== null){
+      clearTimeout(pendingCatchArtRef.current);
+      pendingCatchArtRef.current = null;
     }
-    if(me?.lures && typeof window.getLureIcon === 'function'){
-      me.lures.forEach(lure => {
-        try{ addExtra(window.getLureIcon(lure)); }
-        catch(err){ console.warn('lure icon resolve failed', err); }
-      });
-    }
-    if(Array.isArray(shop)){
-      const shopIconGetter = typeof window.getShopIcon === 'function'
-        ? window.getShopIcon
-        : (id => {
-            if(!id) return '';
-            if(String(id).startsWith('autofish')) return '/app/assets/shop/autofish.png';
-            return `/app/assets/shop/${id}.png`;
-          });
-      shop.forEach(category => {
-        (category?.packs || []).forEach(item => {
-          try{ addExtra(shopIconGetter(item.id)); }
-          catch(err){ console.warn('shop icon resolve failed', err); }
-        });
-      });
-    }
-    const essential = essentialAssetsRef.current || new Set();
-    const run = () => {
-      extras.forEach(src => {
-        if(!src || essential.has(src)) return;
-        try{ preloadAsset(src); }
-        catch(err){ console.warn('background asset preload failed', src, err); }
-      });
-    };
-    if(typeof window.requestIdleCallback === 'function'){
-      window.requestIdleCallback(()=>run(), {timeout:2000});
-    } else {
-      setTimeout(run, 50);
-    }
-  }, [me?.lures, shop]);
+  }
 
-  const canPreloadAdditionalAssets = !loading && (!BROWSER_MODE || (Boolean(me) && !authRequired));
   React.useEffect(()=>{
-    if(!canPreloadAdditionalAssets) return;
-    loadAdditionalAssets();
-  }, [canPreloadAdditionalAssets, loadAdditionalAssets]);
+    if(tab !== 'fish') cancelPendingCatchArt();
+    return cancelPendingCatchArt;
+  }, [tab, me?.locationId, me?.id, authRequired]);
 
+  function scheduleCatchArt(fish, castContext){
+    cancelPendingCatchArt();
+    const asset = fish && window.FISH_IMG?.[fish];
+    if(!asset || !preloadAsset) return;
+    pendingCatchArtRef.current = setTimeout(()=>{
+      pendingCatchArtRef.current = null;
+      const connection = navigator.connection;
+      if(!castContext || catchArtContextRef.current !== castContext || document.hidden || connection?.saveData || (connection?.downlink > 0 && connection.downlink < 1.5)
+          || (connection?.effectiveType && connection.effectiveType !== '4g')) return;
+      // At most one speculative image per cast, after the cast itself is acknowledged.
+      preloadAsset(asset, {priority: 'low'});
+    }, 900);
+  }
 
   async function claimPrize(){
     if(!prize || claimingPrizeRef.current) return;
@@ -1758,14 +1674,17 @@ function App(){
     setDrawerOpen(false);
     setBaitsOpen(false);
     setRodsOpen(false);
+    const castContext = catchArtContextRef.current;
+    let fishArtHint;
     try{
-      const r = await fetch(`/api/start-cast`,{method:'POST',credentials:'include'});
+      const r = await fetch(`/api/start-cast?artHint=1`,{method:'POST',credentials:'include'});
       if(!r.ok){
         if(r.status===401) throw new Error('unauthorized');
         const e=await r.json().catch(()=>({}));
         throw new Error(e.error||'failed');
       }
-      const {currentLureId} = await r.json();
+      const {currentLureId, catchArtHint} = await r.json();
+      fishArtHint = catchArtHint;
       setMe(p=>({
         ...p,
         currentLureId,
@@ -1784,6 +1703,7 @@ function App(){
     setCurrentCastSpot(nextCastSpot);
     setCasting(true);
     setResult(null);
+    if(castContext) scheduleCatchArt(fishArtHint, castContext);
     const wait = 5 + Math.floor(Math.random()*26);
     waitRef.current = wait;
     await new Promise(r=>setTimeout(r, wait*1000));
@@ -1795,6 +1715,7 @@ function App(){
 
   async function hook(auto=false){
     if(!bitingRef.current) return;
+    cancelPendingCatchArt();
     const reaction = auto ? FAIL_REACTION_SECONDS : (Date.now()-biteTimeRef.current)/1000;
     clearTimeout(hookTimeoutRef.current);
     hookTimeoutRef.current = null;
@@ -1823,6 +1744,8 @@ function App(){
         resetTapState();
         return;
       }
+      const hookedArt = data.hookedFish?.fish && window.FISH_IMG?.[data.hookedFish.fish];
+      if(catchArtContextRef.current && hookedArt) preloadAsset?.(hookedArt);
       startTapChallenge(reaction, data.challenge, data.hookedFish);
     }catch(e){
       setError(e.message==='unauthorized'

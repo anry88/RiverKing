@@ -66,7 +66,7 @@
     return typeof cached === 'string' ? cached : null;
   }
 
-  function ensureAssetSrc(src) {
+  function ensureAssetSrc(src, priority = 'auto') {
     const info = parseAssetDescriptor(src);
     if (!info) return Promise.reject(new Error('invalid asset path'));
     if (info.resolved) {
@@ -80,7 +80,7 @@
     if (!requestPath) return Promise.reject(new Error('invalid asset path'));
     // Rod images are served with immutable caching, so pair the new artwork with the new guide points.
     const assetVersion = requestPath.startsWith('rods/') ? '?v=2' : '';
-    const inflight = fetch(`/api/assets/${requestPath}${assetVersion}`, { credentials: 'include' })
+    const inflight = fetch(`/api/assets/${requestPath}${assetVersion}`, { credentials: 'include', priority })
       .then(resp => {
         if (!resp.ok) {
           const err = new Error(`asset ${resp.status}`);
@@ -129,11 +129,11 @@
     });
   }
 
-  function preloadAsset(src) {
+  function preloadAsset(src, {priority} = {}) {
     const info = parseAssetDescriptor(src);
     if (!info) return Promise.resolve(null);
     if (info.resolved) return Promise.resolve(info.resolved);
-    return ensureAssetSrc(src)
+    return ensureAssetSrc(src, priority)
       .then(url => decodeImage(url))
       .catch(err => {
         console.warn('asset preload failed', src, err);

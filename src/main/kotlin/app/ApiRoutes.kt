@@ -2084,7 +2084,8 @@ fun Application.apiRoutes(
         post("/api/start-cast") {
             val uid = call.requireUserId() ?: return@post call.respond(HttpStatusCode.Unauthorized)
             try {
-                val result = onDb { fishing.startCast(uid) }
+                val includeArtHint = call.request.queryParameters["artHint"] == "1"
+                val result = onDb { fishing.startCast(uid, includeArtHint) }
                 call.respond(result)
             } catch (e: SpecialEventService.SpecialEventException) {
                 call.respond(HttpStatusCode.BadRequest, mapOf("error" to e.code))

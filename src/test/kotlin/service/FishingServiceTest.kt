@@ -333,6 +333,35 @@ class FishingServiceTest {
     }
 
     @Test
+    fun catchArtHintDoesNotCommitAFishOrChangeHowManyLuresAreCharged() {
+        val svc = newService("testdb_cast_art_hint")
+        val optedIn = svc.ensureUserByTgId(501L)
+        val legacy = svc.ensureUserByTgId(502L)
+        val startingLure = transaction {
+            val starterLocation = Locations.selectAll().orderBy(Locations.unlockKg, SortOrder.ASC).first()[Locations.id]
+            Users.update({ Users.id eq optedIn }) { it[currentLocationId] = starterLocation }
+            Users.select { Users.id eq optedIn }.single()[Users.currentLureId]!!.value
+        }
+        val before = lureQty(optedIn, startingLure)
+
+        val hint = svc.startCast(optedIn, includeArtHint = true).catchArtHint
+        assertEquals(null, svc.startCast(legacy).catchArtHint)
+        assertEquals(before - 1, lureQty(optedIn, startingLure))
+        transaction {
+            val user = Users.select { Users.id eq optedIn }.single()
+            val location = user[Users.currentLocationId]
+            val lure = Lures.select { Lures.id eq startingLure }.single()
+            val eligible = (LocationFishWeights innerJoin Fish).select {
+                (LocationFishWeights.locationId eq location) and
+                    (Fish.water eq lure[Lures.water]) and
+                    (Fish.predator eq lure[Lures.predator])
+            }.map { it[Fish.name] }
+            assertEquals(true, hint in eligible)
+            assertEquals(0L, PendingCatches.select { PendingCatches.userId eq optedIn }.count())
+        }
+    }
+
+    @Test
     fun startCastReturnsDiscountedRecommendedRodPrice() {
         val zone = ZoneOffset.UTC
         val start = LocalDate.of(2025, 2, 1)
