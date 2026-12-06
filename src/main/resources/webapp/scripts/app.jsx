@@ -1227,10 +1227,11 @@ function App(){
     }
   }, [me?.lures, shop]);
 
+  const canPreloadAdditionalAssets = !loading && (!BROWSER_MODE || (Boolean(me) && !authRequired));
   React.useEffect(()=>{
-    if(loading) return;
+    if(!canPreloadAdditionalAssets) return;
     loadAdditionalAssets();
-  }, [loading, loadAdditionalAssets]);
+  }, [canPreloadAdditionalAssets, loadAdditionalAssets]);
 
 
   async function claimPrize(){
