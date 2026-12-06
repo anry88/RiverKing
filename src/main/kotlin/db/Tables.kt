@@ -97,6 +97,7 @@ object DB {
                 InventoryRods,
                 Catches,
                 PendingCatches,
+                DurableFishingCasts,
                 LocationFishWeights,
                 Payments,
                 PaySupportRequests,
@@ -1679,6 +1680,7 @@ object Users : LongIdTable() {
     val currentLureId = reference("current_lure_id", Lures).nullable()
     val currentRodId = reference("current_rod_id", Rods).nullable()
     val castLureId = reference("cast_lure_id", Lures).nullable()
+    val activeFishingCastId = uuid("active_fishing_cast_id").nullable()
     val isCasting = bool("is_casting").default(false)
     val lastCastAt = timestamp("last_cast_at").nullable()
     val autoFishUntil = timestamp("auto_fish_until").nullable()
@@ -1844,6 +1846,24 @@ object Catches : LongIdTable() {
     val locationId = reference("location_id", Locations)
     val createdAt = timestamp("created_at")
     val coins = integer("coins").nullable()
+}
+
+object DurableFishingCasts : Table("durable_fishing_casts") {
+    val castId = uuid("cast_id")
+    val userId = reference("user_id", Users, onDelete = ReferenceOption.CASCADE)
+    val operationKey = uuid("operation_key")
+    val startFingerprint = varchar("start_fingerprint", 64)
+    val startJson = text("start_json")
+    val hookFingerprint = varchar("hook_fingerprint", 64).nullable()
+    val hookJson = text("hook_json").nullable()
+    val finalFingerprint = varchar("final_fingerprint", 64).nullable()
+    val finalJson = text("final_json").nullable()
+    val startedAt = timestamp("started_at")
+    val updatedAt = timestamp("updated_at").index()
+
+    override val primaryKey = PrimaryKey(castId)
+
+    init { uniqueIndex(userId, operationKey) }
 }
 
 object PendingCatches : Table() {

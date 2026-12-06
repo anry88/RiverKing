@@ -105,6 +105,49 @@ class AuthRoutesTest {
     )
 
     @Test
+    fun `durable fishing state and repeat start are private and stable`() = testApplication {
+        val env = testEnv("durable-fishing-http").copy(botToken = "test-bot-token", botName = "river_king_bot", devMode = false)
+        application { installAuthTestModule(env) }
+        suspend fun register(login: String): String {
+            val result = client.post("/api/auth/password/register") {
+                androidClientHeaders()
+                header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+                setBody("""{"login":"$login","password":"password123","language":"en"}""")
+            }
+            assertEquals(HttpStatusCode.OK, result.status)
+            return json.decodeFromString<AuthResponse>(result.bodyAsText()).accessToken
+        }
+        val player = register("durable.qa")
+        val other = register("durable.other")
+        val operation = java.util.UUID.randomUUID()
+        val issued = System.currentTimeMillis()
+        suspend fun start(art: Boolean) = client.post("/api/fishing/v2/start") {
+            androidClientHeaders()
+            bearerAuth(player)
+            header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+            setBody("""{"operationId":"$operation","issuedAtMs":$issued,"artHint":$art}""")
+        }
+        val first = start(true)
+        assertEquals(HttpStatusCode.OK, first.status)
+        assertEquals("no-store", first.headers[HttpHeaders.CacheControl])
+        val original = first.bodyAsText()
+        val repeated = start(true)
+        assertEquals(HttpStatusCode.OK, repeated.status)
+        assertEquals(original, repeated.bodyAsText())
+        assertEquals(HttpStatusCode.Conflict, start(false).status)
+        val id = json.parseToJsonElement(original).jsonObject.getValue("castId").jsonPrimitive.content
+        val mine = client.get("/api/fishing/v2/$id") { androidClientHeaders(); bearerAuth(player) }
+        assertEquals(HttpStatusCode.OK, mine.status)
+        assertEquals("no-store", mine.headers[HttpHeaders.CacheControl])
+        val state = json.parseToJsonElement(mine.bodyAsText()).jsonObject
+        assertEquals("waiting", state.getValue("phase").jsonPrimitive.content)
+        assertEquals(null, state["result"])
+        assertEquals(null, state["hook"])
+        val denied = client.get("/api/fishing/v2/$id") { androidClientHeaders(); bearerAuth(other) }
+        assertEquals(HttpStatusCode.NotFound, denied.status)
+    }
+
+    @Test
     fun `protected art revalidates legacy bytes without a shared cache`() = testApplication {
         val env = testEnv("asset-cache").copy(botToken = "test-bot-token", botName = "river_king_bot", devMode = false)
         application { installAuthTestModule(env) }

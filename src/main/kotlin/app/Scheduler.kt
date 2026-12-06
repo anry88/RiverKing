@@ -41,6 +41,20 @@ object Scheduler {
         scope.launch {
             startDailyJobs(notificationService, fishing)
         }
+
+        scope.launch {
+            val durableFishing = DurableFishingService(fishing)
+            while (isActive) {
+                try {
+                    DbExecution.blocking { durableFishing.prune() }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    LoggerFactory.getLogger("Scheduler").warn("Failed to prune expired fishing receipts")
+                }
+                delay(Duration.ofHours(1).toMillis())
+            }
+        }
     }
 
     private suspend fun startDailyJobs(notifications: NotificationService, fishing: FishingService) = coroutineScope {

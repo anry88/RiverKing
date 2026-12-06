@@ -13,6 +13,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.coroutines.withContext
 import org.jetbrains.exposed.sql.*
 import org.slf4j.LoggerFactory
+import service.DurableFishingService
 import service.FishingService
 import service.LocationDTO
 import service.RecentDTO
@@ -57,6 +58,7 @@ import java.security.MessageDigest
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.UUID
 
 /** How the current request authenticated. Derived server-side, never from client input. */
 enum class AuthChannel { TELEGRAM_MINI_APP, BROWSER, BEARER, DEV }
@@ -120,6 +122,7 @@ fun Application.apiRoutes(
     botCasts: service.BotCastService = service.BotCastService(),
 ) {
     val fishing = FishingService()
+    val durableFishing = DurableFishingService(fishing)
     val auth = AuthService(env, fishing)
     val browserSessions = BrowserSessionService(env)
     val telegramLinks = TelegramLinkService(env, fishing, auth)
@@ -234,6 +237,9 @@ fun Application.apiRoutes(
 
     @Serializable
     data class CastReq(val wait: Int, val reaction: Double, val success: Boolean)
+
+    @Serializable
+    data class DurableStartReq(val operationId: String, val issuedAtMs: Long, val artHint: Boolean = false)
 
     @Serializable
     data class HookReq(val wait: Int, val reaction: Double)
@@ -915,7 +921,82 @@ fun Application.apiRoutes(
         null
     }
 
+    suspend fun fishingLanguage(userId: Long): String =
+        onDbTransaction { Users.select { Users.id eq userId }.single()[Users.language] }
+
+    fun localizedDurableHook(result: FishingService.HookResultDTO, language: String) = result.copy(
+        hookedFish = result.hookedFish?.let {
+            it.copy(fish = I18n.fish(it.fish, language), location = I18n.location(it.location, language))
+        }
+    )
+
+    suspend fun localizedDurableResult(result: FishingService.CastResultDTO, language: String) = result.copy(
+        catch = result.catch?.let { localizedCatch(it, language) },
+        unlockedLocations = result.unlockedLocations.map { I18n.location(it, language) },
+        unlockedRods = result.unlockedRods.map { I18n.rod(it, language) },
+        questUpdates = QuestService.localizeUpdates(result.questUpdates, language),
+    )
+
+    fun parseFishingId(raw: String?): UUID {
+        if (raw?.length != 36) throw IllegalArgumentException("invalid fishing id")
+        return UUID.fromString(raw).also { require(it.toString().equals(raw, ignoreCase = true)) }
+    }
+
+    suspend fun ApplicationCall.durableFishingCall(action: suspend (Long) -> Unit) {
+        response.header(HttpHeaders.CacheControl, "no-store")
+        val userId = requireUserId() ?: return respond(HttpStatusCode.Unauthorized)
+        try {
+            action(userId)
+        } catch (e: DurableFishingService.Conflict) {
+            respond(HttpStatusCode.Conflict, mapOf("error" to e.code))
+        } catch (_: DurableFishingService.Missing) {
+            respond(HttpStatusCode.NotFound)
+        } catch (e: SpecialEventService.SpecialEventException) {
+            respond(HttpStatusCode.BadRequest, mapOf("error" to e.code))
+        } catch (_: IllegalArgumentException) {
+            respond(HttpStatusCode.BadRequest, mapOf("error" to "cast_rejected"))
+        }
+    }
+
     routing {
+        route("/api/fishing/v2") {
+            post("/start") {
+                call.durableFishingCall { uid ->
+                    val request = call.receive<DurableStartReq>()
+                    val operation = parseFishingId(request.operationId)
+                    val result = onDb { durableFishing.start(uid, operation, request.issuedAtMs, request.artHint) }
+                    call.respond(result)
+                }
+            }
+            post("/{id}/hook") {
+                call.durableFishingCall { uid ->
+                    val id = parseFishingId(call.parameters["id"])
+                    val request = call.receive<HookReq>()
+                    val result = onDb { durableFishing.hook(uid, id, request.wait, request.reaction) }
+                    call.respond(localizedDurableHook(result, fishingLanguage(uid)))
+                }
+            }
+            post("/{id}/finish") {
+                call.durableFishingCall { uid ->
+                    val id = parseFishingId(call.parameters["id"])
+                    val request = call.receive<CastReq>()
+                    val result = onDb { durableFishing.finish(uid, id, request.wait, request.reaction, request.success) }
+                    call.respond(localizedDurableResult(result, fishingLanguage(uid)))
+                }
+            }
+            get("/{id}") {
+                call.durableFishingCall { uid ->
+                    val id = parseFishingId(call.parameters["id"])
+                    val result = onDb { durableFishing.state(uid, id) }
+                    val language = fishingLanguage(uid)
+                    call.respond(result.copy(
+                        hook = result.hook?.let { localizedDurableHook(it, language) },
+                        result = result.result?.let { localizedDurableResult(it, language) },
+                    ))
+                }
+            }
+        }
+
         get("/api/mobile/update") {
             val headers = call.request.headers
             call.respond(
