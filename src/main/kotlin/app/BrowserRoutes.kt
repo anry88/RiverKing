@@ -316,6 +316,40 @@ fun Application.browserRoutes(env: Env, fishing: FishingService, sessions: Brows
             call.respondWithSession(created)
         }
 
+        post("/api/browser/auth/telegram/bot/start") {
+            if (!call.browserOriginAllowed()) {
+                return@post call.respond(HttpStatusCode.Forbidden, mapOf("error" to "browser_origin_rejected"))
+            }
+            val started = DbExecution.blocking { telegramLinks.startBrowserLogin() }
+            call.respond(
+                BrowserBotLoginStartDTO(
+                    sessionToken = started.sessionToken,
+                    telegramLink = started.telegramLink,
+                    expiresAt = started.expiresAt.epochSecond,
+                )
+            )
+        }
+
+        get("/api/browser/auth/telegram/bot/status/{token}") {
+            val token = call.parameters["token"]?.trim().orEmpty()
+            if (token.isEmpty()) return@get call.respond(HttpStatusCode.BadRequest)
+            val result = DbExecution.blocking { telegramLinks.pollBrowserLogin(token) }
+            if (result.status != "authorized") {
+                return@get call.respond(BrowserBotLoginStatusDTO(result.status, result.error))
+            }
+            val userId = result.userId ?: return@get call.respond(
+                BrowserBotLoginStatusDTO("failed", "invalid_session"),
+            )
+            val created = DbExecution.blocking {
+                sessions.rotate(
+                    call.browserCookieToken(env),
+                    userId,
+                    call.request.headers[HttpHeaders.UserAgent],
+                )
+            }
+            call.respondWithSession(created)
+        }
+
         get("/api/browser/auth/telegram/callback") {
             val binding = call.request.cookies[TelegramOidcService.BINDING_COOKIE]
             val currentUserId = call.resolveBrowserSession(env, sessions, touchIdle = false)?.userId
