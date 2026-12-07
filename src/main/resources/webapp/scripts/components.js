@@ -473,7 +473,7 @@ function CatchDetailsModal({catchData, me, onClose}){
           {locationBg && (
             <>
               {locationBgIsRemote ? (
-                <img
+                <window.QuietImage
                   src={locationBg}
                   alt={catchData.location || ''}
                   className="absolute inset-0 w-full h-full object-cover"

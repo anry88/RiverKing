@@ -165,7 +165,7 @@ function Guide({
                   <>
                     {bgUrl ? (
                       loc.imageUrl ? (
-                        <img loading="lazy" src={bgUrl} alt={loc.name} className="w-full h-40 object-cover rounded-lg mb-2"/>
+                        <window.QuietImage loading="lazy" src={bgUrl} alt={loc.name} className="w-full h-40 object-cover rounded-lg mb-2"/>
                       ) : (
                         <AssetImage loading="lazy" artSize="thumb" src={bgUrl} alt={loc.name} className="w-full h-40 object-cover rounded-lg mb-2"/>
                       )

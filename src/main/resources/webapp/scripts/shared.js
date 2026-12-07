@@ -313,6 +313,32 @@
     return resolved;
   }
 
+  // Inline, fully transparent single pixel. It never makes a network request.
+  const EMPTY_IMAGE = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+
+  const QuietImage = React.forwardRef(({ src, onLoad, onError, style, ...rest }, ref) => {
+    const [loadedSrc, setLoadedSrc] = React.useState(null);
+    const [failedSrc, setFailedSrc] = React.useState(null);
+    const shownSrc = src && failedSrc !== src ? src : EMPTY_IMAGE;
+    const visible = shownSrc !== EMPTY_IMAGE && loadedSrc === shownSrc;
+    return <img
+      {...rest}
+      ref={ref}
+      src={shownSrc}
+      style={{ ...style, visibility: visible ? style?.visibility : 'hidden' }}
+      onLoad={event => {
+        if (shownSrc === EMPTY_IMAGE || !event.currentTarget.naturalWidth) return;
+        setLoadedSrc(shownSrc);
+        onLoad?.(event);
+      }}
+      onError={event => {
+        if (shownSrc === EMPTY_IMAGE) return;
+        setFailedSrc(shownSrc);
+        onError?.(event);
+      }}
+    />;
+  });
+
   const AssetImage = React.forwardRef(({ src, onError, loading, artSize, ...rest }, ref) => {
     const innerRef = React.useRef(null);
     const [inRange, setInRange] = React.useState(false);
@@ -349,7 +375,7 @@
       if (typeof ref === 'function') ref(node);
       else if (ref) ref.current = node;
     }, [ref]);
-    return <img {...rest} ref={handleRef} loading={loading} src={resolved || undefined} onError={onError} />;
+    return <QuietImage {...rest} ref={handleRef} loading={loading} src={resolved} onError={onError} />;
   });
 
   window.useAssetSrc = useAssetSrc;
@@ -357,6 +383,7 @@
   window.assetAuthReady = notifyAssetRevision;
   window.ensureAssetSrc = ensureAssetSrc;
   window.AssetImage = AssetImage;
+  window.QuietImage = QuietImage;
 
   let fullscreenRequestPending = false;
   function expandTelegramViewport() {

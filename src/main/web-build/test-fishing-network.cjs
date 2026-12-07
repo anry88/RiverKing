@@ -34,8 +34,9 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
   page.setDefaultTimeout(8000);
   const requests = [];
   const errors = [];
-  let releaseStart, cast;
+  let releaseStart, releaseBobber, cast;
   const startGate = new Promise(r=>{releaseStart=r;});
+  const bobberGate = new Promise(r=>{releaseBobber=r;});
   page.on('pageerror',e=>errors.push(e.message));
   await page.addInitScript(()=>{
     new MutationObserver(()=>{
@@ -70,6 +71,8 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
       const result={currentLureId:switchBait?2:1,catchArtHint:'Щука'};
       return json(durable?{castId:knownId,result}:result);
     }
+    if(layoutCheck && mini && p.includes('/web-startup/menu/bobber-')) await bobberGate;
+    if(p==='/fixture/broken.png') return req.fulfill({status:404});
     if(p==='/api/lure/2') return json({ok:true});
     if(p==='/api/hook'||p.endsWith('/'+knownId+'/hook')) {
       hookBodies.push(req.request().postData());
@@ -96,6 +99,32 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
     await page.locator(stage).waitFor();
     assert.equal(await page.evaluate(()=>window.RK_BROWSER_MODE),!mini);
     if(layoutCheck){
+      if(mini){
+        const bobber=page.locator(stage).locator('img[alt="bobber"]');
+        const placeholder=await bobber.evaluate(img=>({
+          src:img.getAttribute('src'), visibility:getComputedStyle(img).visibility, width:img.getBoundingClientRect().width,
+        }));
+        assert.match(placeholder.src,/^data:image\/gif;/,'unresolved image uses inline transparent placeholder');
+        assert.equal(placeholder.visibility,'hidden');
+        assert.equal(placeholder.width,40,'transparent placeholder keeps the image box');
+        releaseBobber();
+        await page.waitForFunction(()=> {
+          const img=document.querySelector('.pro-fishing-stage img[alt="bobber"]');
+          return img?.src.startsWith('blob:') && getComputedStyle(img).visibility==='visible';
+        });
+        await page.evaluate(()=> {
+          const el=document.createElement('div');
+          document.body.append(el);
+          const root=ReactDOM.createRoot(el);
+          root.render(React.createElement(window.QuietImage,{
+            id:'fixture-broken',src:'/fixture/broken.png',alt:'Image failed',
+            style:{width:40,height:40},onError:()=>{window.fixtureImageFailed=true;},
+          }));
+        });
+        await page.waitForFunction(()=>window.fixtureImageFailed && document.querySelector('#fixture-broken')?.src.startsWith('data:'));
+        assert.equal(await page.locator('#fixture-broken').evaluate(img=>getComputedStyle(img).visibility),'hidden');
+        assert.equal(await page.locator('#fixture-broken').evaluate(img=>img.getBoundingClientRect().width),40);
+      }
       const measure = await page.locator(stage).evaluate(container=>{
         const stageBox=container.getBoundingClientRect();
         const img=container.querySelector('img[alt="bobber"]');
@@ -244,7 +273,7 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
     assert.equal(requests.filter(r=>boards.includes(r.path)).length,2,'load each board once on entry');
     assert.deepEqual(errors,[]);
     console.log((mini?'Telegram emulation':'Browser')+': one confirmed catch; stale hint '+(switchBait?'skipped':'not present')+'; 0 board reads while fishing, 2 on entry');
-  } finally { releaseStart(); await ctx.close(); }
+  } finally { releaseStart(); releaseBobber(); await ctx.close(); }
 }
 
 async function reloadPendingFinish(browser, phase) {

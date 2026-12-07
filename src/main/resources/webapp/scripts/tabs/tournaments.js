@@ -231,7 +231,7 @@ function TournamentsTab({
             <div className="space-y-4">
               <div className="overflow-hidden rounded-xl glass text-left">
                 {selectedEvent.event.imageUrl && (
-                  <img loading="lazy" src={selectedEvent.event.imageUrl} alt="" className="w-full h-28 object-cover" />
+                  <window.QuietImage loading="lazy" src={selectedEvent.event.imageUrl} alt="" className="w-full h-28 object-cover" />
                 )}
                 <div className="p-4">
                   <div className="text-base font-semibold mb-1">{selectedEvent.event.name}</div>
