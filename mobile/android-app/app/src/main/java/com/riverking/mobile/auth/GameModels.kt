@@ -130,6 +130,21 @@ data class CastRequestDto(
 )
 
 @Serializable
+internal data class DurableFishingStateDto(
+    val castId: String,
+    val phase: String,
+    val result: CastResultDto? = null,
+)
+
+@Serializable
+internal data class PendingFishingFinish(
+    val ownerId: Long,
+    val castId: String,
+    val command: CastRequestDto,
+    val savedAt: Long,
+)
+
+@Serializable
 data class CatchDto(
     val id: Long,
     val fish: String,

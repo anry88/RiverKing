@@ -3,6 +3,8 @@ package com.riverking.mobile.auth
 import android.content.Context
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
 
 class SecureSessionStore(context: Context) {
     private val masterKey = MasterKey.Builder(context)
@@ -101,6 +103,28 @@ class SecureSessionStore(context: Context) {
             .apply()
     }
 
+    internal fun readPendingFishingFinish(): PendingFishingFinish? {
+        val raw = prefs.getString(KEY_PENDING_FISHING_FINISH, null) ?: return null
+        return try {
+            Json.decodeFromString(PendingFishingFinish.serializer(), raw)
+        } catch (_: SerializationException) {
+            prefs.edit().remove(KEY_PENDING_FISHING_FINISH).apply()
+            null
+        }
+    }
+
+    internal fun savePendingFishingFinish(pending: PendingFishingFinish): Boolean =
+        prefs.edit().putString(
+            KEY_PENDING_FISHING_FINISH,
+            Json.encodeToString(PendingFishingFinish.serializer(), pending),
+        ).commit()
+
+    internal fun clearPendingFishingFinish(pending: PendingFishingFinish) {
+        if (readPendingFishingFinish() == pending) {
+            prefs.edit().remove(KEY_PENDING_FISHING_FINISH).apply()
+        }
+    }
+
     fun clear() {
         prefs.edit()
             .remove(KEY_ACCESS_TOKEN)
@@ -110,10 +134,12 @@ class SecureSessionStore(context: Context) {
             .remove(KEY_PENDING_TELEGRAM_LOGIN)
             .remove(KEY_PENDING_TELEGRAM_LINK)
             .remove(KEY_PENDING_REFERRAL_TOKEN)
+            .remove(KEY_PENDING_FISHING_FINISH)
             .apply()
     }
 
     companion object {
+        private const val KEY_PENDING_FISHING_FINISH = "pending_fishing_finish_v2"
         private const val KEY_ACCESS_TOKEN = "access_token"
         private const val KEY_REFRESH_TOKEN = "refresh_token"
         private const val KEY_ACCESS_EXPIRES_AT = "access_expires_at"

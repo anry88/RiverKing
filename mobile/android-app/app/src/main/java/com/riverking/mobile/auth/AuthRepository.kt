@@ -19,6 +19,8 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
@@ -214,6 +216,18 @@ class AuthRepository(
 
     internal suspend fun durableHook(castId: String, command: HookRequestDto): HookResultDto =
         withFreshAccessToken { api.durableHook(it, castId, command) }
+
+    internal fun pendingFishingFinish(): PendingFishingFinish? =
+        sessionStore.readPendingFishingFinish()
+
+    internal suspend fun rememberFishingFinish(pending: PendingFishingFinish): Boolean =
+        withContext(Dispatchers.IO) { sessionStore.savePendingFishingFinish(pending) }
+
+    internal fun clearFishingFinish(pending: PendingFishingFinish) =
+        sessionStore.clearPendingFishingFinish(pending)
+
+    internal suspend fun durableState(castId: String): DurableFishingStateDto =
+        withFreshAccessToken { api.durableState(it, castId) }
 
     internal suspend fun durableFinish(castId: String, command: CastRequestDto): CastResultDto =
         withFreshAccessToken { api.durableFinish(it, castId, command) }

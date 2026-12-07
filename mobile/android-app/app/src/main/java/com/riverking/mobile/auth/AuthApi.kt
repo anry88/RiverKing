@@ -150,6 +150,11 @@ class AuthApi(
             setBody(command)
         }.body()
 
+    internal suspend fun durableState(accessToken: String, castId: String): DurableFishingStateDto =
+        client.get("$baseUrl/api/fishing/v2/$castId") {
+            bearerAuth(accessToken)
+        }.body()
+
     internal suspend fun durableFinish(accessToken: String, castId: String, command: CastRequestDto): CastResultDto =
         client.post("$baseUrl/api/fishing/v2/$castId/finish") {
             bearerAuth(accessToken)

@@ -23,6 +23,7 @@ import com.riverking.mobile.auth.GuideLocationDto
 import com.riverking.mobile.auth.HookResultDto
 import com.riverking.mobile.auth.HookedFishDto
 import com.riverking.mobile.auth.MeResponseDto
+import com.riverking.mobile.auth.PendingFishingFinish
 import com.riverking.mobile.auth.PrizeDto
 import com.riverking.mobile.auth.QuestListDto
 import com.riverking.mobile.auth.ReferralInfoDto
@@ -1635,6 +1636,7 @@ class RiverKingViewModel(
                 ratings = RatingsUiState(locationId = me?.locationId?.toString() ?: "all"),
             )
             if (me != null) {
+                resumePendingFishingFinish(me.id)
                 warmupPlayerSurfaces()
             }
             when {
@@ -1658,7 +1660,58 @@ class RiverKingViewModel(
                 fishing = FishingUiState(autoCastEnabled = false),
             )
         }
+        resumePendingFishingFinish(me.id)
         warmupPlayerSurfaces()
+    }
+
+    private fun resumePendingFishingFinish(ownerId: Long) {
+        if (!durableFishing) return
+        val pending = repository.pendingFishingFinish() ?: return
+        val now = System.currentTimeMillis()
+        if (!pending.canRecover(ownerId, now)) {
+            repository.clearFishingFinish(pending)
+            return
+        }
+        _state.update { it.copy(fishing = it.fishing.copy(phase = FishingPhase.RESOLVING)) }
+        fishingRequestJob = viewModelScope.launch {
+            try {
+                val result = recoverFishingFinish(pending, ownerId, now, load = { id ->
+                    replayDurableFishing(id, repository::durableState)
+                }, finish = { original ->
+                    replayDurableFishing(original) { repository.durableFinish(it.castId, it.command) }
+                })
+                if (state.value.me?.id != ownerId) return@launch
+                if (result != null) {
+                    // The bootstrap profile can already contain this catch. Never add it locally twice.
+                    _state.update {
+                        it.copy(
+                            selectedCatch = result.catch ?: it.selectedCatch,
+                            fishing = it.fishing.copy(lastCast = result, lastEscape = !result.caught),
+                        )
+                    }
+                }
+                repository.clearFishingFinish(pending)
+                if (result?.caught == true) {
+                    try {
+                        val updated = repository.refreshProfile()
+                        if (state.value.me?.id == ownerId && updated.id == ownerId) applyProfileUpdate(updated)
+                    } catch (error: CancellationException) {
+                        throw error
+                    } catch (_: Exception) {
+                        // The visible catch has already been reconciled.
+                    }
+                    refreshPostCatchProgress(
+                        refreshQuests = result.questProgressChanged || result.questUpdates.isNotEmpty(),
+                        refreshAchievements = result.achievements.isNotEmpty(),
+                    )
+                }
+                startCooldown(triggerAutoCast = false)
+            } catch (error: Exception) {
+                if (error is CancellationException) throw error
+                if (repository.isSettledFishingConflict(error)) repository.clearFishingFinish(pending)
+                startCooldown(triggerAutoCast = false)
+            }
+        }
     }
 
     fun resumeTelegramLogin(sessionToken: String) {
@@ -1979,12 +2032,17 @@ class RiverKingViewModel(
         tapJob?.cancel()
         fishingRequestJob = viewModelScope.launch {
             _state.update { it.copy(fishing = it.fishing.copy(phase = FishingPhase.RESOLVING)) }
+            var pending: PendingFishingFinish? = null
             try {
                 val previousCaughtFishIds = state.value.me?.caughtFishIds.orEmpty()
                 val command = CastRequestDto(state.value.fishing.castWaitSeconds, hookReactionSeconds, success)
                 val cast = if (durableFishing) {
                     val id = activeDurableCast ?: throw MissingDurableCast()
-                    replayDurableFishing(command) { repository.durableFinish(id, it) }
+                    val ownerId = state.value.me?.id ?: throw MissingDurableCast()
+                    val original = PendingFishingFinish(ownerId, id, command, System.currentTimeMillis())
+                    if (!repository.rememberFishingFinish(original)) throw MissingDurableCast()
+                    pending = original
+                    replayDurableFishing(original) { repository.durableFinish(it.castId, it.command) }
                 } else repository.cast(command.wait, command.reaction, command.success)
                 activeDurableCast = null
                 val isNewFish = cast.catch?.fishId?.let { fishId -> fishId !in previousCaughtFishIds } == true
@@ -2005,6 +2063,7 @@ class RiverKingViewModel(
                         refreshAchievements = cast.achievements.isNotEmpty(),
                     )
                 }
+                pending?.let(repository::clearFishingFinish)
                 startCooldown(triggerAutoCast = cast.caught && cast.autoFish && state.value.fishing.autoCastEnabled)
                 val caught = cast.catch
                 if (caught != null) {
@@ -2019,6 +2078,7 @@ class RiverKingViewModel(
                 }
             } catch (error: Throwable) {
                 val message = fishingFailureMessage(error)
+                if (repository.isSettledFishingConflict(error)) pending?.let(repository::clearFishingFinish)
                 activeDurableCast = null
                 _state.update { it.copy(error = message) }
                 startCooldown(triggerAutoCast = false)
