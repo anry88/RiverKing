@@ -60,8 +60,53 @@
   }
 
   const assetCache = new Map();
+  // RIV-53: bound decoded blob URLs so a long session cannot grow the cache
+  // without limit. Override is only used by deterministic tests.
+  const ASSET_CACHE_LIMIT = (() => {
+    const override = Number(window.RIV_ASSET_CACHE_LIMIT);
+    return Number.isFinite(override) && override > 0 ? Math.floor(override) : 96;
+  })();
+  const ownedBlobUrls = new Set();
   let assetRevision = 0;
   const assetRevisionListeners = new Set();
+
+  function touchAsset(cacheKey) {
+    const cached = assetCache.get(cacheKey);
+    if (cached === undefined) return undefined;
+    // Map preserves insertion order, so re-inserting makes this entry the
+    // most recently used one.
+    assetCache.delete(cacheKey);
+    assetCache.set(cacheKey, cached);
+    return cached;
+  }
+
+  function evictAssets() {
+    // Count only resolved blob URLs: in-flight promises must stay so their
+    // callers keep sharing one request, and they must not push fresh resolved
+    // entries out of the cache.
+    let resolved = 0;
+    for (const cached of assetCache.values()) {
+      if (typeof cached === 'string') resolved++;
+    }
+    if (resolved <= ASSET_CACHE_LIMIT) return;
+    for (const [cacheKey, cached] of assetCache) {
+      if (resolved <= ASSET_CACHE_LIMIT) break;
+      if (typeof cached !== 'string') continue;
+      if (ownedBlobUrls.delete(cached)) {
+        try { URL.revokeObjectURL(cached); }
+        catch (e) { console.warn('asset blob revoke failed', e); }
+      }
+      assetCache.delete(cacheKey);
+      resolved--;
+    }
+  }
+
+  function storeAsset(cacheKey, cached) {
+    assetCache.delete(cacheKey);
+    assetCache.set(cacheKey, cached);
+    evictAssets();
+    return cached;
+  }
 
   function notifyAssetRevision() {
     assetRevision++;
@@ -135,7 +180,7 @@
   function getCachedAssetSrc(src, artSize) {
     const info = parseAssetDescriptor(src);
     if (!info) return null;
-    const cached = assetCache.get(assetCacheKey(info, artSize));
+    const cached = touchAsset(assetCacheKey(info, artSize));
     return typeof cached === 'string' ? cached : null;
   }
 
@@ -143,11 +188,11 @@
     const info = parseAssetDescriptor(src);
     if (!info) return Promise.reject(new Error('invalid asset path'));
     if (info.resolved) {
-      assetCache.set(info.key, info.resolved);
+      storeAsset(info.key, info.resolved);
       return Promise.resolve(info.resolved);
     }
     const cacheKey = assetCacheKey(info, artSize);
-    const cached = assetCache.get(cacheKey);
+    const cached = touchAsset(cacheKey);
     if (typeof cached === 'string') return Promise.resolve(cached);
     if (cached) return cached;
     const requestPath = info.requestPath;
@@ -174,14 +219,15 @@
       })
       .then(blob => {
         const url = URL.createObjectURL(blob);
-        assetCache.set(cacheKey, url);
+        ownedBlobUrls.add(url);
+        storeAsset(cacheKey, url);
         return url;
       })
       .catch(err => {
         assetCache.delete(cacheKey);
         throw err;
       });
-    assetCache.set(cacheKey, inflight);
+    storeAsset(cacheKey, inflight);
     return inflight;
   }
 

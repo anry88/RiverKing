@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 /*
- * Minimal regression test for RIV-52 asset preloading in shared.js.
+ * Minimal regression tests for the shared.js asset cache (RIV-52/RIV-53).
  *
  * Verifies (no browser / no Playwright needed):
  *  - in-flight deduplication: concurrent requests for the same asset share one fetch;
  *  - resolved cache: a later request for the same asset does not hit the network again;
  *  - the resolved URL is identical across callers;
- *  - a failed asset does not poison the cache (a later retry can fetch again).
+ *  - a failed asset does not poison the cache (a later retry can fetch again);
+ *  - the cache is bounded (LRU): an old resolved blob is evicted and revoked,
+ *    while a recently used entry stays cached.
  *
  * Run: node test-preload-dedup.cjs   (from src/main/web-build)
  */
@@ -22,10 +24,18 @@ const React = require('react');
 const SHARED = path.resolve(__dirname, '../resources/webapp/scripts/shared.js');
 const RealURL = URL;
 
-function loadShared(fetchImpl) {
+function makeCacheUrl(createObjectURL, revokeObjectURL) {
+  return class CacheURL extends RealURL {
+    static createObjectURL(blob) { return createObjectURL(blob); }
+    static revokeObjectURL(url) { revokeObjectURL(url); }
+  };
+}
+
+function loadShared(fetchImpl, { cacheLimit = null, onRevoke = null } = {}) {
   let src = fs.readFileSync(SHARED, 'utf8');
   src = Babel.transform(src, { presets: ['react'], filename: 'shared.js' }).code;
 
+  let blobSeq = 0;
   const sandbox = {
     window: {},
     React,
@@ -43,11 +53,15 @@ function loadShared(fetchImpl) {
       documentElement: { style: { setProperty() {} } },
       addEventListener() {}, removeEventListener() {},
     },
-    URL: Object.assign(RealURL, { createObjectURL: () => 'blob:fake', revokeObjectURL: () => {} }),
+    URL: makeCacheUrl(
+      () => `blob:fake-${++blobSeq}`,
+      url => { if (onRevoke) onRevoke(url); },
+    ),
     addEventListener() {}, removeEventListener() {}, innerHeight: 800, innerWidth: 400,
   };
   sandbox.window = sandbox;
   sandbox.globalThis = sandbox;
+  if (cacheLimit != null) sandbox.RIV_ASSET_CACHE_LIMIT = cacheLimit;
   vm.createContext(sandbox);
   vm.runInContext(src, sandbox);
   return sandbox;
@@ -91,12 +105,65 @@ async function testFailureDoesNotPoisonCache() {
   fail = false;
   const ok = await ensure('fish/pike.png');
   assert(fetchCount === countAfterFailure + 1, 'retry after failure must hit network again');
-  assert(ok === 'blob:fake', 'retry after failure must resolve');
+  assert(ok.startsWith('blob:'), 'retry after failure must resolve');
   console.log('OK failure does not poison cache');
+}
+
+async function testBoundedCacheEvictsAndRevokes() {
+  let fetchCount = 0;
+  const revoked = [];
+  const sandbox = loadShared(async () => {
+    fetchCount++;
+    return { ok: true, status: 200, blob: async () => ({}) };
+  }, { cacheLimit: 2, onRevoke: url => revoked.push(url) });
+  const ensure = sandbox.ensureAssetSrc || sandbox.window.ensureAssetSrc;
+
+  const aUrl = await ensure('fish/a.png');
+  const bUrl = await ensure('fish/b.png');
+  const aHit = await ensure('fish/a.png');
+  assert(aHit === aUrl && fetchCount === 2, 'recently used asset must stay cached');
+
+  const cUrl = await ensure('fish/c.png');
+  assert(fetchCount === 3, 'third distinct asset must be fetched once');
+  assert(cUrl.startsWith('blob:'), 'third asset must resolve');
+  assert(revoked.includes(bUrl), 'least recently used blob must be revoked');
+  assert(!revoked.includes(aUrl), 'recently used blob must not be revoked');
+
+  const aAgain = await ensure('fish/a.png');
+  assert(aAgain === aUrl && fetchCount === 3, 'touch must keep recent asset cached');
+
+  const bAgain = await ensure('fish/b.png');
+  assert(fetchCount === 4, 'evicted asset must be fetched again');
+  assert(bAgain !== bUrl, 'refetched asset must get a fresh blob URL');
+  console.log('OK bounded cache evicts and revokes');
+}
+
+async function testConcurrentBurstKeepsNewest() {
+  let fetchCount = 0;
+  const sandbox = loadShared(async () => {
+    fetchCount++;
+    return { ok: true, status: 200, blob: async () => ({}) };
+  }, { cacheLimit: 2 });
+  const ensure = sandbox.ensureAssetSrc || sandbox.window.ensureAssetSrc;
+
+  const names = ['a', 'b', 'c', 'd', 'e'];
+  await Promise.all(names.map(name => ensure(`fish/${name}.png`)));
+  assert(fetchCount === 5, `burst must fetch every asset once, got ${fetchCount}`);
+
+  // The two most recently resolved entries survive the burst.
+  await ensure('fish/d.png');
+  await ensure('fish/e.png');
+  assert(fetchCount === 5, 'newest resolved entries must stay cached after a burst');
+
+  await ensure('fish/a.png');
+  assert(fetchCount === 6, 'oldest burst entry must be evicted and refetched');
+  console.log('OK concurrent burst keeps newest entries');
 }
 
 (async () => {
   await testInflightDedupAndCache();
   await testFailureDoesNotPoisonCache();
+  await testBoundedCacheEvictsAndRevokes();
+  await testConcurrentBurstKeepsNewest();
   console.log('PASS test-preload-dedup');
 })().catch(err => { console.error(err); process.exit(1); });
