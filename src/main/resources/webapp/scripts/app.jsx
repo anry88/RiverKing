@@ -2268,6 +2268,7 @@ function App(){
         />
         <LocationsDrawer open={drawerOpen} onClose={()=>setDrawerOpen(false)} me={me} onSelect={selectLocation} />
         <BaitsDrawer open={baitsOpen} onClose={()=>setBaitsOpen(false)} me={me} onSelect={async id=>{
+          const lureChanged = id !== me.currentLureId;
           try{
             const r = await fetch(`/api/lure/`+id,{method:'POST',credentials:'include'});
             if(!r.ok){
@@ -2275,6 +2276,14 @@ function App(){
               throw 0;
             }
             setMe(p=>({...p,currentLureId:id}));
+            // RIV-41: a new lure needs an explicit opt-in before auto-casting
+            // continues, so the player does not keep casting an unsuitable bait.
+            if(lureChanged && autoCastRef.current){
+              autoCastRef.current = false;
+              clearTimeout(autoCastTimeoutRef.current);
+              autoCastTimeoutRef.current = null;
+              setAutoCast(false);
+            }
           }catch(e){
             setError(e.message==='unauthorized'
               ? t('authRequired')

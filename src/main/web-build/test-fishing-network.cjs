@@ -9,7 +9,7 @@ const root = path.resolve(__dirname, '../resources/webapp');
 const origin = 'https://riverking.test';
 const stage = '.pro-fishing-stage';
 const boards = ['/api/tournament/current','/api/events/current'];
-const profile = {
+const profileBase = {
   id: 70001, username: 'Synthetic profile', language: 'en', coins: 100,
   currentRodId: 1, currentLureId: 1, locationId: 1,
   rods: [{ id: 1, code: 'spark', name: 'Test rod', unlocked: true, unlockKg: 0 }],
@@ -19,8 +19,10 @@ const profile = {
   recent: [], caughtFishIds: [], dailyAvailable: false, autoFish: false,
   capabilities: { shop:['coins'], clubs:true, tournaments:true }
 };
-async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, startLoss=0) {
+const profileFor = autoFish => ({...profileBase, autoFish});
+async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, startLoss=0, autoCast=false) {
   const durable = recoveryMode>0 || hookLoss>0 || startLoss>0;
+  const profile = profileFor(autoCast);
   const knownId = "f4a7f920-3c48-4c83-943d-f18932abca3a";
   const finishBodies = [];
   const hookBodies = [];
@@ -66,14 +68,14 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
     if(p==='/api/hook'||p.endsWith('/'+knownId+'/hook')) {
       hookBodies.push(req.request().postData());
       if(durable && hookLoss>0 && hookBodies.length<=hookLoss) return req.abort('connectionreset');
-      return json({success:true,autoFish:false,
+      return json({success:true,autoFish:autoCast,
         hookedFish:{fish:'Окунь',rarity:'COMMON'},challenge:{tapGoal:1,durationMs:6000}});
     }
     if(p==='/api/cast'||p.endsWith('/'+knownId+'/finish')) {
       finishBodies.push(req.request().postData());
       cast=JSON.parse(finishBodies.at(-1));
       if(recoveryMode===-1||finishBodies.length<=recoveryMode) return req.abort('connectionreset');
-      return json({caught:true,autoFish:false,totalCoins:104,coins:4,
+      return json({caught:true,autoFish:autoCast,totalCoins:104,coins:4,
         catch:{id:99,fishId:10,fish:'Окунь',rarity:'COMMON',weight:1,location:'Pond'}});
     }
     if(boards.includes(p)) return req.fulfill({status:204});
@@ -88,6 +90,15 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
     await page.locator(stage).waitFor();
     assert.equal(await page.evaluate(()=>window.RK_BROWSER_MODE),!mini);
     assert.equal(requests.filter(r=>boards.includes(r.path)).length,0,'no current boards on startup');
+    const autoCastToggle = autoCast ? page.getByRole('button',{name:/Auto cast/i}) : null;
+    if(autoCastToggle){
+      await autoCastToggle.click();
+      await page.waitForFunction(()=>{
+        const button = [...document.querySelectorAll('button[aria-pressed]')]
+          .find(el=>/Auto cast/i.test(el.textContent||''));
+        return button?.getAttribute('aria-pressed')==='true';
+      });
+    }
     const startSeen=page.waitForRequest(r=>['/api/start-cast','/api/fishing/v2/start'].includes(new URL(r.url()).pathname));
     const box=await page.locator(stage).boundingBox();
     await page.mouse.move(box.x+box.width*0.48,box.y+box.height*0.8);
@@ -100,6 +111,14 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
       await page.getByRole('button',{name:/Baits.*Fixture Worm/i}).click();
       await page.getByRole('button',{name:/Fixture Maggot/i}).click();
       await page.getByRole('button',{name:/Baits.*Fixture Maggot/i}).waitFor();
+      if(autoCastToggle){
+        await page.waitForFunction(()=>{
+          const button = [...document.querySelectorAll('button[aria-pressed]')]
+            .find(el=>/Auto cast/i.test(el.textContent||''));
+          return button?.getAttribute('aria-pressed')==='false';
+        });
+        assert.equal(await autoCastToggle.getAttribute('aria-pressed'),'false','lure change stops auto-cast');
+      }
       releaseStart();
     }
     if (!switchBait) {
@@ -151,6 +170,21 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
       assert.equal(requests.filter(r=>r.path==='/api/fishing/v2/'+knownId+'/finish').length,recoveryMode+1);
       console.log('v2 final result restored: '+recoveryMode+' lost replies, same cast and payload, no text');
     }
+    if(autoCastToggle){
+      const startsBefore = requests.filter(r=>['/api/start-cast','/api/fishing/v2/start'].includes(r.path)).length;
+      await page.waitForTimeout(4500);
+      const startsAfter = requests.filter(r=>['/api/start-cast','/api/fishing/v2/start'].includes(r.path)).length;
+      assert.equal(startsAfter,startsBefore,'lure change must stop the scheduled auto-cast');
+      await autoCastToggle.dispatchEvent('click');
+      await page.waitForFunction(()=>{
+        const button = [...document.querySelectorAll('button[aria-pressed]')]
+          .find(el=>/Auto cast/i.test(el.textContent||''));
+        return button?.getAttribute('aria-pressed')==='true';
+      });
+      console.log('RIV-41: lure change stopped auto-cast; explicit re-enable works');
+      assert.deepEqual(errors,[]);
+      return;
+    }
     const onOpen=boards.map(p=>page.waitForResponse(r=>new URL(r.url()).pathname===p));
     await page.getByRole('button',{name:/^Tournaments$/}).click();
     await Promise.all(onOpen);
@@ -181,8 +215,8 @@ async function reloadPendingFinish(browser, phase) {
     if(u.origin!==origin) return route.fulfill({status:204});
     if(p==='/app/config.js') return route.fulfill({contentType:'application/javascript',
       body:'window.APP_CONFIG={devMode:false,durableFishingV2:true};'});
-    if(p==='/api/browser/session') return route.fulfill({json:{authenticated:true,csrfToken:'fixture-only',profile}});
-    if(p==='/api/me') return route.fulfill({json:profile});
+    if(p==='/api/browser/session') return route.fulfill({json:{authenticated:true,csrfToken:'fixture-only',profile:profileFor(false)}});
+    if(p==='/api/me') return route.fulfill({json:profileFor(false)});
     if(p.startsWith('/api/fishing/')){
       query.push({path:p,method:route.request().method(),data:route.request().postData()});
       if(p===statePath) return route.fulfill({json:{castId:id,phase,result:phase==='finalized'?receipt:undefined}});
@@ -216,7 +250,7 @@ async function reloadPendingFinish(browser, phase) {
 (async()=>{
   const executablePath=process.env.RIV_CHROME;
   const browser=await chromium.launch({headless:true,executablePath});
-  try { await scenario(browser,false,false); await scenario(browser,true,true); await scenario(browser,true,false,-1); await scenario(browser,false,false,1); await scenario(browser,true,false,2); await scenario(browser,false,false,0,1); await scenario(browser,false,false,0,0,1); for(const phase of ["finalized","hooked","other-owner"]) await reloadPendingFinish(browser,phase); }
+  try { await scenario(browser,false,false); await scenario(browser,true,true); await scenario(browser,false,true,0,0,0,true); await scenario(browser,true,false,-1); await scenario(browser,false,false,1); await scenario(browser,true,false,2); await scenario(browser,false,false,0,1); await scenario(browser,false,false,0,0,1); for(const phase of ["finalized","hooked","other-owner"]) await reloadPendingFinish(browser,phase); }
   finally { await browser.close(); }
 })().catch(err=>{console.error(err);process.exitCode=1;});
 

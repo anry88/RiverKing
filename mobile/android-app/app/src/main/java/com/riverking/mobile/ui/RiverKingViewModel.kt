@@ -246,6 +246,16 @@ internal fun startupWarmupSurfaces(showReferrals: Boolean): List<WarmupSurface> 
     add(WarmupSurface.TOURNAMENTS)
 }
 
+/**
+ * RIV-41: selecting a different lure stops auto-cast until the player opts in
+ * again, so an unsuitable bait cannot keep casting on its own.
+ */
+internal fun autoCastAfterLureChange(
+    previousLureId: Long?,
+    newLureId: Long,
+    autoCastEnabled: Boolean,
+): Boolean = if (previousLureId == newLureId) autoCastEnabled else false
+
 class RiverKingViewModel(
     private val repository: AuthRepository,
 ) : ViewModel() {
@@ -2280,12 +2290,24 @@ class RiverKingViewModel(
 
     fun selectLure(lureId: Long) {
         if (state.value.fishing.phase == FishingPhase.RESOLVING) return
+        val previousLureId = state.value.me?.currentLureId
         viewModelScope.launch {
             _state.update { it.copy(working = true, error = null) }
             try {
                 val me = repository.changeLure(lureId)
                 applyProfileUpdate(me)
-                _state.update { it.copy(working = false) }
+                _state.update {
+                    it.copy(
+                        working = false,
+                        fishing = it.fishing.copy(
+                            autoCastEnabled = autoCastAfterLureChange(
+                                previousLureId = previousLureId,
+                                newLureId = lureId,
+                                autoCastEnabled = it.fishing.autoCastEnabled,
+                            ),
+                        ),
+                    )
+                }
             } catch (error: Throwable) {
                 val message = describeError(error)
                 _state.update { it.copy(working = false, error = message) }
