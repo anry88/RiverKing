@@ -1,24 +1,9 @@
 const ACTION_HEIGHT_CLASS = "min-h-[72px] md:min-h-[76px]";
 const BOBBER_SIZE = 32;
 const PRO_BOBBER_SIZE = 40;
-// Normalized points inside the red and cream stems of the actual sprite.
-const BOBBER_UPPER_STEM = { x: 0.708, y: 0.17 };
-const BOBBER_LOWER_STEM = { x: 0.335, y: 0.835 };
-// The source sprite is diagonal. At rest, hang its two stems on the same vertical axis.
-const BOBBER_UPRIGHT_DEG = -Math.atan2(
-  BOBBER_UPPER_STEM.x - BOBBER_LOWER_STEM.x,
-  BOBBER_LOWER_STEM.y - BOBBER_UPPER_STEM.y
-) * 180 / Math.PI;
-
-function bobberStem(center, size, tiltDegrees, stem) {
-  const radians = tiltDegrees * Math.PI / 180;
-  const x = (stem.x - 0.5) * size;
-  const y = (stem.y - 0.5) * size;
-  return {
-    x: center.x + x * Math.cos(radians) - y * Math.sin(radians),
-    y: center.y + x * Math.sin(radians) + y * Math.cos(radians)
-  };
-}
+// These endpoints sit inside the opaque body so both lines meet behind the
+// original tilted sprite on its central vertical axis.
+const BOBBER_LINE_OVERLAP = 0.13;
 const PRO_SHORE_X = 0.44;
 const PRO_SHORE_Y = 0.56;
 const PRO_CAST_MIN_X = 0.14;
@@ -619,12 +604,11 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
   const bobberClipPath = isCastInWater && bobberHiddenHeight > 0.01
     ? `inset(0 0 ${bobberHiddenHeight}px 0 round ${bobberRadius}px)`
     : null;
-  const bobberRotation = BOBBER_UPRIGHT_DEG + floatVisual.tilt;
-  const upperStem = bobberStem(floatPx, bobberSize, bobberRotation, BOBBER_UPPER_STEM);
-  const lowerStem = bobberStem(floatPx, bobberSize, bobberRotation, BOBBER_LOWER_STEM);
+  const upperLineY = floatPx.y - bobberSize * BOBBER_LINE_OVERLAP;
+  const lowerLineY = floatPx.y + bobberSize * BOBBER_LINE_OVERLAP;
   const lineAttach = {
-    x: upperStem.x,
-    y: isCastInWater ? Math.min(upperStem.y, Math.max(0, waterlineY - 1)) : upperStem.y
+    x: floatPx.x,
+    y: isCastInWater ? Math.min(upperLineY, Math.max(0, waterlineY - 1)) : upperLineY
   };
   const lineClipId = React.useMemo(() => `line-clip-${Math.random().toString(36).slice(2, 9)}`, []);
   const lineClipHeight = Math.max(0, Math.min(h, waterlineY));
@@ -643,11 +627,11 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
   const rigWidth = 44;
   const rigCenterX = rigWidth / 2;
   const rigStyle = React.useMemo(() => ({
-    left: lowerStem.x - rigCenterX,
-    top: lowerStem.y,
+    left: floatPx.x - rigCenterX,
+    top: lowerLineY,
     width: rigWidth,
     height: rigLineHeight + hookSize + 4
-  }), [lowerStem.x, lowerStem.y, rigLineHeight, hookSize, rigCenterX]);
+  }), [floatPx.x, lowerLineY, rigLineHeight, hookSize, rigCenterX]);
   const [proMessage, setProMessage] = React.useState(null);
 
   React.useEffect(() => {
@@ -1506,7 +1490,7 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
       )}
 
       <div
-        className="absolute"
+        className="absolute z-40"
         style={{
           left: floatPx.x - bobberRadius,
           top: floatPx.y - bobberRadius,
@@ -1520,7 +1504,7 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
             alt="bobber"
             className="relative drop-shadow w-full h-full object-contain"
             style={{
-              transform: `rotate(${bobberRotation}deg)`,
+              transform: `rotate(${floatVisual.tilt}deg)`,
               ...(bobberClipStyle || {})
             }}
           />

@@ -105,15 +105,17 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
         const end=line.getPointAtLength(line.getTotalLength());
         return {
           size:bobber.width,
+          rotation:new DOMMatrixReadOnly(getComputedStyle(img).transform).b,
           upper:[end.x+stageBox.x-bobber.x,end.y+stageBox.y-bobber.y],
           lower:[rig.x+rig.width/2-bobber.x,rig.y-bobber.y],
         };
       });
       assert.equal(measure.size,40,'the shared bobber is larger');
+      assert.ok(Math.abs(measure.rotation)<0.01,'the native tilt of the sprite must not be rotated upright');
       const assertCentered = ({size,upper,lower})=>{
         assert.ok(Math.abs(upper[0]-lower[0])<1,'the main line and leader share the vertical axis');
         assert.ok(Math.abs(upper[0]-size/2)<1.5,'the line axis is centered on the bobber');
-        assert.ok(upper[1]<size*0.17 && lower[1]>size*0.83,'the line meets both visible ends');
+        assert.ok(upper[1]>size*0.28 && upper[1]<size*0.46 && lower[1]>size*0.54 && lower[1]<size*0.72,'both line segments overlap the visible body');
       };
       assertCentered(measure);
       const ru=page.getByRole('button',{name:/RU$/});
