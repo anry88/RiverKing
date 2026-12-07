@@ -19,10 +19,12 @@ const profile = {
   recent: [], caughtFishIds: [], dailyAvailable: false, autoFish: false,
   capabilities: { shop:['coins'], clubs:true, tournaments:true }
 };
-async function scenario(browser, mini, switchBait, recoveryMode=0) {
-  const durable = recoveryMode>0;
+async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, startLoss=0) {
+  const durable = recoveryMode>0 || hookLoss>0 || startLoss>0;
   const knownId = "f4a7f920-3c48-4c83-943d-f18932abca3a";
   const finishBodies = [];
+  const hookBodies = [];
+  const startBodies = [];
   let sawRecovery = false;
   const ctx = await browser.newContext({viewport:{width:390,height:844}, isMobile:true, hasTouch:true});
   const page = await ctx.newPage();
@@ -54,13 +56,19 @@ async function scenario(browser, mini, switchBait, recoveryMode=0) {
     if(p==='/api/browser/session') return json({authenticated:true,csrfToken:'fixture-only',profile});
     if(p==='/api/auth/telegram'||p==='/api/me') return json(profile);
     if(p==='/api/start-cast'||p==='/api/fishing/v2/start'){
+      startBodies.push(req.request().postData());
       if(switchBait) await startGate;
+      if(durable && startLoss>0 && startBodies.length<=startLoss) return req.abort('connectionreset');
       const result={currentLureId:switchBait?2:1,catchArtHint:'Щука'};
       return json(durable?{castId:knownId,result}:result);
     }
     if(p==='/api/lure/2') return json({ok:true});
-    if(p==='/api/hook'||p.endsWith('/'+knownId+'/hook')) return json({success:true,autoFish:false,
-      hookedFish:{fish:'Окунь',rarity:'COMMON'},challenge:{tapGoal:1,durationMs:6000}});
+    if(p==='/api/hook'||p.endsWith('/'+knownId+'/hook')) {
+      hookBodies.push(req.request().postData());
+      if(durable && hookLoss>0 && hookBodies.length<=hookLoss) return req.abort('connectionreset');
+      return json({success:true,autoFish:false,
+        hookedFish:{fish:'Окунь',rarity:'COMMON'},challenge:{tapGoal:1,durationMs:6000}});
+    }
     if(p==='/api/cast'||p.endsWith('/'+knownId+'/finish')) {
       finishBodies.push(req.request().postData());
       cast=JSON.parse(finishBodies.at(-1));
@@ -98,11 +106,25 @@ async function scenario(browser, mini, switchBait, recoveryMode=0) {
       await page.waitForEvent('response',{predicate:r=>r.url().includes('schuka')});
       assert.equal(count('schuka'),1,'one speculative fetch in unchanged context');
     }
+    if(startLoss>0){
+      assert.equal(startBodies.length,startLoss+1,'start must replay exactly once per lost reply');
+      assert.equal(new Set(startBodies).size,1,'start replay must reuse the identical operation body');
+      assert.ok((startBodies[0]||'').includes('operationId'),'start replay must keep a stable operation id');
+      assert.equal(await page.locator('[data-fishing-recovery]').count(),0,'one lost start reply stays quiet');
+      console.log('v2 start result restored: '+startLoss+' lost reply, same operation and payload, no text');
+    }
     await page.locator('.bite-splash-bite').waitFor();
     assert.equal(count('schuka'),switchBait?0:1,'stale hint must not fetch after bait change');
     const hook=page.waitForResponse(r=>['/api/hook','/api/fishing/v2/'+knownId+'/hook'].includes(new URL(r.url()).pathname));
     await page.mouse.click(box.x+box.width*0.55,box.y+box.height*0.46);
     await hook;
+    if(hookLoss>0){
+      assert.equal(hookBodies.length,hookLoss+1,'hook must replay exactly once per lost reply');
+      assert.equal(new Set(hookBodies).size,1,'hook replay must use the identical payload');
+      assert.ok((hookBodies[0]||'').includes('reaction'),'hook replay must keep the original command body');
+      assert.equal(await page.locator('[data-fishing-recovery]').count(),0,'one lost hook reply stays quiet');
+      console.log('v2 hook result restored: '+hookLoss+' lost reply, same cast and payload, no text');
+    }
     await page.locator('.bite-splash-tap').waitFor();
     const legacyRecheck = recoveryMode===-1 ?
       page.waitForResponse(r=>new URL(r.url()).pathname==='/api/me') : null;
@@ -194,7 +216,7 @@ async function reloadPendingFinish(browser, phase) {
 (async()=>{
   const executablePath=process.env.RIV_CHROME;
   const browser=await chromium.launch({headless:true,executablePath});
-  try { await scenario(browser,false,false); await scenario(browser,true,true); await scenario(browser,true,false,-1); await scenario(browser,false,false,1); await scenario(browser,true,false,2); for(const phase of ["finalized","hooked","other-owner"]) await reloadPendingFinish(browser,phase); }
+  try { await scenario(browser,false,false); await scenario(browser,true,true); await scenario(browser,true,false,-1); await scenario(browser,false,false,1); await scenario(browser,true,false,2); await scenario(browser,false,false,0,1); await scenario(browser,false,false,0,0,1); for(const phase of ["finalized","hooked","other-owner"]) await reloadPendingFinish(browser,phase); }
   finally { await browser.close(); }
 })().catch(err=>{console.error(err);process.exitCode=1;});
 
