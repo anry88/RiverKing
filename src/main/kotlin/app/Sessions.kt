@@ -2,6 +2,7 @@ package app
 
 import io.ktor.server.application.*
 import io.ktor.server.sessions.*
+import java.security.MessageDigest
 
 data class AppSession(val userId: Long)
 
@@ -14,8 +15,11 @@ data class AppSession(val userId: Long)
  * decide whether HTTPS is expected.
  */
 fun Application.installSessions(env: Env) {
+    val key = MessageDigest.getInstance("SHA-256")
+        .digest(("riverking-mini-app-session:v1:" + env.authTokenSecret).encodeToByteArray())
     install(Sessions) {
         cookie<AppSession>("sid") {
+            transform(SessionTransportTransformerMessageAuthentication(key))
             cookie.path = "/"
             cookie.httpOnly = true
             cookie.secure = env.publicBaseUrl.startsWith("https", ignoreCase = true)
