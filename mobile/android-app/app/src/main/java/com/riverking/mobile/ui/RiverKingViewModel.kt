@@ -224,6 +224,28 @@ data class RiverKingUiState(
     val catchStats: CatchStatsUiState = CatchStatsUiState(),
 )
 
+/**
+ * Secondary surfaces prefetched while the player is on the fishing screen.
+ * RIV-54: values here compete with the first cast for bandwidth, so only
+ * surfaces that show badges or prizes belong in the startup warm-up.
+ * Ratings deliberately stay out; LeadersScreen loads them on entry.
+ */
+internal enum class WarmupSurface {
+    GUIDE,
+    SHOP,
+    REFERRALS,
+    CLUB,
+    TOURNAMENTS,
+}
+
+internal fun startupWarmupSurfaces(showReferrals: Boolean): List<WarmupSurface> = buildList {
+    add(WarmupSurface.GUIDE)
+    add(WarmupSurface.SHOP)
+    if (showReferrals) add(WarmupSurface.REFERRALS)
+    add(WarmupSurface.CLUB)
+    add(WarmupSurface.TOURNAMENTS)
+}
+
 class RiverKingViewModel(
     private val repository: AuthRepository,
 ) : ViewModel() {
@@ -1884,14 +1906,14 @@ class RiverKingViewModel(
     }
 
     private fun warmupPlayerSurfaces(forceGuide: Boolean = true) {
-        loadGuide(force = forceGuide)
-        loadShop(force = true)
-        if (shouldExposeReferralPanel(state.value)) {
-            loadReferrals(force = true)
-        }
-        loadClub(force = true)
-        loadTournaments(force = true)
-        loadRatings(force = true)
+        val surfaces = startupWarmupSurfaces(showReferrals = shouldExposeReferralPanel(state.value))
+        if (WarmupSurface.GUIDE in surfaces) loadGuide(force = forceGuide)
+        if (WarmupSurface.SHOP in surfaces) loadShop(force = true)
+        if (WarmupSurface.REFERRALS in surfaces) loadReferrals(force = true)
+        if (WarmupSurface.CLUB in surfaces) loadClub(force = true)
+        if (WarmupSurface.TOURNAMENTS in surfaces) loadTournaments(force = true)
+        // RIV-54: ratings are a secondary board. LeadersScreen reloads them on
+        // entry, so the first cast must not wait for this payload.
     }
 
     private fun shouldExposeReferralPanel(state: RiverKingUiState): Boolean {
