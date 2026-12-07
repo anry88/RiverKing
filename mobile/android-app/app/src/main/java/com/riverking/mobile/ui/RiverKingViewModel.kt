@@ -50,8 +50,6 @@ import kotlinx.coroutines.launch
 import java.util.UUID
 import kotlin.random.Random
 
-private class MissingDurableCast : IllegalStateException()
-
 enum class AuthMode {
     LOGIN,
     REGISTER,
@@ -572,6 +570,7 @@ class RiverKingViewModel(
         val current = state.value
         val me = current.me ?: return
         if (current.fishing.phase != FishingPhase.READY) return
+        if (resumePendingFishingFinish(me.id) { beginCast(auto, visualSpot) }) return
         val currentLure = me.lures.firstOrNull { it.id == me.currentLureId }
         if (currentLure == null || currentLure.qty <= 0) {
             _state.update { it.copy(error = "No bait available") }
@@ -1702,22 +1701,20 @@ class RiverKingViewModel(
         warmupPlayerSurfaces()
     }
 
-    private fun resumePendingFishingFinish(ownerId: Long) {
-        if (!durableFishing) return
-        val pending = repository.pendingFishingFinish() ?: return
+    private fun resumePendingFishingFinish(ownerId: Long, onSettled: (() -> Unit)? = null): Boolean {
+        if (!durableFishing) return false
+        val pending = repository.pendingFishingFinish() ?: return false
         val now = System.currentTimeMillis()
         if (!pending.canRecover(ownerId, now)) {
             repository.clearFishingFinish(pending)
-            return
+            return false
         }
         _state.update { it.copy(fishing = it.fishing.copy(phase = FishingPhase.RESOLVING)) }
         fishingRequestJob = viewModelScope.launch {
             try {
                 val result = recoverFishingFinish(pending, ownerId, now, load = { id ->
                     replayDurableFishing(id, submit = repository::durableState)
-                }, finish = { original ->
-                    replayDurableFishing(original) { repository.durableFinish(it.castId, it.command) }
-                })
+                }, finish = ::submitDurableFinish)
                 if (state.value.me?.id != ownerId) return@launch
                 if (result != null) {
                     // The bootstrap profile can already contain this catch. Never add it locally twice.
@@ -1743,14 +1740,25 @@ class RiverKingViewModel(
                         refreshAchievements = result.achievements.isNotEmpty(),
                     )
                 }
-                startCooldown(triggerAutoCast = false)
+                startCooldown(triggerAutoCast = false, onReady = onSettled)
             } catch (error: Exception) {
                 if (error is CancellationException) throw error
-                if (repository.isSettledFishingConflict(error)) repository.clearFishingFinish(pending)
-                startCooldown(triggerAutoCast = false)
+                val terminal = error is MissingDurableCast || repository.isTerminalFishingFinish(error)
+                if (terminal) repository.clearFishingFinish(pending)
+                startCooldown(triggerAutoCast = false, onReady = onSettled.takeIf { terminal })
             }
         }
+        return true
     }
+
+    private suspend fun submitDurableFinish(original: PendingFishingFinish): CastResultDto =
+        replayDurableFishing(original.command, submit = reconcileFishingCommand(
+            original.castId,
+            writablePhase = "hooked",
+            resolved = { it.result.takeIf { _ -> it.phase == "finalized" } },
+            load = repository::durableState,
+            send = { repository.durableFinish(original.castId, it) },
+        ))
 
     fun resumeTelegramLogin(sessionToken: String) {
         if (state.value.me != null) {
@@ -1997,7 +2005,13 @@ class RiverKingViewModel(
             try {
                 val result = if (durableFishing) {
                     val id = activeDurableCast ?: throw MissingDurableCast()
-                    replayDurableFishing(HookRequestDto(wait, reaction)) { repository.durableHook(id, it) }
+                    replayDurableFishing(HookRequestDto(wait, reaction), submit = reconcileFishingCommand(
+                        id,
+                        writablePhase = "waiting",
+                        resolved = { it.hook.takeIf { _ -> it.phase == "hooked" || it.phase == "escaped" } },
+                        load = repository::durableState,
+                        send = { repository.durableHook(id, it) },
+                    ))
                 } else repository.hook(wait = wait, reaction = reaction)
                 _state.update {
                     it.copy(
@@ -2080,7 +2094,7 @@ class RiverKingViewModel(
                     val original = PendingFishingFinish(ownerId, id, command, System.currentTimeMillis())
                     if (!repository.rememberFishingFinish(original)) throw MissingDurableCast()
                     pending = original
-                    replayDurableFishing(original) { repository.durableFinish(it.castId, it.command) }
+                    submitDurableFinish(original)
                 } else repository.cast(command.wait, command.reaction, command.success)
                 activeDurableCast = null
                 val isNewFish = cast.catch?.fishId?.let { fishId -> fishId !in previousCaughtFishIds } == true
@@ -2116,7 +2130,9 @@ class RiverKingViewModel(
                 }
             } catch (error: Throwable) {
                 val message = fishingFailureMessage(error)
-                if (repository.isSettledFishingConflict(error)) pending?.let(repository::clearFishingFinish)
+                if (error is MissingDurableCast || repository.isTerminalFishingFinish(error)) {
+                    pending?.let(repository::clearFishingFinish)
+                }
                 activeDurableCast = null
                 _state.update { it.copy(error = message) }
                 startCooldown(triggerAutoCast = false)
@@ -2205,7 +2221,7 @@ class RiverKingViewModel(
         }
     }
 
-    private fun startCooldown(triggerAutoCast: Boolean) {
+    private fun startCooldown(triggerAutoCast: Boolean, onReady: (() -> Unit)? = null) {
         waitJob?.cancel()
         biteJob?.cancel()
         tapJob?.cancel()
@@ -2246,7 +2262,9 @@ class RiverKingViewModel(
                     )
                 )
             }
-            if (triggerAutoCast && state.value.fishing.autoCastEnabled && state.value.me?.autoFish == true) {
+            if (onReady != null) {
+                onReady()
+            } else if (triggerAutoCast && state.value.fishing.autoCastEnabled && state.value.me?.autoFish == true) {
                 beginCast(auto = true)
             }
         }

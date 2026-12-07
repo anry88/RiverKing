@@ -325,6 +325,36 @@
       overflow: auto;
     }
 
+    /* The Mini App scene fills the space between its actual header and footer. */
+    .rk-mini-fishing-content {
+      overflow: hidden;
+    }
+
+    .rk-mini-fishing-content .rk-game-frame {
+      height: 100%;
+      min-height: 0;
+    }
+
+    .rk-mini-fishing-content .rk-game-surface,
+    .rk-mini-fishing-content .rk-fishing-stage-frame {
+      min-height: 0;
+    }
+
+    .rk-mini-fishing-content .rk-fishing-stage-frame {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+    }
+
+    .rk-mini-fishing-content .pro-fishing-stage {
+      flex: 1;
+      min-height: 0;
+    }
+
+    .rk-mini-fishing-content .pro-safe-bottom-right {
+      bottom: 12px;
+    }
+
     .pro-fishing-stage {
       touch-action: none;
       user-select: none;

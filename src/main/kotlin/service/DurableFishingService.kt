@@ -129,7 +129,7 @@ internal class DurableFishingService(
             current[DurableFishingCasts.updatedAt].isAfter(clock.instant().minus(ACTIVE_WINDOW))
         when {
             result != null -> State(castId.toString(), "finalized", result = result)
-            hook?.success == false -> State(castId.toString(), "escaped")
+            hook?.success == false -> State(castId.toString(), "escaped", hook = hook)
             !active -> State(castId.toString(), "expired")
             hook != null -> State(castId.toString(), "hooked", hook = hook)
             else -> State(castId.toString(), "waiting")

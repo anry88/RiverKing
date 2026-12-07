@@ -7,7 +7,7 @@
   <title>RiverKing — Mini App (Fishing-first)</title>
 
   <!-- Asset URLs are expanded by the web build. -->
-  <link rel="stylesheet" href="/app/bundles/theme-25abb1b3b1eadd88.css" />
+  <link rel="stylesheet" href="/app/bundles/theme-d2858c1cd8aaebb1.css" />
   <style>
     :root {
       --tg-bg: #0e0f13;
@@ -325,6 +325,36 @@
       overflow: auto;
     }
 
+    /* The Mini App scene fills the space between its actual header and footer. */
+    .rk-mini-fishing-content {
+      overflow: hidden;
+    }
+
+    .rk-mini-fishing-content .rk-game-frame {
+      height: 100%;
+      min-height: 0;
+    }
+
+    .rk-mini-fishing-content .rk-game-surface,
+    .rk-mini-fishing-content .rk-fishing-stage-frame {
+      min-height: 0;
+    }
+
+    .rk-mini-fishing-content .rk-fishing-stage-frame {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+    }
+
+    .rk-mini-fishing-content .pro-fishing-stage {
+      flex: 1;
+      min-height: 0;
+    }
+
+    .rk-mini-fishing-content .pro-safe-bottom-right {
+      bottom: 12px;
+    }
+
     .pro-fishing-stage {
       touch-action: none;
       user-select: none;
@@ -388,7 +418,7 @@
   <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
   <script defer src="/app/bundles/vendor-43e9e21953855864.js"></script>
   <script defer src="/app/config.js"></script>
-  <script defer src="/app/bundles/game-8400e698b5203556.js"></script>
+  <script defer src="/app/bundles/game-90daf8e30b53b936.js"></script>
 </body>
 
 </html>

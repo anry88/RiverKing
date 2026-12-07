@@ -60,6 +60,7 @@ class DurableFishingPostgresTest {
             assertEquals(hook, sessions.hook(user, castId, 9, 0.2))
             assertFailsWith<DurableFishingService.Conflict> { sessions.hook(user, castId, 10, 0.2) }
             assertEquals("hooked", sessions.state(user, castId).phase)
+            assertEquals(hook, sessions.state(user, castId).hook)
             val nextOperation = UUID.randomUUID()
             val nextIssued = Instant.now().toEpochMilli()
             val occupied = assertFailsWith<DurableFishingService.Conflict> {

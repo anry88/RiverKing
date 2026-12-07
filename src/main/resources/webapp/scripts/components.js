@@ -44,7 +44,7 @@ function Header({me,lang,onEditNickname,onOpenLocations,onOpenBaits,onOpenRods,o
     ? (me.capabilities.telegramNotifications === true || me.capabilities.shareCatchToTelegram === true)
     : false;
   return (
-      <div className="-mx-4">
+      <div className="-mx-4 shrink-0">
       <div className="app-header backdrop-blur bg-black/30 border-b border-white/10 flex items-center justify-between gap-2">
         <div className="flex items-center gap-1 rounded-xl bg-black/40 border border-white/15 px-1 py-1 text-[13px] font-semibold shadow-lg shrink-0">
           {languages.map(option=>(

@@ -134,6 +134,7 @@ internal data class DurableFishingStateDto(
     val castId: String,
     val phase: String,
     val result: CastResultDto? = null,
+    val hook: HookResultDto? = null,
 )
 
 @Serializable

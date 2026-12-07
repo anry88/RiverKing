@@ -2009,10 +2009,10 @@ function App(){
 
   return (<>
     <div
-      className="app-content w-full px-4 flex justify-center"
+      className={`app-content w-full px-4 flex justify-center ${!BROWSER_MODE && tab === 'fish' ? 'rk-mini-fishing-content' : ''}`}
       onClick={()=>setPrizeHint(null)}
     >
-      <div className="w-full max-w-5xl xl:max-w-6xl flex flex-col min-h-full">
+      <div className="rk-game-frame w-full max-w-5xl xl:max-w-6xl flex flex-col min-h-full">
         {prize && (
           <div className="fixed inset-0 flex items-center justify-center bg-black/70 z-50" onClick={claimPrize}>
             <div className="glass p-6 rounded-xl text-center animate-pop">
@@ -2153,7 +2153,7 @@ function App(){
           </div>
         )}
 
-        <div className="flex-1 flex flex-col">
+        <div className="rk-game-surface flex-1 flex flex-col">
           {tab === 'fish' && fishingRecovery && (
             <div data-fishing-recovery="" role="status" aria-label={me.language==='ru'?'Подождите':'Please wait'}
               className="pointer-events-none fixed right-3 top-[calc(var(--safe-top-ui)+6px)] z-30">

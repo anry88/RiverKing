@@ -4,6 +4,11 @@ const PRO_BOBBER_SIZE = 40;
 // Normalized points inside the red and cream stems of the actual sprite.
 const BOBBER_UPPER_STEM = { x: 0.708, y: 0.17 };
 const BOBBER_LOWER_STEM = { x: 0.335, y: 0.835 };
+// The source sprite is diagonal. At rest, hang its two stems on the same vertical axis.
+const BOBBER_UPRIGHT_DEG = -Math.atan2(
+  BOBBER_UPPER_STEM.x - BOBBER_LOWER_STEM.x,
+  BOBBER_LOWER_STEM.y - BOBBER_UPPER_STEM.y
+) * 180 / Math.PI;
 
 function bobberStem(center, size, tiltDegrees, stem) {
   const radians = tiltDegrees * Math.PI / 180;
@@ -614,8 +619,9 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
   const bobberClipPath = isCastInWater && bobberHiddenHeight > 0.01
     ? `inset(0 0 ${bobberHiddenHeight}px 0 round ${bobberRadius}px)`
     : null;
-  const upperStem = bobberStem(floatPx, bobberSize, floatVisual.tilt, BOBBER_UPPER_STEM);
-  const lowerStem = bobberStem(floatPx, bobberSize, floatVisual.tilt, BOBBER_LOWER_STEM);
+  const bobberRotation = BOBBER_UPRIGHT_DEG + floatVisual.tilt;
+  const upperStem = bobberStem(floatPx, bobberSize, bobberRotation, BOBBER_UPPER_STEM);
+  const lowerStem = bobberStem(floatPx, bobberSize, bobberRotation, BOBBER_LOWER_STEM);
   const lineAttach = {
     x: upperStem.x,
     y: isCastInWater ? Math.min(upperStem.y, Math.max(0, waterlineY - 1)) : upperStem.y
@@ -1394,7 +1400,7 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
     <div
       className={`relative overflow-hidden ${proMode ? 'pro-fishing-stage rounded-none border-0' : 'rounded-2xl border border-white/10'}`}
       ref={stageRef}
-      style={{ height: stageHeight }}
+      style={window.RK_BROWSER_MODE === false && proMode ? undefined : { height: stageHeight }}
       onPointerDown={handleProPointerDown}
       onPointerMove={handleProPointerMove}
       onPointerUp={handleProPointerUp}
@@ -1514,7 +1520,7 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
             alt="bobber"
             className="relative drop-shadow w-full h-full object-contain"
             style={{
-              transform: `rotate(${floatVisual.tilt}deg)`,
+              transform: `rotate(${bobberRotation}deg)`,
               ...(bobberClipStyle || {})
             }}
           />
@@ -1591,7 +1597,7 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
             }
             setAutoCast(checked);
           }}
-          className={window.RK_BROWSER_MODE === false ? 'absolute right-3 top-[58px]' : 'absolute pro-safe-bottom-right'}
+          className="absolute pro-safe-bottom-right"
         />
       )}
     </div>
@@ -1666,7 +1672,7 @@ function FishingTab({
 
   return (
     <>
-      <div className="mt-3 md:mt-4">
+      <div className="rk-fishing-stage-frame mt-3 md:mt-4">
         <FishingStage
           me={me}
           setMe={setMe}

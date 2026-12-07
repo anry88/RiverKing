@@ -4,6 +4,9 @@ import com.riverking.mobile.auth.CastRequestDto
 import com.riverking.mobile.auth.CastResultDto
 import com.riverking.mobile.auth.DurableFishingStateDto
 import com.riverking.mobile.auth.PendingFishingFinish
+import com.riverking.mobile.auth.HookRequestDto
+import com.riverking.mobile.auth.HookResultDto
+import java.io.IOException
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import org.junit.Assert.*
@@ -58,5 +61,60 @@ class DurableFishingRecoveryTest {
                 load = { state },
                 finish = { error("Unexpected finish") }))
         }
+    }
+    @Test
+    fun `disconnect after committed hook reads original receipt before starting challenge`() = runBlocking {
+        val command = HookRequestDto(7, 0.42)
+        val hook = HookResultDto(success = true, autoFish = true)
+        val operations = mutableListOf<String>()
+        val submit = reconcileFishingCommand<HookRequestDto, HookResultDto>(castId, "waiting", { it.hook },
+            load = { id ->
+                assertEquals(castId, id)
+                operations += "GET"
+                DurableFishingStateDto(id, "hooked", hook = hook)
+            },
+            send = {
+                assertEquals(command, it)
+                operations += "HOOK"
+                throw IOException("lost reply after commit")
+            },
+        )
+        val recovered = repeatFishingCommand(command, { it is IOException }, {}, {}, submit = submit)
+        assertSame(hook, recovered)
+        assertEquals(listOf("HOOK", "GET"), operations)
+    }
+
+    @Test
+    fun `disconnect before finishing queries phase and replays exactly the user's command`() = runBlocking {
+        val operations = mutableListOf<String>()
+        val submit = reconcileFishingCommand<CastRequestDto, CastResultDto>(castId, "hooked", { it.result },
+            load = { id ->
+                operations += "GET"
+                DurableFishingStateDto(id, "hooked")
+            },
+            send = {
+                assertSame(pending.command, it)
+                operations += "FINISH"
+                if (operations.size == 1) throw IOException("lost before commit")
+                savedCatch
+            },
+        )
+        val recovered = repeatFishingCommand(pending.command, { it is IOException }, {}, {}, submit = submit)
+        assertSame(savedCatch, recovered)
+        assertEquals(listOf("FINISH", "GET", "FINISH"), operations)
+    }
+
+    @Test
+    fun `committed finish is read once and never posted again on reconnect`() = runBlocking {
+        var writes = 0
+        val submit = reconcileFishingCommand<CastRequestDto, CastResultDto>(castId, "hooked", { it.result },
+            load = { id -> DurableFishingStateDto(id, "finalized", savedCatch) },
+            send = {
+                writes++
+                throw IOException("lost reply after finish")
+            },
+        )
+        assertSame(savedCatch, repeatFishingCommand(pending.command, { it is IOException }, {}, {}, submit = submit))
+        assertEquals(1, writes)
     }
 }

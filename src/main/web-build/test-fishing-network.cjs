@@ -98,7 +98,8 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
     if(layoutCheck){
       const measure = await page.locator(stage).evaluate(container=>{
         const stageBox=container.getBoundingClientRect();
-        const bobber=container.querySelector('img[alt="bobber"]').getBoundingClientRect();
+        const img=container.querySelector('img[alt="bobber"]');
+        const bobber=img.parentElement.getBoundingClientRect();
         const rig=container.querySelector('[data-fishing-rig]').getBoundingClientRect();
         const line=container.querySelector('[data-fishing-water-line]');
         const end=line.getPointAtLength(line.getTotalLength());
@@ -109,22 +110,30 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
         };
       });
       assert.equal(measure.size,40,'the shared bobber is larger');
-      const inside = ([x,y],x0,y0)=>Math.hypot(x-x0*measure.size,y-y0*measure.size)<1.5;
-      assert.ok(inside(measure.upper,0.708,0.17),'main line reaches the red stem');
-      assert.ok(inside(measure.lower,0.335,0.835),'leader begins inside the cream stem');
+      const assertCentered = ({size,upper,lower})=>{
+        assert.ok(Math.abs(upper[0]-lower[0])<1,'the main line and leader share the vertical axis');
+        assert.ok(Math.abs(upper[0]-size/2)<1.5,'the line axis is centered on the bobber');
+        assert.ok(upper[1]<size*0.17 && lower[1]>size*0.83,'the line meets both visible ends');
+      };
+      assertCentered(measure);
       const ru=page.getByRole('button',{name:/RU$/});
       const ruBefore=(await ru.boundingBox()).y;
       if(mini){
         const toggle=page.getByRole('button',{name:/Auto cast/i});
         const toggleBox=await toggle.boundingBox();
         const navBox=await page.locator('nav.app-footer').boundingBox();
+        const stageBox=await page.locator(stage).boundingBox();
         assert.ok(toggleBox.y+toggleBox.height<navBox.y,'auto-cast is above the footer on a narrow Mini App');
+        assert.ok(Math.abs(stageBox.height+stageBox.y-(toggleBox.height+toggleBox.y)-12)<2,'auto-cast remains at the bottom');
+        assert.ok(Math.abs(stageBox.width+stageBox.x-(toggleBox.width+toggleBox.x)-12)<2,'auto-cast remains at the right');
         assert.ok(ruBefore>=81,'language is below native Telegram controls and device safe area');
         await page.evaluate(()=>{
           window.Telegram.WebApp.contentSafeAreaInset.top+=10;
           window.fixtureTgHandlers.contentSafeAreaChanged();
         });
         assert.ok((await ru.boundingBox()).y>=ruBefore+9,'safe-area changes reposition the header');
+        const after=await toggle.boundingBox();
+        assert.ok(after.y+after.height<navBox.y,'a changing safe area must not hide the bottom control');
         assert.equal(await page.evaluate(()=>window.fixtureFullscreenCalls),1,'do not request fullscreen during resize');
       }else{
         assert.ok(ruBefore<25,'browser must not reserve Telegram toolbar space');
