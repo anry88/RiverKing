@@ -20,5 +20,5 @@ ab89de8dbd6f94989a9730c325bb05dcf7e3f360fc2cc94d1d1f988858aee6af  src/main/resou
 b0229bf4fa8234164bbaf142e0e27abf497a9cf3cf604f4fff42d4424eeb407c  src/main/resources/webapp/scripts/tabs/tournaments.js
 10a41acfd3fbb96845b3d9f100339950a171900b44f2ffd46b2609849e32b218  src/main/web-build/build.cjs
 13274a52bae57c110def913f5bf6b54fb9ac0edbe7f5b8c1fed6bd67532b31e1  src/main/web-build/index.template.html
-a94ba5c1793163a8298961ec4f60cd711ef2244ac5b782ef993732425458100a  src/main/web-build/package-lock.json
-edd6e7df4a2aeb760827b1713e49872c128fb3b3f7b4eca092fd42fff23261ae  src/main/web-build/package.json
+a32b1916f8d78f00effb0600568d573e0dc828c6b768aa1610c6300fb61c834b  src/main/web-build/package-lock.json
+ea81f49abb22d7e5c2b4f57ace05a644b579c53c0d474ccf4c0b4317f9fa7266  src/main/web-build/package.json
