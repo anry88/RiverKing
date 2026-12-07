@@ -37,6 +37,7 @@ import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
 import org.slf4j.LoggerFactory
 import util.Metrics
+import support.AndroidReleaseFixture
 import support.testEnv
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
@@ -422,7 +423,7 @@ class BrowserAccountRoutesTest {
     private fun HttpRequestBuilder.androidClientHeaders() {
         header("X-RiverKing-App-Platform", "android")
         header("X-RiverKing-App-Channel", "direct")
-        header("X-RiverKing-App-Version-Code", "18")
+        header("X-RiverKing-App-Version-Code", AndroidReleaseFixture.versionCode.toString())
         header("X-RiverKing-App-Version-Name", "0.4.14")
     }
 

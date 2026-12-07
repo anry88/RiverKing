@@ -48,6 +48,7 @@ def main() -> None:
     latest_code = policy.get("latestVersionCode")
     latest_name = policy.get("latestVersionName")
     min_supported = policy.get("minSupportedVersionCode")
+    internal_min = policy.get("internalMinSupportedVersionCode")
     require_headers = policy.get("requireVersionHeaders", False)
 
     if latest_code != version_code:
@@ -64,6 +65,8 @@ def main() -> None:
         fail("android-update-policy.json minSupportedVersionCode must be an integer")
     if min_supported > latest_code:
         fail("minSupportedVersionCode cannot exceed latestVersionCode")
+    if internal_min is not None and (type(internal_min) is not int or not 1 <= internal_min <= latest_code):
+        fail("internalMinSupportedVersionCode must be between 1 and latestVersionCode")
     if not isinstance(require_headers, bool):
         fail("android-update-policy.json requireVersionHeaders must be a boolean when present")
 

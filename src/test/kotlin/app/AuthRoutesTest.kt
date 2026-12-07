@@ -48,6 +48,7 @@ import service.SpecialEventService
 import service.TournamentService
 import service.VerifiedPlayLineItem
 import service.VerifiedPlayPurchase
+import support.AndroidReleaseFixture
 import support.testEnv
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
@@ -456,7 +457,7 @@ class AuthRoutesTest {
         assertEquals(true, directBody.mandatory)
         assertEquals(policy.getValue("latestVersionCode").jsonPrimitive.content.toInt(), directBody.latestVersionCode)
         assertEquals(policy.getValue("latestVersionName").jsonPrimitive.content, directBody.latestVersionName)
-        assertEquals(4, directBody.minSupportedVersionCode)
+        assertEquals(policy.getValue("minSupportedVersionCode").jsonPrimitive.content.toInt(), directBody.minSupportedVersionCode)
         assertEquals(AndroidUpdateService.INSTALL_MODE_DOWNLOAD_APK, directBody.installMode)
         assertEquals("https://itch.example/downloads/riverking.apk", directBody.installUrl)
         assertEquals("https://itch.example/riverking", directBody.fallbackUrl)
@@ -479,7 +480,7 @@ class AuthRoutesTest {
         val registered = registerPasswordUser(client, "angler.current", "password123")
         val staleProfile = client.get("/api/me") {
             bearerAuth(registered.accessToken)
-            androidClientHeaders(versionCode = 2, versionName = "0.2.2")
+            androidClientHeaders(versionCode = directBody.minSupportedVersionCode - 1, versionName = "0.4.14")
         }
         assertEquals(HttpStatusCode.UpgradeRequired, staleProfile.status)
 
@@ -488,6 +489,32 @@ class AuthRoutesTest {
             androidClientHeaders()
         }
         assertEquals(HttpStatusCode.OK, currentProfile.status)
+    }
+
+    @Test
+    fun `mandatory player update preserves the admin minimum and admin authentication`() = testApplication {
+        val env = testEnv("separate-android-update-floor").copy(adminApiToken = "fixture-admin-token")
+        application {
+            installAuthTestModule(env)
+            adminApiRoutes(env)
+        }
+
+        val authorizedAdmin = client.get("/api/admin/catalog") {
+            androidClientHeaders(versionCode = 18)
+            bearerAuth(env.adminApiToken)
+        }
+        assertEquals(HttpStatusCode.OK, authorizedAdmin.status)
+
+        val unauthenticatedAdmin = client.get("/api/admin/catalog") {
+            androidClientHeaders(versionCode = 18)
+        }
+        assertEquals(HttpStatusCode.Unauthorized, unauthenticatedAdmin.status)
+
+        val unsupportedAdmin = client.get("/api/admin/catalog") {
+            androidClientHeaders(versionCode = 3)
+            bearerAuth(env.adminApiToken)
+        }
+        assertEquals(HttpStatusCode.UpgradeRequired, unsupportedAdmin.status)
     }
 
     @Test
@@ -931,8 +958,8 @@ class AuthRoutesTest {
     }
 
     private fun HttpRequestBuilder.androidClientHeaders(
-        versionCode: Int = 5,
-        versionName: String = "0.4.1",
+        versionCode: Int = AndroidReleaseFixture.versionCode,
+        versionName: String = AndroidReleaseFixture.versionName,
         channel: String = AndroidUpdateService.CHANNEL_DIRECT,
     ) {
         header(AndroidUpdateService.HEADER_PLATFORM, AndroidUpdateService.PLATFORM_ANDROID)

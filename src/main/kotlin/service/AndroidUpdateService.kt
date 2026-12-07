@@ -18,6 +18,7 @@ class AndroidUpdateService(
         val latestVersionCode: Int,
         val latestVersionName: String,
         val minSupportedVersionCode: Int,
+        val internalMinSupportedVersionCode: Int? = null,
         val requireVersionHeaders: Boolean = false,
         val releaseNotes: LocalizedNotes = LocalizedNotes(),
     )
@@ -51,12 +52,13 @@ class AndroidUpdateService(
 
     private val policy: PolicyDocument by lazy(::loadPolicy)
 
-    fun checkFromHeaders(headers: Headers): AppUpdateResponse =
+    fun checkFromHeaders(headers: Headers, internalApi: Boolean = false): AppUpdateResponse =
         check(
             versionCode = headers[HEADER_VERSION_CODE]?.toIntOrNull(),
             versionName = headers[HEADER_VERSION_NAME],
             channel = headers[HEADER_CHANNEL],
             localeHint = headers[HttpHeaders.AcceptLanguage],
+            internalApi = internalApi,
         )
 
     @Suppress("UNUSED_PARAMETER")
@@ -65,13 +67,16 @@ class AndroidUpdateService(
         versionName: String?,
         channel: String?,
         localeHint: String?,
+        internalApi: Boolean = false,
     ): AppUpdateResponse {
+        val minimum = if (internalApi) policy.internalMinSupportedVersionCode ?: policy.minSupportedVersionCode
+            else policy.minSupportedVersionCode
         val normalizedChannel = normalizeChannel(channel)
         val installTarget = installTarget(normalizedChannel)
         val status = when {
             versionCode == null && policy.requireVersionHeaders -> STATUS_UPDATE_REQUIRED
             versionCode == null -> STATUS_UPDATE_AVAILABLE
-            versionCode < policy.minSupportedVersionCode -> STATUS_UPDATE_REQUIRED
+            versionCode < minimum -> STATUS_UPDATE_REQUIRED
             versionCode < policy.latestVersionCode -> STATUS_UPDATE_AVAILABLE
             else -> STATUS_UP_TO_DATE
         }
@@ -79,7 +84,7 @@ class AndroidUpdateService(
             status = status,
             latestVersionCode = policy.latestVersionCode,
             latestVersionName = policy.latestVersionName,
-            minSupportedVersionCode = policy.minSupportedVersionCode,
+            minSupportedVersionCode = minimum,
             mandatory = status == STATUS_UPDATE_REQUIRED,
             releaseNotes = localizedNotes(localeHint),
             installMode = installTarget.mode,

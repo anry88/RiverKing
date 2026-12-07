@@ -207,7 +207,9 @@ fun Application.apiRoutes(
             path != "/api/mobile/update" &&
             call.isAndroidOrMobileApiCall(path)
         ) {
-            val update = androidUpdates.checkFromHeaders(call.request.headers)
+            // The internal floor is chosen by server route, not by client-controlled headers.
+            val internalApi = path.startsWith("/api/admin/") || path == "/api/bot/cast"
+            val update = androidUpdates.checkFromHeaders(call.request.headers, internalApi = internalApi)
             if (update.mandatory) {
                 call.respond(HttpStatusCode.UpgradeRequired, update)
                 if (trackRequest) {

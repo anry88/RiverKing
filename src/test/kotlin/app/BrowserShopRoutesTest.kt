@@ -37,6 +37,7 @@ import org.jetbrains.exposed.sql.select
 import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
 import service.FishingService
+import support.AndroidReleaseFixture
 import support.testEnv
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -227,7 +228,7 @@ class BrowserShopRoutesTest {
     private fun HttpRequestBuilder.androidClientHeaders() {
         header("X-RiverKing-App-Platform", "android")
         header("X-RiverKing-App-Channel", "direct")
-        header("X-RiverKing-App-Version-Code", "5")
+        header("X-RiverKing-App-Version-Code", AndroidReleaseFixture.versionCode.toString())
         header("X-RiverKing-App-Version-Name", "0.4.1")
     }
 

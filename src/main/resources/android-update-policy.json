@@ -1,14 +1,15 @@
 {
-  "latestVersionCode": 18,
-  "latestVersionName": "0.4.14",
-  "minSupportedVersionCode": 4,
+  "latestVersionCode": 19,
+  "latestVersionName": "0.4.15",
+  "minSupportedVersionCode": 19,
   "requireVersionHeaders": true,
   "releaseNotes": {
     "en": [
-      "Redesigned all five fishing rods with reels and adjusted the fishing line to follow the rod guides."
+      "Update the RiverKing Android app to continue playing."
     ],
     "ru": [
-      "Перерисовали все пять удочек, добавили катушки и выровняли леску по кольцам."
+      "Чтобы продолжить играть, обновите Android-приложение RiverKing."
     ]
-  }
+  },
+  "internalMinSupportedVersionCode": 4
 }
