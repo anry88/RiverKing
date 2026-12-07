@@ -518,11 +518,58 @@ class AuthRoutesTest {
         }
 
         assertEquals(HttpStatusCode.OK, current.status)
+        assertEquals("private, no-cache", current.headers[HttpHeaders.CacheControl])
+        val etag = assertNotNull(current.headers[HttpHeaders.ETag])
+        val revalidated = client.get("/api/tournament/current") {
+            bearerAuth(registered.accessToken)
+            androidClientHeaders()
+            header(HttpHeaders.IfNoneMatch, etag)
+        }
+        assertEquals(HttpStatusCode.NotModified, revalidated.status)
+        assertEquals(etag, revalidated.headers[HttpHeaders.ETag])
         val body = json.parseToJsonElement(current.bodyAsText()).jsonObject
         val tournament = body.getValue("tournament").jsonObject
         assertEquals(tournamentId, tournament.getValue("id").jsonPrimitive.content.toLong())
         assertEquals("тест", tournament.getValue("name").jsonPrimitive.content)
         assertEquals("Карась", tournament.getValue("fish").jsonPrimitive.content)
+    }
+
+    @Test
+    fun `current event board revalidates unchanged standings with an etag`() = testApplication {
+        val env = testEnv("event-board-etag").copy(
+            botToken = "test-bot-token",
+            botName = "river_king_bot",
+            publicBaseUrl = "https://riverking.example",
+            devMode = false,
+        )
+        application { installAuthTestModule(env) }
+        val registered = registerPasswordUser(client, "angler.event.etag", "password123", language = "en")
+        createCurrentSpecialEvent()
+
+        val first = client.get("/api/events/current") {
+            bearerAuth(registered.accessToken)
+            androidClientHeaders()
+        }
+        assertEquals(HttpStatusCode.OK, first.status)
+        assertEquals("private, no-cache", first.headers[HttpHeaders.CacheControl])
+        val etag = assertNotNull(first.headers[HttpHeaders.ETag])
+
+        val second = client.get("/api/events/current") {
+            bearerAuth(registered.accessToken)
+            androidClientHeaders()
+            header(HttpHeaders.IfNoneMatch, etag)
+        }
+        assertEquals(HttpStatusCode.NotModified, second.status)
+        assertEquals(etag, second.headers[HttpHeaders.ETag])
+
+        val stale = client.get("/api/events/current") {
+            bearerAuth(registered.accessToken)
+            androidClientHeaders()
+            header(HttpHeaders.IfNoneMatch, "\"not-the-current-board\"")
+        }
+        assertEquals(HttpStatusCode.OK, stale.status)
+        assertEquals(etag, stale.headers[HttpHeaders.ETag])
+        assertTrue(stale.bodyAsText().contains("\"event\""))
     }
 
     @Test

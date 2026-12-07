@@ -1185,7 +1185,7 @@ function App(){
     const {signal} = controller;
     const read = async (path, field)=>{
       try{
-        const r = await fetch(path,{credentials:'include',signal,cache:'no-store'});
+        const r = await fetch(path,{credentials:'include',signal,cache:'no-cache'});
         if(!r.ok) return;
         const value = r.status===204 ? null : await r.json();
         if(signal.aborted) return;

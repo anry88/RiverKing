@@ -9,6 +9,7 @@ import io.ktor.server.sessions.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.coroutines.withContext
 import org.jetbrains.exposed.sql.*
@@ -67,6 +68,31 @@ data class AuthContext(val userId: Long, val channel: AuthChannel)
 
 private val versionedStartupArt = Regex("""web-startup/[^/]+/[^/]+-[0-9a-f]{12}\.webp""")
 private val versionedContentArt = Regex("""web-content/[0-9a-f]{12}/(?:thumb|full)/[^/]+/[^/]+\.webp""")
+
+/** Strong ETag for a per-user JSON board; changes whenever the payload changes. */
+private fun boardEtag(json: String): String =
+    "\"" + MessageDigest.getInstance("SHA-256").digest(json.toByteArray())
+        .joinToString("") { "%02x".format(it) } + "\""
+
+private fun ApplicationCall.ifNoneMatch(etag: String): Boolean =
+    request.headers.getAll(HttpHeaders.IfNoneMatch).orEmpty()
+        .flatMap { it.split(',') }
+        .any { it.trim().let { value -> value == "*" || value.removePrefix("W/") == etag } }
+
+/**
+ * Dynamic boards are per-user and change with catches, so they may be stored
+ * privately and revalidated: an unchanged board returns 304 instead of its body.
+ */
+private suspend inline fun <reified T : Any> ApplicationCall.respondBoardWithEtag(value: T) {
+    val etag = boardEtag(Json.encodeToString(value))
+    response.header(HttpHeaders.CacheControl, "private, no-cache")
+    response.header(HttpHeaders.ETag, etag)
+    if (ifNoneMatch(etag)) {
+        respond(HttpStatusCode.NotModified)
+        return
+    }
+    respond(value)
+}
 
 
 @Serializable
@@ -1325,7 +1351,7 @@ fun Application.apiRoutes(
                     )
                 },
             )
-            call.respond(resp)
+            call.respondBoardWithEtag(resp)
         }
 
         get("/api/events/current") {
@@ -1334,7 +1360,7 @@ fun Application.apiRoutes(
             val event = onDb { events.currentEvent() } ?: return@get call.respond(HttpStatusCode.NoContent)
             val leaderboard = onDb { events.leaderboard(event.id, uid, limit = 20) }
                 ?: return@get call.respond(HttpStatusCode.NotFound)
-            call.respond(leaderboard.toDto(language))
+            call.respondBoardWithEtag(leaderboard.toDto(language))
         }
 
         get("/api/events/previous") {
@@ -1343,7 +1369,7 @@ fun Application.apiRoutes(
             val event = onDb { events.previousEvent() } ?: return@get call.respond(HttpStatusCode.NoContent)
             val leaderboard = onDb { events.leaderboard(event.id, uid, limit = 20) }
                 ?: return@get call.respond(HttpStatusCode.NotFound)
-            call.respond(leaderboard.toDto(language))
+            call.respondBoardWithEtag(leaderboard.toDto(language))
         }
 
         get("/api/events/{id}") {
@@ -1352,7 +1378,7 @@ fun Application.apiRoutes(
             val id = call.parameters["id"]?.toLongOrNull() ?: return@get call.respond(HttpStatusCode.BadRequest)
             val leaderboard = onDb { events.leaderboard(id, uid, limit = 20) }
                 ?: return@get call.respond(HttpStatusCode.NotFound)
-            call.respond(leaderboard.toDto(language))
+            call.respondBoardWithEtag(leaderboard.toDto(language))
         }
 
         get("/api/achievements") {
@@ -1442,7 +1468,7 @@ fun Application.apiRoutes(
                     )
                 },
             )
-            call.respond(resp)
+            call.respondBoardWithEtag(resp)
         }
 
         get("/api/tournaments/upcoming") {
