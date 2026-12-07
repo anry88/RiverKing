@@ -7,7 +7,7 @@
   <title>RiverKing — Mini App (Fishing-first)</title>
 
   <!-- Asset URLs are expanded by the web build. -->
-  <link rel="stylesheet" href="/app/bundles/theme-d2858c1cd8aaebb1.css" />
+  <link rel="stylesheet" href="/app/bundles/theme-25abb1b3b1eadd88.css" />
   <style>
     :root {
       --tg-bg: #0e0f13;
@@ -26,21 +26,21 @@
       /* высота верхнего бара Telegram, если не удаётся вычислить иначе */
 
       /* удобные «максимумы» */
-      --safe-top-max: max(env(safe-area-inset-top, 0px), var(--safe-top-fb));
+      --safe-top-max: max(env(safe-area-inset-top, 0px), var(--safe-top-fb), var(--rk-tg-device-top, 0px));
       --safe-bottom-max: max(env(safe-area-inset-bottom, 0px), var(--safe-bottom-fb));
       --safe-top-ui: calc(var(--safe-top-max) + var(--tg-topbar));
       --safe-top-overlay: calc(var(--safe-top-max) + var(--tg-topbar));
       --footer-inset: max(
         var(--safe-bottom-max),
         var(--bottom-gap),
-        calc(var(--tg-safe-area-inset-bottom, 0px) + var(--tg-content-safe-area-inset-bottom, 0px))
+        calc(var(--rk-tg-device-bottom, 0px) + var(--rk-tg-content-bottom, 0px))
       );
     }
 
     /* старый iOS (constant) — на всякий случай */
     @supports (padding: constant(safe-area-inset-top)) {
       :root {
-        --safe-top-max: max(constant(safe-area-inset-top), var(--safe-top-fb));
+        --safe-top-max: max(constant(safe-area-inset-top), var(--safe-top-fb), var(--rk-tg-device-top, 0px));
         --safe-bottom-max: max(constant(safe-area-inset-bottom), var(--safe-bottom-fb));
       }
     }
@@ -257,11 +257,6 @@
       100% { opacity: 0; transform: translate(6px, -18px) scale(1.2); }
     }
 
-    .bobber-cast {
-      width: 24px;
-      height: 24px;
-      object-fit: contain;
-    }
 
     @keyframes pop {
       0% {
@@ -393,7 +388,7 @@
   <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
   <script defer src="/app/bundles/vendor-43e9e21953855864.js"></script>
   <script defer src="/app/config.js"></script>
-  <script defer src="/app/bundles/game-2b3e42a41e6ee955.js"></script>
+  <script defer src="/app/bundles/game-8400e698b5203556.js"></script>
 </body>
 
 </html>

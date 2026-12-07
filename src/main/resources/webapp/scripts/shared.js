@@ -358,23 +358,32 @@
   window.ensureAssetSrc = ensureAssetSrc;
   window.AssetImage = AssetImage;
 
+  let fullscreenRequestPending = false;
   function expandTelegramViewport() {
+    if (window.RK_BROWSER_MODE !== false || tg?.isFullscreen || fullscreenRequestPending) return;
     try {
       const canRequestFullscreen = typeof tg?.requestFullscreen === 'function'
         && (typeof tg?.isVersionAtLeast !== 'function' || tg.isVersionAtLeast('8.0'));
       if (canRequestFullscreen) {
+        fullscreenRequestPending = true;
         tg.requestFullscreen();
         return;
       }
-    } catch (_) { }
+    } catch (_) { fullscreenRequestPending = false; }
     try { tg?.expand?.(); }
     catch (_) { }
   }
 
   window.expandTelegramViewport = expandTelegramViewport;
 
+  const telegramMiniApp = window.RK_BROWSER_MODE === false;
+  const readInset = value => {
+    const number = Number(value);
+    return Number.isFinite(number) ? Math.max(0, Math.round(number)) : 0;
+  };
+
   function applyInsets() {
-    const vh = tg?.viewportHeight || window.visualViewport?.height || window.innerHeight;
+    const vh = (telegramMiniApp && tg?.viewportHeight) || window.visualViewport?.height || window.innerHeight;
     document.documentElement.style.setProperty('--vh', vh + 'px');
 
     const vv = window.visualViewport;
@@ -396,18 +405,34 @@
     const isOverlay = (bottomGap >= 8) || (safeTopFB >= 8);
     document.documentElement.style.setProperty('--overlay', isOverlay ? '1' : '0');
 
-    const needTGTopbarFallback = isMobileTG && safeTopFB < 4;
-    const tgTopbarGuess = needTGTopbarFallback
-      ? (plat === 'ios' ? 54 : 48)
+    const device = telegramMiniApp ? tg?.safeAreaInset : null;
+    const content = telegramMiniApp ? tg?.contentSafeAreaInset : null;
+    const reportedTop = readInset(content?.top);
+    const fallbackTop = telegramMiniApp && isMobileTG && tg?.isFullscreen !== false
+      ? (plat === 'ios' ? 64 : 60)
       : 0;
-    document.documentElement.style.setProperty('--tg-topbar', tgTopbarGuess + 'px');
-
-    expandTelegramViewport();
+    const root = document.documentElement;
+    root.style.setProperty('--rk-tg-device-top', readInset(device?.top) + 'px');
+    root.style.setProperty('--rk-tg-device-bottom', readInset(device?.bottom) + 'px');
+    root.style.setProperty('--rk-tg-content-bottom', readInset(content?.bottom) + 'px');
+    root.style.setProperty('--tg-topbar', (reportedTop || fallbackTop) + 'px');
   }
 
   tg?.ready?.();
-  applyInsets();
   tg?.onEvent?.('viewportChanged', applyInsets);
+  tg?.onEvent?.('safeAreaChanged', applyInsets);
+  tg?.onEvent?.('contentSafeAreaChanged', applyInsets);
+  tg?.onEvent?.('fullscreenChanged', () => {
+    fullscreenRequestPending = false;
+    applyInsets();
+  });
+  tg?.onEvent?.('fullscreenFailed', () => {
+    fullscreenRequestPending = false;
+    tg?.expand?.();
+    applyInsets();
+  });
+  if (telegramMiniApp) expandTelegramViewport();
+  applyInsets();
   window.addEventListener('resize', applyInsets);
   window.visualViewport?.addEventListener('resize', applyInsets);
   window.visualViewport?.addEventListener('scroll', applyInsets);

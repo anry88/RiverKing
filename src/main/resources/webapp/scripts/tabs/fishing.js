@@ -1,6 +1,19 @@
 const ACTION_HEIGHT_CLASS = "min-h-[72px] md:min-h-[76px]";
-const BOBBER_SIZE = 24;
-const PRO_BOBBER_SIZE = 30;
+const BOBBER_SIZE = 32;
+const PRO_BOBBER_SIZE = 40;
+// Normalized points inside the red and cream stems of the actual sprite.
+const BOBBER_UPPER_STEM = { x: 0.708, y: 0.17 };
+const BOBBER_LOWER_STEM = { x: 0.335, y: 0.835 };
+
+function bobberStem(center, size, tiltDegrees, stem) {
+  const radians = tiltDegrees * Math.PI / 180;
+  const x = (stem.x - 0.5) * size;
+  const y = (stem.y - 0.5) * size;
+  return {
+    x: center.x + x * Math.cos(radians) - y * Math.sin(radians),
+    y: center.y + x * Math.sin(radians) + y * Math.cos(radians)
+  };
+}
 const PRO_SHORE_X = 0.44;
 const PRO_SHORE_Y = 0.56;
 const PRO_CAST_MIN_X = 0.14;
@@ -601,10 +614,12 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
   const bobberClipPath = isCastInWater && bobberHiddenHeight > 0.01
     ? `inset(0 0 ${bobberHiddenHeight}px 0 round ${bobberRadius}px)`
     : null;
-  const lineAttach = React.useMemo(() => ({
-    x: floatPx.x,
-    y: isCastInWater ? Math.min(floatPx.y, Math.max(0, waterlineY - 1)) : floatPx.y
-  }), [floatPx.x, floatPx.y, isCastInWater, waterlineY]);
+  const upperStem = bobberStem(floatPx, bobberSize, floatVisual.tilt, BOBBER_UPPER_STEM);
+  const lowerStem = bobberStem(floatPx, bobberSize, floatVisual.tilt, BOBBER_LOWER_STEM);
+  const lineAttach = {
+    x: upperStem.x,
+    y: isCastInWater ? Math.min(upperStem.y, Math.max(0, waterlineY - 1)) : upperStem.y
+  };
   const lineClipId = React.useMemo(() => `line-clip-${Math.random().toString(36).slice(2, 9)}`, []);
   const lineClipHeight = Math.max(0, Math.min(h, waterlineY));
   const shouldClipLine = !proMode && isCastInWater && lineClipHeight > 0 && w > 0;
@@ -622,11 +637,11 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
   const rigWidth = 44;
   const rigCenterX = rigWidth / 2;
   const rigStyle = React.useMemo(() => ({
-    left: floatPx.x - rigCenterX,
-    top: floatPx.y + bobberRadius * 0.44,
+    left: lowerStem.x - rigCenterX,
+    top: lowerStem.y,
     width: rigWidth,
     height: rigLineHeight + hookSize + 4
-  }), [floatPx.x, floatPx.y, bobberRadius, rigLineHeight, hookSize, rigCenterX]);
+  }), [lowerStem.x, lowerStem.y, rigLineHeight, hookSize, rigCenterX]);
   const [proMessage, setProMessage] = React.useState(null);
 
   React.useEffect(() => {
@@ -740,7 +755,7 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
 
   const stageHeight = React.useMemo(() => {
     if (proMode) {
-      return 'clamp(360px, calc(var(--vh) - 230px - max(var(--safe-bottom-max), var(--bottom-gap))), 720px)';
+      return 'clamp(300px, calc(var(--vh) - 180px - var(--safe-top-ui) - var(--footer-inset) - 2 * var(--overlay-shift)), 720px)';
     }
     if (isSmall) {
       return 'clamp(220px, calc(var(--vh) * 0.48), 340px)';
@@ -1442,6 +1457,7 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
 
       {shouldShowRig && (
         <div
+          data-fishing-rig=""
           className="absolute pointer-events-none z-40 overflow-visible"
           style={rigStyle}
           aria-hidden="true"
@@ -1472,7 +1488,7 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
               className="absolute object-contain drop-shadow"
               onError={e => { if (e?.currentTarget) e.currentTarget.style.display = 'none'; }}
               style={{
-                left: rigCenterX - baitSize * 0.42,
+                left: rigCenterX - baitSize * 0.5,
                 top: rigLineHeight + hookSize * 0.35 - baitSize * 0.45,
                 width: baitSize,
                 height: baitSize,
@@ -1496,7 +1512,7 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
           <AssetImage
             src={bobberIcon}
             alt="bobber"
-            className="relative bobber-cast drop-shadow w-full h-full object-contain"
+            className="relative drop-shadow w-full h-full object-contain"
             style={{
               transform: `rotate(${floatVisual.tilt}deg)`,
               ...(bobberClipStyle || {})
@@ -1575,7 +1591,7 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
             }
             setAutoCast(checked);
           }}
-          className="absolute pro-safe-bottom-right"
+          className={window.RK_BROWSER_MODE === false ? 'absolute right-3 top-[58px]' : 'absolute pro-safe-bottom-right'}
         />
       )}
     </div>

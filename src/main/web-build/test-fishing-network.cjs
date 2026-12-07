@@ -22,13 +22,14 @@ const profileBase = {
 const profileFor = autoFish => ({...profileBase, autoFish});
 async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, startLoss=0, autoCast=false) {
   const durable = recoveryMode>0 || hookLoss>0 || startLoss>0;
-  const profile = profileFor(autoCast);
+  const layoutCheck = !durable && !autoCast && recoveryMode === 0;
+  const profile = profileFor(autoCast || (layoutCheck && mini));
   const knownId = "f4a7f920-3c48-4c83-943d-f18932abca3a";
   const finishBodies = [];
   const hookBodies = [];
   const startBodies = [];
   let sawRecovery = false;
-  const ctx = await browser.newContext({viewport:{width:390,height:844}, isMobile:true, hasTouch:true});
+  const ctx = await browser.newContext({viewport:layoutCheck&&mini?{width:320,height:670}:{width:390,height:844}, isMobile:true, hasTouch:true});
   const page = await ctx.newPage();
   page.setDefaultTimeout(8000);
   const requests = [];
@@ -49,7 +50,12 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
     if(url.hostname==='telegram.org'){
       const tg = mini ? 'synthetic-only' : '';
       return req.fulfill({contentType:'application/javascript',
-        body:'window.Telegram={WebApp:{initData:'+JSON.stringify(tg)+',platform:"ios",viewportHeight:750,ready(){},expand(){},onEvent(){},offEvent(){},isVersionAtLeast(){return false;}}};'});
+        body:`window.fixtureTgHandlers={};window.fixtureFullscreenCalls=0;window.Telegram={WebApp:{
+          initData:${JSON.stringify(tg)}, platform:${layoutCheck&&mini?'"android"':'"ios"'}, viewportHeight:${layoutCheck&&mini?670:750},
+          isFullscreen:false,safeAreaInset:{top:27,bottom:16},contentSafeAreaInset:{top:54,bottom:12},
+          ready(){}, requestFullscreen(){window.fixtureFullscreenCalls++;this.isFullscreen=true}, expand(){},
+          onEvent(name,handler){window.fixtureTgHandlers[name]=handler},offEvent(){},isVersionAtLeast(){return true}
+        }};`});
     }
     if(url.origin!==origin) return req.fulfill({status:204});
     requests.push({path:p, method:req.request().method()});
@@ -89,6 +95,42 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
     await page.goto(origin+'/app');
     await page.locator(stage).waitFor();
     assert.equal(await page.evaluate(()=>window.RK_BROWSER_MODE),!mini);
+    if(layoutCheck){
+      const measure = await page.locator(stage).evaluate(container=>{
+        const stageBox=container.getBoundingClientRect();
+        const bobber=container.querySelector('img[alt="bobber"]').getBoundingClientRect();
+        const rig=container.querySelector('[data-fishing-rig]').getBoundingClientRect();
+        const line=container.querySelector('[data-fishing-water-line]');
+        const end=line.getPointAtLength(line.getTotalLength());
+        return {
+          size:bobber.width,
+          upper:[end.x+stageBox.x-bobber.x,end.y+stageBox.y-bobber.y],
+          lower:[rig.x+rig.width/2-bobber.x,rig.y-bobber.y],
+        };
+      });
+      assert.equal(measure.size,40,'the shared bobber is larger');
+      const inside = ([x,y],x0,y0)=>Math.hypot(x-x0*measure.size,y-y0*measure.size)<1.5;
+      assert.ok(inside(measure.upper,0.708,0.17),'main line reaches the red stem');
+      assert.ok(inside(measure.lower,0.335,0.835),'leader begins inside the cream stem');
+      const ru=page.getByRole('button',{name:/RU$/});
+      const ruBefore=(await ru.boundingBox()).y;
+      if(mini){
+        const toggle=page.getByRole('button',{name:/Auto cast/i});
+        const toggleBox=await toggle.boundingBox();
+        const navBox=await page.locator('nav.app-footer').boundingBox();
+        assert.ok(toggleBox.y+toggleBox.height<navBox.y,'auto-cast is above the footer on a narrow Mini App');
+        assert.ok(ruBefore>=81,'language is below native Telegram controls and device safe area');
+        await page.evaluate(()=>{
+          window.Telegram.WebApp.contentSafeAreaInset.top+=10;
+          window.fixtureTgHandlers.contentSafeAreaChanged();
+        });
+        assert.ok((await ru.boundingBox()).y>=ruBefore+9,'safe-area changes reposition the header');
+        assert.equal(await page.evaluate(()=>window.fixtureFullscreenCalls),1,'do not request fullscreen during resize');
+      }else{
+        assert.ok(ruBefore<25,'browser must not reserve Telegram toolbar space');
+      }
+      console.log((mini?'Mini App safe area and toggle':'Browser header and fishing geometry')+': RIV layout regression passed');
+    }
     assert.equal(requests.filter(r=>boards.includes(r.path)).length,0,'no current boards on startup');
     const autoCastToggle = autoCast ? page.getByRole('button',{name:/Auto cast/i}) : null;
     if(autoCastToggle){
