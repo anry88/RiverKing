@@ -550,9 +550,15 @@ class RiverKingViewModel(
         }
     }
 
-    private suspend fun <Command, Result> replayDurableFishing(command: Command, submit: suspend (Command) -> Result): Result =
+    private suspend fun <Command, Result> replayDurableFishing(
+        command: Command,
+        waitForPreviousCast: Boolean = false,
+        submit: suspend (Command) -> Result,
+    ): Result =
         repeatFishingCommand(command, isTransient = repository::isAmbiguousFishingFailure, onRecovery = { recovering ->
             _state.update { it.copy(fishing = it.fishing.copy(recovering = recovering)) }
+        }, activeCastDelay = { error ->
+            if (waitForPreviousCast) repository.activeCastRetryMillis(error) else null
         }, submit = submit)
 
     private suspend fun fishingFailureMessage(error: Throwable): String? {
@@ -594,7 +600,7 @@ class RiverKingViewModel(
             try {
                 val start = if (durableFishing) {
                     val command = DurableStartRequestDto(UUID.randomUUID().toString(), System.currentTimeMillis())
-                    replayDurableFishing(command, repository::durableStart).also {
+                    replayDurableFishing(command, waitForPreviousCast = true, submit = repository::durableStart).also {
                         activeDurableCast = UUID.fromString(it.castId).toString()
                     }.result
                 } else repository.startCast()
@@ -1708,7 +1714,7 @@ class RiverKingViewModel(
         fishingRequestJob = viewModelScope.launch {
             try {
                 val result = recoverFishingFinish(pending, ownerId, now, load = { id ->
-                    replayDurableFishing(id, repository::durableState)
+                    replayDurableFishing(id, submit = repository::durableState)
                 }, finish = { original ->
                     replayDurableFishing(original) { repository.durableFinish(it.castId, it.command) }
                 })

@@ -47,6 +47,40 @@ class DurableFishingRetryTest {
     }
 
     @Test
+    fun `cast blocked by an active cast stays pending and keeps the same new command`() = runBlocking {
+        val command = DurableStartRequestDto("350855af-6f0b-4886-8498-f898e5d67fb6", 1752200000000)
+        val blocked = IllegalStateException("active cast")
+        val attempts = mutableListOf<DurableStartRequestDto>()
+        val status = mutableListOf<Boolean>()
+        val delays = mutableListOf<Long>()
+        val castId = repeatFishingCommand(command, { false }, { status += it }, { delays += it },
+            activeCastDelay = { if (it === blocked) 3_000L else null }) {
+            attempts += it
+            if (attempts.size <= 2) throw blocked
+            "confirmed second cast"
+        }
+        assertEquals("confirmed second cast", castId)
+        assertEquals(listOf(3_000L, 3_000L), delays)
+        assertTrue(attempts.all { it === command })
+        assertEquals(listOf(true, false), status)
+    }
+
+    @Test
+    fun `active cast wait has a hard budget`() = runBlocking {
+        val blocked = IllegalStateException("active cast")
+        val delays = mutableListOf<Long>()
+        try {
+            repeatFishingCommand("same command", { false }, {}, { delays += it }, { 8_000L }) {
+                throw blocked
+            }
+            fail("must stop when the wait budget is exhausted")
+        } catch (error: IllegalStateException) {
+            assertSame(blocked, error)
+        }
+        assertEquals(120_000L, delays.sum())
+    }
+
+    @Test
     fun `definitive error and cancellation are never replayed`() = runBlocking {
         for (failure in listOf(IllegalStateException("conflict"), CancellationException())) {
             var attempts = 0

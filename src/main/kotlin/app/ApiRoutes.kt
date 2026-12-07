@@ -974,6 +974,7 @@ fun Application.apiRoutes(
         try {
             action(userId)
         } catch (e: DurableFishingService.Conflict) {
+            e.retryAfterSeconds?.let { response.header(HttpHeaders.RetryAfter, it.toString()) }
             respond(HttpStatusCode.Conflict, mapOf("error" to e.code))
         } catch (_: DurableFishingService.Missing) {
             respond(HttpStatusCode.NotFound)

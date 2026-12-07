@@ -236,6 +236,20 @@ class AuthRepository(
         error is ServerResponseException || error is HttpRequestTimeoutException ||
             error is io.ktor.serialization.JsonConvertException || isTransientNetworkError(error)
 
+    internal suspend fun activeCastRetryMillis(error: Exception): Long? {
+        if (error !is ClientRequestException || error.response.status != HttpStatusCode.Conflict) return null
+        val code = try {
+            json.parseToJsonElement(error.response.bodyAsText()).jsonObject.stringValue("error")
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        }
+        if (code != "cast_in_progress") return null
+        val seconds = error.response.headers[HttpHeaders.RetryAfter]?.toLongOrNull() ?: 3L
+        return seconds.coerceIn(1L, 8L) * 1000L
+    }
+
     internal fun isSettledFishingConflict(error: Throwable): Boolean =
         error is ClientRequestException &&
             error.response.status in setOf(HttpStatusCode.Conflict, HttpStatusCode.NotFound)

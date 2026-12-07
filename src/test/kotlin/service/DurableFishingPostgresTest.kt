@@ -60,6 +60,14 @@ class DurableFishingPostgresTest {
             assertEquals(hook, sessions.hook(user, castId, 9, 0.2))
             assertFailsWith<DurableFishingService.Conflict> { sessions.hook(user, castId, 10, 0.2) }
             assertEquals("hooked", sessions.state(user, castId).phase)
+            val nextOperation = UUID.randomUUID()
+            val nextIssued = Instant.now().toEpochMilli()
+            val occupied = assertFailsWith<DurableFishingService.Conflict> {
+                sessions.start(user, nextOperation, nextIssued, true)
+            }
+            assertEquals("cast_in_progress", occupied.code)
+            assertTrue(requireNotNull(occupied.retryAfterSeconds) in 1L..120L)
+            assertEquals(beforeLures - 1, fishing.listLures(user).sumOf { it.qty })
             class SimulatedRollback : RuntimeException()
             assertFailsWith<SimulatedRollback> {
                 transaction {
@@ -97,6 +105,10 @@ class DurableFishingPostgresTest {
                 assertEquals(1L, Catches.select { Catches.userId eq user }.count())
                 assertEquals(beforeCoins + race.first().coins, Users.select { Users.id eq user }.single()[Users.coins])
             }
+            val next = sessions.start(user, nextOperation, nextIssued, true)
+            assertNotEquals(start.castId, next.castId)
+            assertEquals(next, sessions.start(user, nextOperation, nextIssued, true))
+            assertEquals(beforeLures - 2, fishing.listLures(user).sumOf { it.qty })
         } finally {
             executor.shutdownNow()
             DB.close()

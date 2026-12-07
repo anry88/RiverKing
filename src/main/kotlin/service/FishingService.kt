@@ -67,6 +67,9 @@ class FishingService(private val clock: Clock = Clock.systemUTC()) {
         private const val MAX_CHALLENGE_TAPS = 22
         private val CASTING_STALE_AFTER: Duration = Duration.ofMinutes(1)
 
+        internal fun castingStaleWindow(durable: Boolean): Duration =
+            if (durable) DurableFishingService.ACTIVE_WINDOW else CASTING_STALE_AFTER
+
         internal fun rarityTapCount(rarity: String): Int = when (rarity) {
             "common" -> 2
             "uncommon" -> 4
@@ -424,7 +427,7 @@ class FishingService(private val clock: Clock = Clock.systemUTC()) {
         val pending = PendingCatches.select { PendingCatches.userId eq userId }.singleOrNull()
         val activityAt = pending?.get(PendingCatches.createdAt) ?: userRow[Users.lastCastAt]
         val staleBefore = clock.instant().minus(
-            if (userRow[Users.activeFishingCastId] == null) staleAfter else DurableFishingService.ACTIVE_WINDOW
+            if (userRow[Users.activeFishingCastId] == null) staleAfter else castingStaleWindow(durable = true)
         )
         if (activityAt != null && activityAt.isAfter(staleBefore)) return@transaction false
 

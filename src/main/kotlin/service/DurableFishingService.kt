@@ -1,6 +1,7 @@
 package service
 
 import db.DurableFishingCasts
+import db.PendingCatches
 import db.Users
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -26,7 +27,7 @@ internal class DurableFishingService(
         private val json = Json { ignoreUnknownKeys = true }
     }
 
-    class Conflict(val code: String) : RuntimeException(code)
+    class Conflict(val code: String, val retryAfterSeconds: Long? = null) : RuntimeException(code)
     class Missing : RuntimeException()
 
     @Serializable
@@ -58,7 +59,14 @@ internal class DurableFishingService(
             throw Conflict("stale_command")
         }
         if (active[Users.isCasting]) {
-            if (!fishing.resetStaleCasting(userId)) throw Conflict("cast_in_progress")
+            if (!fishing.resetStaleCasting(userId)) {
+                val pendingAt = PendingCatches.select { PendingCatches.userId eq userId }
+                    .singleOrNull()?.get(PendingCatches.createdAt)
+                val touchedAt = pendingAt ?: active[Users.lastCastAt] ?: now
+                val deadline = touchedAt.plus(FishingService.castingStaleWindow(active[Users.activeFishingCastId] != null))
+                val remainingMs = Duration.between(now, deadline).toMillis().coerceAtLeast(1L)
+                throw Conflict("cast_in_progress", (remainingMs + 999L) / 1000L)
+            }
         }
         val castId = UUID.randomUUID()
         val result = fishing.startCastWithId(userId, artHint, castId)

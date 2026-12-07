@@ -11,10 +11,12 @@ internal suspend fun <Command, Result> repeatFishingCommand(
     isTransient: (Exception) -> Boolean,
     onRecovery: (Boolean) -> Unit,
     pause: suspend (Long) -> Unit = { delay(it) },
+    activeCastDelay: suspend (Exception) -> Long? = { null },
     submit: suspend (Command) -> Result,
 ): Result {
     var failures = 0
     var recovering = false
+    var activeWaitBudgetMs = 125_000L
     try {
         while (true) {
             currentCoroutineContext().ensureActive()
@@ -25,6 +27,19 @@ internal suspend fun <Command, Result> repeatFishingCommand(
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
+                val blocked = activeCastDelay(error)
+                if (blocked != null) {
+                    if (blocked !in 1L..activeWaitBudgetMs) throw error
+                    activeWaitBudgetMs -= blocked
+                    // The user's new cast has not started. Keep the exact original command
+                    // until the server can accept it; never cancel or overwrite an active cast.
+                    if (!recovering) {
+                        recovering = true
+                        onRecovery(true)
+                    }
+                    pause(blocked)
+                    continue
+                }
                 if (!isTransient(error)) throw error
                 currentCoroutineContext().ensureActive()
                 if (failures < 3) failures++
