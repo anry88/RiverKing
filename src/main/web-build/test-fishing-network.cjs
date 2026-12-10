@@ -116,6 +116,15 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
     await page.locator(stage).waitFor();
     assert.equal(await page.evaluate(()=>window.RK_BROWSER_MODE),!mini);
     if(layoutCheck){
+      const statsFit = await page.locator('.rk-player-stats').evaluate(panel=>{
+        const bounds = panel.getBoundingClientRect();
+        const chips = [...panel.querySelectorAll('.rk-stat-chip')];
+        return chips.length===6 && chips.every(chip=>{
+          const box = chip.getBoundingClientRect();
+          return box.left>=bounds.left-1 && box.right<=bounds.right+1 && chip.scrollWidth<=chip.clientWidth+1;
+        });
+      });
+      assert.ok(statsFit,'all controls and stats fit the mobile header');
       if(mini){
         const bobber=page.locator(stage).locator('img[alt="bobber"]');
         const placeholder=await bobber.evaluate(img=>({
@@ -149,14 +158,27 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
         const rig=container.querySelector('[data-fishing-rig]').getBoundingClientRect();
         const line=container.querySelector('[data-fishing-water-line]');
         const end=line.getPointAtLength(line.getTotalLength());
+        const guides=container.querySelector('[data-fishing-rod-guides]');
+        const rod=container.querySelector('[data-fishing-rod]');
+        const butt=window.ROD_PRO_BUTT_ANCHOR;
+        const gripAnchor=new DOMPoint(rod.x.baseVal.value+rod.width.baseVal.value*butt.x,
+          rod.y.baseVal.value+rod.height.baseVal.value*butt.y).matrixTransform(rod.getScreenCTM());
+        const grip=guides.getPointAtLength(0).matrixTransform(guides.getScreenCTM());
+        const tip=guides.getPointAtLength(guides.getTotalLength()).matrixTransform(guides.getScreenCTM());
+        const x=bobber.x+bobber.width/2, y=bobber.y+bobber.height/2;
+        const dx=tip.x-grip.x, dy=tip.y-grip.y;
         return {
           size:bobber.width,
+          hiddenGrip:gripAnchor.x>stageBox.right,
+          rodClearance:Math.abs(dx*(y-grip.y)-dy*(x-grip.x))/Math.hypot(dx,dy),
           rotation:new DOMMatrixReadOnly(getComputedStyle(img).transform).b,
           upper:[end.x+stageBox.x-bobber.x,end.y+stageBox.y-bobber.y],
           lower:[rig.x+rig.width/2-bobber.x,rig.y-bobber.y],
         };
       });
       assert.equal(measure.size,40,'the shared bobber is larger');
+      assert.ok(measure.hiddenGrip,'the end of the rod grip stays outside the scene');
+      assert.ok(measure.rodClearance>measure.size/2,'the resting bobber clears the rod');
       assert.ok(Math.abs(measure.rotation)<0.01,'the native tilt of the sprite must not be rotated upright');
       const assertCentered = ({size,upper,lower})=>{
         assert.ok(Math.abs(upper[0]-lower[0])<1,'the main line and leader share the vertical axis');

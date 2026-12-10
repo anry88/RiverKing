@@ -325,6 +325,44 @@
       overflow: auto;
     }
 
+    @media (max-width: 540px) {
+      .rk-player-stats {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 4px;
+        overflow: visible;
+      }
+
+      .rk-stat-chip {
+        min-width: 0;
+        height: auto;
+        min-height: 28px;
+        padding: 4px 6px;
+        gap: 4px;
+      }
+
+      .rk-stat-chip:nth-child(-n+3) {
+        min-height: 42px;
+      }
+
+      .rk-stat-chip > span {
+        flex: none;
+        width: 16px;
+        height: 16px;
+        font-size: 13px;
+      }
+
+      .rk-stat-copy {
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+
+      .rk-stat-value {
+        font-size: 12px;
+        white-space: normal;
+      }
+    }
+
     /* The Mini App scene fills the space between its actual header and footer. */
     .rk-mini-fishing-content {
       overflow: hidden;
@@ -418,7 +456,7 @@
   <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
   <script defer src="/app/bundles/vendor-43e9e21953855864.js"></script>
   <script defer src="/app/config.js"></script>
-  <script defer src="/app/bundles/game-3cdf5875dde9b5f3.js"></script>
+  <script defer src="/app/bundles/game-1dc45f1c6d469d14.js"></script>
 </body>
 
 </html>

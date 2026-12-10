@@ -18,11 +18,11 @@ function StatChip({icon,label,value,active=false,onClick}){
       : null;
   return (
     <button type="button" onClick={onClick}
-      className={`h-10 min-w-[92px] px-3 rounded-xl flex items-center justify-center gap-2 shrink-0 glass ${onClick?'hover:bg-white/10':'pointer-events-none'} ${active?'ring-1 ring-emerald-500':''}`}>
+      className={`rk-stat-chip h-10 min-w-[92px] px-3 rounded-xl flex items-center justify-center gap-2 shrink-0 glass ${onClick?'hover:bg-white/10':'pointer-events-none'} ${active?'ring-1 ring-emerald-500':''}`}>
       {iconContent}
-      <div className="leading-tight">
+      <div className="rk-stat-copy leading-tight">
         <div className="text-[10px] uppercase opacity-70">{label}</div>
-        <div className="text-sm font-semibold whitespace-nowrap">{value}</div>
+        <div className="rk-stat-value text-sm font-semibold whitespace-nowrap">{value}</div>
       </div>
     </button>
   );
@@ -84,7 +84,7 @@ function Header({me,lang,onEditNickname,onOpenLocations,onOpenBaits,onOpenRods,o
         )}
       </div>
       <div className="px-4 py-2 bg-black/20 border-b border-white/10">
-        <div className="flex items-stretch gap-2 overflow-x-auto no-scrollbar">
+        <div className="rk-player-stats flex items-stretch gap-2 overflow-x-auto no-scrollbar">
           <StatChip icon={'📍'} label={t('location')} value={currentLoc} onClick={onOpenLocations} />
           <StatChip icon={'🎣'} label={t('rod')} value={rodVal} onClick={onOpenRods} />
           <StatChip icon={lureIconPath ? <AssetImage src={lureIconPath} alt="" className="w-5 h-5 object-contain" /> : '🪱'} label={t('baits')} value={lureVal} onClick={onOpenBaits} />

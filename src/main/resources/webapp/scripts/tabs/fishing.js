@@ -781,15 +781,15 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
   let rodButtY = 0;
 
   if (proMode) {
-    // Fit the sprite between its grip and tip anchors. Portrait scenes bring
-    // the grip in along the bottom edge and limit the incline of the rod.
+    // Raise the rod on phones while keeping the grip beyond the scene edge.
     const buttAnchor = ROD_PRO_BUTT_ANCHOR;
     const buttOffset = ROD_PRO_BUTT_OFFSET;
     const tipTarget = ROD_PRO_TIP_TARGET;
-    rodButtX = w * (isSmall ? 0.90 : 1 + buttOffset.x);
-    rodButtY = h * (1 + buttOffset.y);
-    const targetX = w * (isSmall ? 0.26 : tipTarget.x);
-    const desiredTipY = h * tipTarget.y;
+    const portraitLift = isSmall ? h * 0.28 : 0;
+    rodButtX = w * (1 + buttOffset.x);
+    rodButtY = h * (1 + buttOffset.y) - portraitLift;
+    const targetX = w * (isSmall ? 0.36 : tipTarget.x);
+    const desiredTipY = h * tipTarget.y - portraitLift;
     const maxPortraitSlope = Math.tan(55 * Math.PI / 180);
     const targetY = isSmall ? Math.max(desiredTipY, rodButtY - (rodButtX - targetX) * maxPortraitSlope) : desiredTipY;
     const spriteTipDx = (rodTipAnchor.x - buttAnchor.x) * rodBaseWidth;
