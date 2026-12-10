@@ -28,7 +28,8 @@ function TournamentsTab({
   prizeHint,
   setPrizeHint,
   shop,
-  onCatchClick
+  onCatchClick,
+  prizePanel
 }){
   React.useEffect(()=>{
     if(currentTournament?.mine){
@@ -216,6 +217,7 @@ function TournamentsTab({
           {value:'special', label:t('special')},
         ]}
       />
+      {prizePanel}
       {tournamentKind === 'special' ? (
         <div>
           <SegmentedControl

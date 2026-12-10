@@ -24,6 +24,10 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
   const durable = recoveryMode>0 || hookLoss>0 || startLoss>0;
   const layoutCheck = !durable && !autoCast && recoveryMode === 0;
   const profile = profileFor(autoCast || (layoutCheck && mini));
+  let prizes = layoutCheck ? [
+    {id:41,packageId:'bundle_whale',displayName:'Whale Crate',qty:1},
+    {id:42,packageId:'coins',coins:25,qty:25}
+  ] : [];
   const knownId = "f4a7f920-3c48-4c83-943d-f18932abca3a";
   const finishBodies = [];
   const hookBodies = [];
@@ -64,6 +68,14 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
     if(p==='/app/config.js') return req.fulfill({contentType:'application/javascript',body:'window.APP_CONFIG={devMode:false,durableFishingV2:'+durable+'};'});
     if(p==='/api/browser/session') return json({authenticated:true,csrfToken:'fixture-only',profile});
     if(p==='/api/auth/telegram'||p==='/api/me') return json(profile);
+    if(p==='/api/prizes') return json(prizes);
+    if(p.startsWith('/api/prizes/') && p.endsWith('/claim')){
+      assert.equal(url.searchParams.get('source'),'tournament');
+      const id=Number(p.split('/')[3]);
+      assert.ok(prizes.some(prize=>prize.id===id),'claim is submitted once for a pending prize');
+      prizes=prizes.filter(prize=>prize.id!==id);
+      return json({});
+    }
     if(p==='/api/start-cast'||p==='/api/fishing/v2/start'){
       startBodies.push(req.request().postData());
       if(switchBait) await startGate;
@@ -271,6 +283,17 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
     await page.getByRole('button',{name:/^Tournaments$/}).click();
     await Promise.all(onOpen);
     assert.equal(requests.filter(r=>boards.includes(r.path)).length,2,'load each board once on entry');
+    if(layoutCheck){
+      const claim=page.getByRole('button',{name:'Claim',exact:true});
+      await page.getByText('Whale Crate',{exact:true}).waitFor();
+      assert.equal(await claim.count(),2);
+      await claim.first().click();
+      await page.getByText('Whale Crate',{exact:true}).waitFor({state:'detached'});
+      await claim.click();
+      await claim.waitFor({state:'detached'});
+      assert.equal(requests.filter(r=>r.path.endsWith('/claim')).length,2);
+      assert.equal(prizes.length,0);
+    }
     assert.deepEqual(errors,[]);
     console.log((mini?'Telegram emulation':'Browser')+': one confirmed catch; stale hint '+(switchBait?'skipped':'not present')+'; 0 board reads while fishing, 2 on entry');
   } finally { releaseStart(); releaseBobber(); await ctx.close(); }

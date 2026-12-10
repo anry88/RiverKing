@@ -606,7 +606,10 @@ function App(){
   const currentEvent = currentBoards?.scope===boardScope ? currentBoards?.event : null;
   const [previousEvent,setPreviousEvent] = React.useState(null);
   const [nickOpen,setNickOpen] = React.useState(false);
-  const [prize,setPrize] = React.useState(null);
+  const [prizeList,setPrizeList] = React.useState(null);
+  const [prizeRevision,refreshPrizes] = React.useReducer(n=>n+1,0);
+  const [claimingPrize,setClaimingPrize] = React.useState(false);
+  const [prizeError,setPrizeError] = React.useState(null);
   const [prizeHint,setPrizeHint] = React.useState(null);
   const [catchDetails,setCatchDetails] = React.useState(null);
   const [dailyOpen,setDailyOpen] = React.useState(false);
@@ -702,7 +705,8 @@ function App(){
   const coinPurchasePriceLabel = coinPurchasePack
     ? Number(coinPurchasePack.coinPrice).toLocaleString(coinLocale)
     : '';
-  const prizeSource = prize?.source || (prize?.rank > 0 ? 'tournament' : 'rating');
+  const prizeSource = {ratings:'rating',club:'club',tournaments:tournamentKind==='special'?'event':'tournament'}[tab];
+  const pendingPrizes = prizeList?.scope===boardScope ? prizeList.items : [];
   const buildAnalyticsParams = React.useCallback((params) => (
     Object.fromEntries(
       Object.entries(params).filter(([, value]) => value !== undefined && value !== null && value !== '')
@@ -1200,6 +1204,17 @@ function App(){
     return ()=>controller.abort();
   },[tab,boardScope,boardRevision]);
 
+  React.useEffect(()=>{
+    if(!prizeSource || !boardScope) return;
+    const controller = new AbortController();
+    fetch('/api/prizes',{credentials:'include',signal:controller.signal})
+      .then(r=>r.ok ? r.json() : null)
+      .then(items=>{
+        if(Array.isArray(items) && !controller.signal.aborted) setPrizeList({scope:boardScope,items});
+      }).catch(()=>{});
+    return ()=>controller.abort();
+  },[prizeSource,boardScope,prizeRevision]);
+
   // Keep automatic reward / achievement notices, but yield to a user's cast.
   React.useEffect(()=>{
     if(!me || authRequired) return;
@@ -1223,7 +1238,7 @@ function App(){
       const refs = !signal.aborted && rewards?.length ? await read('/api/referrals') : null;
       if(disposed || signal.aborted) return;
       if(busy()){ delay(1200); return; }
-      if(prizes?.length) setPrize(previous=>previous || prizes[0]);
+      if(Array.isArray(prizes)) setPrizeList(prev=>prev?.scope===boardScope ? prev : {scope:boardScope,items:prizes});
       if(refs) setRefInfo(refs);
       if(rewards?.length) setRefRewards(rewards);
       finished = true;
@@ -1241,7 +1256,7 @@ function App(){
       controller?.abort();
       if(deferStartupAlertsRef.current===yieldToCast) deferStartupAlertsRef.current = null;
     };
-  },[me?.id, me?.language, authRequired, loadAchievements]);
+  },[boardScope, loadAchievements]);
 
 
   function cancelPendingCatchArt(){
@@ -1270,20 +1285,25 @@ function App(){
     }, 900);
   }
 
-  async function claimPrize(){
-    if(!prize || claimingPrizeRef.current) return;
-    const currentPrize = prize;
-    setPrize(null);
+  async function claimPrize(prize){
+    if(claimingPrizeRef.current) return;
     claimingPrizeRef.current = true;
+    setClaimingPrize(true);
+    setPrizeError(null);
+    const source = prize.source || 'tournament';
     try{
-      await fetch(`/api/prizes/${currentPrize.id}/claim`,{method:'POST',credentials:'include'});
-      const r = await fetch(`/api/me`,{credentials:'include'});
-      if(r.ok) setMe(await r.json());
+      const r = await fetch(`/api/prizes/${prize.id}/claim?source=${source}`,{method:'POST',credentials:'include'});
+      if(!r.ok) throw new Error('claim_failed');
+      setPrizeList(prev=>prev?.scope===boardScope ? {...prev,items:prev.items.filter(
+        p=>p.id!==prize.id || (p.source || 'tournament')!==source
+      )} : prev);
     }catch(e){
-      console.warn('prize claim failed', e);
-      setPrize(currentPrize);
+      setPrizeError({scope:boardScope,source});
     }finally{
+      refreshPrizes();
+      reloadProfile();
       claimingPrizeRef.current = false;
+      setClaimingPrize(false);
     }
   }
 
@@ -2007,42 +2027,35 @@ function App(){
     );
   }
 
+  const sectionPrizes = pendingPrizes.filter(prize=>(prize.source || 'tournament')===prizeSource);
+  const prizeClaimFailed = prizeError?.scope===boardScope && prizeError.source===prizeSource;
+  const prizePanel = (sectionPrizes.length>0 || prizeClaimFailed) && (
+    <section className="glass rounded-xl p-3 mb-3" aria-label={t('prizes')}>
+      <h2 className="font-semibold mb-2">{t('prizes')}</h2>
+      {prizeClaimFailed && <p role="alert" className="text-sm mb-2">{t('prizeClaimFailed')}</p>}
+      {sectionPrizes.map(prize=>(
+        <div key={prize.id} className="flex items-center justify-between gap-3 py-2 border-t border-white/10">
+          <div>
+            <div className="font-semibold">
+              {prize.packageId === 'coins' || typeof prize.coins === 'number'
+                ? `🪙 ${Number(prize.coins ?? prize.qty).toLocaleString(coinLocale)}`
+                : `${prize.displayName || (prize.packageId==='autofish_week' ? t('autofishWeek') : t('prizePackage'))}${prize.qty>1 ? ` ×${prize.qty}` : ''}`}
+            </div>
+            {prize.sourceLabel && <div className="text-sm text-white/70">{prize.sourceLabel}</div>}
+          </div>
+          <button type="button" className="px-3 py-2 rounded-lg bg-emerald-700 font-semibold disabled:opacity-50"
+            disabled={claimingPrize} onClick={()=>claimPrize(prize)}>{t('collectPrize')}</button>
+        </div>
+      ))}
+    </section>
+  );
+
   return (<>
     <div
       className={`app-content w-full px-4 flex justify-center ${!BROWSER_MODE && tab === 'fish' ? 'rk-mini-fishing-content' : ''}`}
       onClick={()=>setPrizeHint(null)}
     >
       <div className="rk-game-frame w-full max-w-5xl xl:max-w-6xl flex flex-col min-h-full">
-        {prize && (
-          <div className="fixed inset-0 flex items-center justify-center bg-black/70 z-50" onClick={claimPrize}>
-            <div className="glass p-6 rounded-xl text-center animate-pop">
-              <AssetImage src={BOBBER_ICON} alt="prize" className="w-20 h-20 mx-auto mb-3 animate-bounce object-contain" />
-              <div className="mb-2">
-                {prizeSource === 'club'
-                  ? t('clubPrizeCongrats')
-                  : prizeSource === 'rating'
-                    ? t('ratingPrizeCongrats')
-                    : t('prizeCongratsTournament', prize.rank)}
-              </div>
-              <div className="text-lg font-semibold mb-1">
-                {prize.packageId === 'coins' || typeof prize.coins === 'number'
-                  ? <>🪙 +{Number(prize.coins ?? prize.qty).toLocaleString(coinLocale)}</>
-                  : (<>
-                    {
-                      (
-                        shop
-                          .reduce((acc, c) => acc.concat(c.packs), [])
-                          .find(p => p.id === prize.packageId)?.name
-                      ) || (prize.packageId === 'autofish_week' ? t('autofishWeek') : prize.packageId)
-                    }
-                    {prize.qty > 1 ? ` x${prize.qty}` : ''}
-                  </>)
-                }
-              </div>
-              <div className="text-sm opacity-80 mt-2">{t('tapToClaim')}</div>
-            </div>
-          </div>
-        )}
         {achievementReward && (
           <div className="fixed inset-0 flex items-center justify-center bg-black/70 z-50" onClick={()=>setAchievementReward(null)}>
             <div className="glass p-6 rounded-xl text-center animate-pop">
@@ -2201,6 +2214,7 @@ function App(){
               me={me}
               shop={shop}
               onReloadProfile={reloadProfile}
+              prizePanel={prizePanel}
             />
           )}
 
@@ -2223,10 +2237,11 @@ function App(){
               setPrizeHint={setPrizeHint}
               shop={shop}
               onCatchClick={handleCatchClick}
+              prizePanel={prizePanel}
             />
           )}
           {tab === 'ratings' && (
-            <Ratings me={me} setMe={setMe} onCatchClick={handleCatchClick} />
+            <Ratings me={me} setMe={setMe} onCatchClick={handleCatchClick} prizePanel={prizePanel} />
           )}
           {tab === 'shop' && (
             <ShopTab
@@ -2324,6 +2339,8 @@ function App(){
         setTab={navigateTo}
         dailyAvailable={me.dailyAvailable}
         achievementsAvailable={achievementsClaimable}
+        ratingPrizesAvailable={pendingPrizes.some(prize=>prize.source==='rating')}
+        tournamentPrizesAvailable={pendingPrizes.some(prize=>!prize.source || ['tournament','event'].includes(prize.source))}
       />
     )}
   </>);

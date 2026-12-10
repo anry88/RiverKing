@@ -97,7 +97,8 @@ function Header({me,lang,onEditNickname,onOpenLocations,onOpenBaits,onOpenRods,o
   );
 }
 
-function BottomNav({tab,setTab,dailyAvailable,achievementsAvailable}){
+function BottomNav({tab,setTab,dailyAvailable,achievementsAvailable,ratingPrizesAvailable,tournamentPrizesAvailable}){
+  const badges = {shop:dailyAvailable,guide:achievementsAvailable,ratings:ratingPrizesAvailable,tournaments:tournamentPrizesAvailable};
   const items = BOTTOM_NAV_ITEMS.map(item => ({
     ...item,
     label: typeof item.label === 'function' ? item.label() : item.label,
@@ -114,12 +115,7 @@ function BottomNav({tab,setTab,dailyAvailable,achievementsAvailable}){
         >
           <div className="relative">
             <AssetImage src={item.icon} alt="" className={`w-6 h-6 ${tab===item.id ? '' : 'opacity-80'}`} />
-            {dailyAvailable && item.id==='shop' && (
-              <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">
-                !
-              </span>
-            )}
-            {achievementsAvailable && item.id==='guide' && (
+            {badges[item.id] && (
               <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">
                 !
               </span>
@@ -612,7 +608,7 @@ function SegmentedControl({items, value, onChange, className = ''}){
   );
 }
 
-function ClubScreen({active,onClose,me,onReloadProfile,shop=[]}){
+function ClubScreen({active,onClose,me,onReloadProfile,shop=[],prizePanel}){
   const CLUB_CREATE_COST = 1000;
   const CLUB_MIN_WEIGHT = 1000;
   const [mode, setMode] = React.useState('hub');
@@ -1305,6 +1301,7 @@ function ClubScreen({active,onClose,me,onReloadProfile,shop=[]}){
         )}
       </div>
 
+      {prizePanel}
       {chatOpen && (
         <div className="fixed inset-0 z-50">
           <div onClick={()=>setChatOpen(false)} className="absolute inset-0 bg-black/60"></div>

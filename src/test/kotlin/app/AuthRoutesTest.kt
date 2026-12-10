@@ -1,9 +1,13 @@
 package app
 
 import db.Catches
+import db.Clubs
+import db.ClubWeeklyRewards
 import db.DB
 import db.Fish
 import db.Locations
+import db.UserPrizes
+import db.Users
 import io.ktor.client.call.body
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.bearerAuth
@@ -31,6 +35,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.jetbrains.exposed.sql.SortOrder
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.insert
+import org.jetbrains.exposed.sql.insertAndGetId
 import org.jetbrains.exposed.sql.select
 import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.transactions.transaction
@@ -104,6 +109,57 @@ class AuthRoutesTest {
         val fallbackUrl: String? = null,
         val downloadFileName: String? = null,
     )
+
+    @Test
+    fun `player claims pending prizes by source and each grant is applied once`() = testApplication {
+        application { installAuthTestModule(testEnv("pending-prizes")) }
+        val player = registerPasswordUser(client, "prizes.qa", "password123")
+        val uid = player.user.id
+        val now = Instant.now()
+        val tournament = TournamentService().createTournament(
+            nameRu = "Кубок", nameEn = "Cup", start = now.minusSeconds(7200), end = now.minusSeconds(3600),
+            fish = null, location = null, metric = "largest", prizePlaces = 1, prizes = "[]",
+        )
+        val (tournamentPrize, clubPrize, originalCoins) = transaction {
+            val club = Clubs.insertAndGetId {
+                it[name] = "Prize Club"
+                it[presidentId] = uid
+            }
+            val tournamentPrize = UserPrizes.insertAndGetId {
+                it[userId] = uid
+                it[tournamentId] = tournament
+                it[packageId] = "bundle_whale"
+                it[rank] = 1
+            }
+            val clubPrize = ClubWeeklyRewards.insertAndGetId {
+                it[userId] = uid
+                it[clubId] = club
+                it[weekStart] = LocalDate.now(ZoneId.of("UTC"))
+                it[coins] = 50
+            }
+            Triple(tournamentPrize.value, clubPrize.value, Users.select { Users.id eq uid }.single()[Users.coins])
+        }
+        assertEquals(tournamentPrize, clubPrize, "fixture uses overlapping source IDs")
+        suspend fun pending() = json.parseToJsonElement(client.get("/api/prizes") {
+            bearerAuth(player.accessToken)
+            androidClientHeaders()
+        }.bodyAsText()).jsonArray
+        suspend fun claim(source: String) = client.post("/api/prizes/$tournamentPrize/claim?source=$source") {
+            bearerAuth(player.accessToken)
+            androidClientHeaders()
+        }.status
+
+        val prizes = pending().associateBy { it.jsonObject["source"]?.jsonPrimitive?.content ?: "tournament" }
+        assertEquals(setOf("club", "tournament"), prizes.keys)
+        assertEquals("Whale Crate", prizes.getValue("tournament").jsonObject.getValue("displayName").jsonPrimitive.content)
+        assertEquals(HttpStatusCode.OK, claim("tournament"))
+        assertEquals(HttpStatusCode.BadRequest, claim("tournament"))
+        assertEquals("club", pending().single().jsonObject.getValue("source").jsonPrimitive.content)
+        assertEquals(HttpStatusCode.OK, claim("club"))
+        assertEquals(HttpStatusCode.BadRequest, claim("club"))
+        assertEquals(0, pending().size)
+        assertEquals(originalCoins + 50, transaction { Users.select { Users.id eq uid }.single()[Users.coins] })
+    }
 
     @Test
     fun `durable fishing state and repeat start are private and stable`() = testApplication {

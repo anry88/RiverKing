@@ -1,5 +1,8 @@
 package service
 
+import db.Users
+import org.jetbrains.exposed.sql.select
+import org.jetbrains.exposed.sql.transactions.transaction
 import java.time.Instant
 
 class PrizeService(
@@ -24,31 +27,38 @@ class PrizeService(
             .sortedWith(compareByDescending<UserPrize> { it.coins ?: 0 }.thenBy { it.rank })
     }
 
-    fun claimPrize(userId: Long, prizeId: Long, fishing: FishingService): Pair<List<FishingService.LureDTO>, Long?> {
-        return when {
-            events?.isEncodedPrizeId(prizeId) == true -> events.claimPrize(userId, prizeId, fishing)
-            prizeId == RATING_AGGREGATE_PRIZE_ID -> {
-                val coins = ratingPrizes.claimAll(userId)
+    fun claimPrize(
+        userId: Long,
+        prizeId: Long,
+        fishing: FishingService,
+        source: PrizeSource? = null,
+    ): Pair<List<FishingService.LureDTO>, Long?> = transaction {
+        // Serialize claims by account and commit the grant and claimed flag together.
+        Users.select { Users.id eq userId }.forUpdate().single()
+        val prizeSource = source ?: when {
+            events?.isEncodedPrizeId(prizeId) == true -> PrizeSource.EVENT
+            prizeId < 0 -> PrizeSource.RATING
+            clubs.hasPendingReward(userId, prizeId) -> PrizeSource.CLUB
+            else -> PrizeSource.TOURNAMENT
+        }
+        when (prizeSource) {
+            PrizeSource.EVENT -> checkNotNull(events).claimPrize(userId, prizeId, fishing)
+            PrizeSource.RATING -> {
+                require(prizeId < 0 && events?.isEncodedPrizeId(prizeId) != true)
+                val coins = if (prizeId == RATING_AGGREGATE_PRIZE_ID) ratingPrizes.claimAll(userId)
+                else ratingPrizes.claimPrize(userId, -prizeId)
                 if (coins > 0) {
                     fishing.addCoins(userId, coins)
                     clubs.addContribution(userId, coins)
                 }
                 Pair(emptyList(), null)
             }
-            prizeId < 0 -> {
-                val coins = ratingPrizes.claimPrize(userId, -prizeId)
-                if (coins > 0) {
-                    fishing.addCoins(userId, coins)
-                    clubs.addContribution(userId, coins)
-                }
-                Pair(emptyList(), null)
-            }
-            clubs.hasPendingReward(userId, prizeId) -> {
+            PrizeSource.CLUB -> {
                 val coins = clubs.claimReward(userId, prizeId)
                 if (coins > 0) fishing.addCoins(userId, coins)
                 Pair(emptyList(), null)
             }
-            else -> tournaments.claimPrize(userId, prizeId, fishing)
+            PrizeSource.TOURNAMENT -> tournaments.claimPrize(userId, prizeId, fishing)
         }
     }
 }

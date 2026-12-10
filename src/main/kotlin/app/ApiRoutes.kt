@@ -338,6 +338,7 @@ fun Application.apiRoutes(
         val coins: Int? = null,
         val source: String = PrizeSource.TOURNAMENT.name.lowercase(),
         val sourceLabel: String? = null,
+        val displayName: String? = null,
     )
 
     @Serializable
@@ -1528,6 +1529,7 @@ fun Application.apiRoutes(
                     it.coins,
                     it.source.name.lowercase(),
                     it.sourceLabel,
+                    fishing.findPack(it.packageId)?.let { pack -> I18n.text(pack.name, language) },
                 )
             }
             call.respond(pending)
@@ -1536,8 +1538,14 @@ fun Application.apiRoutes(
         post("/api/prizes/{id}/claim") {
             val id = call.parameters["id"]?.toLongOrNull() ?: return@post call.respond(HttpStatusCode.BadRequest)
             val uid = call.requireUserId() ?: return@post call.respond(HttpStatusCode.Unauthorized)
+            val source = call.request.queryParameters["source"]?.let { name ->
+                PrizeSource.entries.find { it.name.equals(name, ignoreCase = true) }
+                    ?: return@post call.respond(HttpStatusCode.BadRequest)
+            }
             val (lures, current) = try {
-                onDb { prizeService.claimPrize(uid, id, fishing) }
+                onDb { prizeService.claimPrize(uid, id, fishing, source) }
+            } catch (e: CancellationException) {
+                throw e
             } catch (_: Exception) { return@post call.respond(HttpStatusCode.BadRequest) }
             val language = onDbTransaction { Users.select { Users.id eq uid }.single()[Users.language] }
             val lures2 = lures.map {
