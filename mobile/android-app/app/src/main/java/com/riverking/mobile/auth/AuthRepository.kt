@@ -59,10 +59,8 @@ class AuthRepository(
     }
 
     private val client = HttpClient(io.ktor.client.engine.okhttp.OkHttp) {
-        if (BuildConfig.DURABLE_FISHING_V2) {
-            // The v2 command runner owns retry policy; don't hide retries in the engine.
-            engine { config { retryOnConnectionFailure(false) } }
-        }
+        // The fishing command runner owns retries; legacy writes are never replayed.
+        engine { config { retryOnConnectionFailure(false) } }
         expectSuccess = true
         install(ContentNegotiation) {
             json(json)
@@ -98,9 +96,8 @@ class AuthRepository(
         sessionStore.read() ?: return null
         return try {
             withFreshAccessToken { accessToken -> api.me(accessToken) }
-        } catch (error: AppUpgradeRequiredException) {
-            throw error
-        } catch (error: Throwable) {
+        } catch (error: ClientRequestException) {
+            if (error.response.status != HttpStatusCode.Unauthorized) throw error
             sessionStore.clear()
             null
         }

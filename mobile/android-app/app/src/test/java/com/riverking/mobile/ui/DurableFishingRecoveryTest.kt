@@ -6,6 +6,7 @@ import com.riverking.mobile.auth.DurableFishingStateDto
 import com.riverking.mobile.auth.PendingFishingFinish
 import com.riverking.mobile.auth.HookRequestDto
 import com.riverking.mobile.auth.HookResultDto
+import com.riverking.mobile.auth.MeResponseDto
 import java.io.IOException
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
@@ -16,6 +17,17 @@ class DurableFishingRecoveryTest {
     private val castId = "350855af-6f0b-4886-8498-f898e5d67fb6"
     private val pending = PendingFishingFinish(12, castId, CastRequestDto(7, 0.42, true), 1000)
     private val savedCatch = CastResultDto(caught = true, coins = 15)
+
+    @Test
+    fun `release profile uses recovery capability when the backend supports it`() {
+        val json = Json { ignoreUnknownKeys = true }
+        val older = json.decodeFromString<MeResponseDto>("""{"id":12,"needsNickname":false}""")
+        val current = json.decodeFromString<MeResponseDto>(
+            """{"id":12,"needsNickname":false,"capabilities":{"play":true,"recoverFishing":true}}""",
+        )
+        assertFalse(older.capabilities.recoverFishing)
+        assertTrue(current.capabilities.recoverFishing)
+    }
 
     @Test
     fun `finalized is read without replaying finish`() = runBlocking {

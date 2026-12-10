@@ -43,6 +43,11 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
   const bobberGate = new Promise(r=>{releaseBobber=r;});
   page.on('pageerror',e=>errors.push(e.message));
   await page.addInitScript(()=>{
+    const setItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function(key,value){
+      if(this===window.localStorage && key==='rk.pending.finish.v2') window.fixtureSavedFinish=true;
+      return setItem.call(this,key,value);
+    };
     new MutationObserver(()=>{
       if(document.querySelector('[data-fishing-recovery]')) window.fixtureSawRecovery=true;
     }).observe(document,{childList:true,subtree:true});
@@ -184,6 +189,7 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
       console.log((mini?'Mini App safe area and toggle':'Browser header and fishing geometry')+': RIV layout regression passed');
     }
     assert.equal(requests.filter(r=>boards.includes(r.path)).length,0,'no current boards on startup');
+    assert.equal(await page.locator('.bite-splash-bite').count(),0,'idle bobber has no bite signal');
     const autoCastToggle = autoCast ? page.getByRole('button',{name:/Auto cast/i}) : null;
     if(autoCastToggle){
       await autoCastToggle.click();
@@ -239,6 +245,7 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
       console.log('v2 hook result restored: '+hookLoss+' lost reply, same cast and payload, no text');
     }
     await page.locator('.bite-splash-tap').waitFor();
+    assert.equal(await page.locator('.bite-splash-bite').count(),0,'the bite signal stops after hooking');
     const legacyRecheck = recoveryMode===-1 ?
       page.waitForResponse(r=>new URL(r.url()).pathname==='/api/me') : null;
     await page.mouse.click(box.x+box.width*0.55,box.y+box.height*0.46);
@@ -255,6 +262,7 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
     assert.ok(count('okun')>0,'actual fish art loaded');
     assert.equal(requests.filter(r=>boards.includes(r.path)).length,0,'no live standings while fishing');
     if(durable){
+      assert.equal(await page.evaluate(()=>window.fixtureSavedFinish),true,'the submitted finish survives reopening');
       sawRecovery = await page.evaluate(()=>Boolean(window.fixtureSawRecovery));
       assert.equal(sawRecovery,recoveryMode>=2,'show only the quiet indicator after repeated failures');
       assert.equal(await page.locator('[data-fishing-recovery]').count(),0,'remove the indicator after recovery');
@@ -299,16 +307,25 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
   } finally { releaseStart(); releaseBobber(); await ctx.close(); }
 }
 
-async function reloadPendingFinish(browser, phase) {
+async function reloadPendingFinish(browser, phase, reopen = false) {
   const ctx = await browser.newContext({viewport:{width:390,height:844}});
-  const page = await ctx.newPage();
   const id = 'f4a7f920-3c48-4c83-943d-f18932abca3a';
   const command = {wait:8,reaction:0.4,success:true};
   const receipt = {caught:true,autoFish:false,totalCoins:104,coins:4,
     catch:{id:99,fishId:10,fish:'Окунь',rarity:'COMMON',weight:1,location:'Pond'}};
   const statePath = '/api/fishing/v2/'+id;
   const query = [];
-  await page.addInitScript(({id,command,phase})=>{
+  if(reopen){
+    const previousPage = await ctx.newPage();
+    await previousPage.route(origin+'/reopen-fixture',route=>route.fulfill({contentType:'text/html',body:''}));
+    await previousPage.goto(origin+'/reopen-fixture');
+    await previousPage.evaluate(({id,command})=>{
+      localStorage.setItem('rk.pending.finish.v2',JSON.stringify({castId:id,owner:70001,command,savedAt:Date.now()}));
+    },{id,command});
+    await previousPage.close();
+  }
+  const page = await ctx.newPage();
+  if(!reopen) await page.addInitScript(({id,command,phase})=>{
     if(sessionStorage.getItem('riv59-fixture-seeded')) return;
     sessionStorage.setItem('riv59-fixture-seeded','1');
     sessionStorage.setItem('rk.pending.finish.v2',JSON.stringify({
@@ -336,7 +353,7 @@ async function reloadPendingFinish(browser, phase) {
   try {
     await page.goto(origin+'/app');
     await page.locator(stage).waitFor();
-    await page.waitForFunction(()=>sessionStorage.getItem('rk.pending.finish.v2')===null);
+    await page.waitForFunction(reopen=>(reopen?localStorage:sessionStorage).getItem('rk.pending.finish.v2')===null,reopen);
     if(phase==='other-owner'){
       assert.deepEqual(query,[],'never query or replay a previous account');
     }else if(phase==='finalized'){
@@ -348,14 +365,14 @@ async function reloadPendingFinish(browser, phase) {
     await page.reload();
     await page.locator(stage).waitFor();
     assert.equal(query.length, phase==='other-owner'?0:phase==='finalized'?1:2,'settled journal is not sent again after reload');
-    console.log('Reload '+phase+': checked server before replay; account scope preserved');
+    console.log((reopen?'Reopen ':'Reload ')+phase+': checked server before replay; account scope preserved');
   } finally { await ctx.close(); }
 }
 
 (async()=>{
   const executablePath=process.env.RIV_CHROME;
   const browser=await chromium.launch({headless:true,executablePath});
-  try { await scenario(browser,false,false); await scenario(browser,true,true); await scenario(browser,false,true,0,0,0,true); await scenario(browser,true,false,-1); await scenario(browser,false,false,1); await scenario(browser,true,false,2); await scenario(browser,false,false,0,1); await scenario(browser,false,false,0,0,1); for(const phase of ["finalized","hooked","other-owner"]) await reloadPendingFinish(browser,phase); }
+  try { await scenario(browser,false,false); await scenario(browser,true,true); await scenario(browser,false,true,0,0,0,true); await scenario(browser,true,false,-1); await scenario(browser,false,false,1); await scenario(browser,true,false,2); await scenario(browser,false,false,0,1); await scenario(browser,false,false,0,0,1); for(const phase of ["finalized","hooked","other-owner"]) await reloadPendingFinish(browser,phase); for(const phase of ["finalized","hooked"]) await reloadPendingFinish(browser,phase,true); }
   finally { await browser.close(); }
 })().catch(err=>{console.error(err);process.exitCode=1;});
 

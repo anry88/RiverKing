@@ -176,6 +176,13 @@ class AuthRoutesTest {
         }
         val player = register("durable.qa")
         val other = register("durable.other")
+        val profile = client.get("/api/me") {
+            androidClientHeaders()
+            bearerAuth(player)
+        }
+        assertEquals(HttpStatusCode.OK, profile.status)
+        val capabilities = json.parseToJsonElement(profile.bodyAsText()).jsonObject.getValue("capabilities").jsonObject
+        assertTrue(capabilities.getValue("recoverFishing").jsonPrimitive.boolean)
         val operation = java.util.UUID.randomUUID()
         val issued = System.currentTimeMillis()
         suspend fun start(art: Boolean) = client.post("/api/fishing/v2/start") {

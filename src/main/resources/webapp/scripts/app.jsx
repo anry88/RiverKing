@@ -4,38 +4,49 @@ const APP_CONFIG = window.APP_CONFIG || {};
 const APP_DEV_MODE = APP_CONFIG.devMode === true;
 const DURABLE_FISHING = APP_CONFIG.durableFishingV2 === true && typeof globalThis.crypto?.randomUUID === 'function';
 const PENDING_FINISH_KEY = 'rk.pending.finish.v2';
+const FINISH_STORES = ['localStorage','sessionStorage'];
 
 function forgetPendingFinish(owner, castId){
-  try{
-    const pending = JSON.parse(sessionStorage.getItem(PENDING_FINISH_KEY));
-    if(pending?.owner===owner && pending?.castId===castId) sessionStorage.removeItem(PENDING_FINISH_KEY);
-  }catch(e){}
+  for(const name of FINISH_STORES){
+    try{
+      const storage = window[name];
+      const pending = JSON.parse(storage.getItem(PENDING_FINISH_KEY));
+      if(pending?.owner===owner && pending?.castId===castId) storage.removeItem(PENDING_FINISH_KEY);
+    }catch(e){}
+  }
 }
 
 function readPendingFinish(owner){
-  try{
-    const pending = JSON.parse(sessionStorage.getItem(PENDING_FINISH_KEY));
-    if(!pending) return null;
-    const c = pending.command, age = Date.now()-pending.savedAt;
-    if(pending.owner!==owner || typeof pending.castId!=='string' ||
-      !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(pending.castId) ||
-      !Number.isFinite(age) || age<0 || age>=86400000 ||
-      !Number.isInteger(c?.wait) || c.wait<5 || c.wait>30 ||
-      !Number.isFinite(c?.reaction) || typeof c?.success!=='boolean'){
-      sessionStorage.removeItem(PENDING_FINISH_KEY);
-      return null;
-    }
-    return {owner,castId:pending.castId,command:{wait:c.wait,reaction:c.reaction,success:c.success}};
-  }catch(e){ return null; }
+  for(const name of FINISH_STORES){
+    try{
+      const storage = window[name];
+      const pending = JSON.parse(storage.getItem(PENDING_FINISH_KEY));
+      if(!pending) continue;
+      const c = pending.command, age = Date.now()-pending.savedAt;
+      if(pending.owner!==owner || typeof pending.castId!=='string' ||
+        !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(pending.castId) ||
+        !Number.isFinite(age) || age<0 || age>=86400000 ||
+        !Number.isInteger(c?.wait) || c.wait<5 || c.wait>30 ||
+        !Number.isFinite(c?.reaction) || typeof c?.success!=='boolean'){
+        storage.removeItem(PENDING_FINISH_KEY);
+        continue;
+      }
+      return {owner,castId:pending.castId,command:{wait:c.wait,reaction:c.reaction,success:c.success}};
+    }catch(e){}
+  }
+  return null;
 }
 
 function rememberPendingFinish(owner,castId,command){
-  // No session token, profile data, or auth material. Storage is tab-local.
-  try{
-    const previous = readPendingFinish(owner);
-    if(previous?.castId===castId) return;
-    sessionStorage.setItem(PENDING_FINISH_KEY,JSON.stringify({owner,castId,command,savedAt:Date.now()}));
-  }catch(e){}
+  const previous = readPendingFinish(owner);
+  if(previous?.castId===castId) return;
+  const entry = JSON.stringify({owner,castId,command,savedAt:Date.now()});
+  for(const name of FINISH_STORES){
+    try{
+      window[name].setItem(PENDING_FINISH_KEY,entry);
+      return;
+    }catch(e){}
+  }
 }
 
 const TELEGRAM_BOT_NAME = APP_CONFIG.botName || 'river_king_bot';
@@ -1074,8 +1085,8 @@ function App(){
     return ()=>{ cancelled = true; controller.abort(); };
   },[]);
 
-  // On reload, consult the server before considering a replay of the one
-  // finalization that this same tab had already submitted. Never restore a
+  // On reopen, consult the server before considering a replay of the one
+  // finalization that the same player had already submitted. Never restore a
   // locally guessed phase or send start / hook on behalf of a closed page.
   React.useEffect(()=>{
     const owner = me?.id;

@@ -111,6 +111,9 @@ class AppUpgradeRequiredException(
 ) : RuntimeException("app_update_required", cause)
 
 @Serializable
+data class MeCapabilitiesDto(val recoverFishing: Boolean = false)
+
+@Serializable
 data class MeResponseDto(
     val id: Long,
     val username: String? = null,
@@ -135,6 +138,7 @@ data class MeResponseDto(
     val dailyStreak: Int = 0,
     val dailyRewards: List<List<DailyRewardItemDto>> = emptyList(),
     val autoFish: Boolean = false,
+    val capabilities: MeCapabilitiesDto = MeCapabilitiesDto(),
 )
 
 data class StoredSession(

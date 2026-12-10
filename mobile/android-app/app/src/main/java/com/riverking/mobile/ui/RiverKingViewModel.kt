@@ -263,7 +263,7 @@ class RiverKingViewModel(
     private fun newGuideCache() = GuideRequestCache(viewModelScope, repository::loadGuide)
 
     private var guideCache = newGuideCache()
-    private val durableFishing = BuildConfig.DEBUG && BuildConfig.DISTRIBUTION_CHANNEL == "direct" && BuildConfig.DURABLE_FISHING_V2
+    private val debugFishingRecovery = BuildConfig.DEBUG && BuildConfig.DISTRIBUTION_CHANNEL == "direct" && BuildConfig.DURABLE_FISHING_V2
     private var fishingRequestJob: Job? = null
     private var activeDurableCast: String? = null
 
@@ -559,10 +559,10 @@ class RiverKingViewModel(
             if (waitForPreviousCast) repository.activeCastRetryMillis(error) else null
         }, submit = submit)
 
-    private suspend fun fishingFailureMessage(error: Throwable): String? {
+    private suspend fun fishingFailureMessage(error: Throwable, durable: Boolean = activeDurableCast != null): String? {
         if (error is CancellationException) throw error
         val uncertain = error is Exception && repository.isAmbiguousFishingFailure(error)
-        if (uncertain || error is MissingDurableCast || (durableFishing && repository.isSettledFishingConflict(error))) return null
+        if (uncertain || error is MissingDurableCast || (durable && repository.isSettledFishingConflict(error))) return null
         return describeError(error)
     }
 
@@ -578,6 +578,7 @@ class RiverKingViewModel(
         }
 
         val castSpot = visualSpot ?: randomFishingCastSpot()
+        val durable = me.capabilities.recoverFishing || debugFishingRecovery
         fishingRequestJob = viewModelScope.launch {
             _state.update {
                 it.copy(
@@ -597,7 +598,7 @@ class RiverKingViewModel(
                 )
             }
             try {
-                val start = if (durableFishing) {
+                val start = if (durable) {
                     val command = DurableStartRequestDto(UUID.randomUUID().toString(), System.currentTimeMillis())
                     replayDurableFishing(command, waitForPreviousCast = true, submit = repository::durableStart).also {
                         activeDurableCast = UUID.fromString(it.castId).toString()
@@ -633,7 +634,7 @@ class RiverKingViewModel(
                 }
                 launchWaitCountdown(waitSeconds)
             } catch (error: Throwable) {
-                val message = fishingFailureMessage(error)
+                val message = fishingFailureMessage(error, durable)
                 activeDurableCast = null
                 _state.update {
                     it.copy(
@@ -1702,7 +1703,6 @@ class RiverKingViewModel(
     }
 
     private fun resumePendingFishingFinish(ownerId: Long, onSettled: (() -> Unit)? = null): Boolean {
-        if (!durableFishing) return false
         val pending = repository.pendingFishingFinish() ?: return false
         val now = System.currentTimeMillis()
         if (!pending.canRecover(ownerId, now)) {
@@ -2003,8 +2003,8 @@ class RiverKingViewModel(
         fishingRequestJob = viewModelScope.launch {
             _state.update { it.copy(fishing = it.fishing.copy(phase = FishingPhase.RESOLVING)) }
             try {
-                val result = if (durableFishing) {
-                    val id = activeDurableCast ?: throw MissingDurableCast()
+                val id = activeDurableCast
+                val result = if (id != null) {
                     replayDurableFishing(HookRequestDto(wait, reaction), submit = reconcileFishingCommand(
                         id,
                         writablePhase = "waiting",
@@ -2088,8 +2088,8 @@ class RiverKingViewModel(
             try {
                 val previousCaughtFishIds = state.value.me?.caughtFishIds.orEmpty()
                 val command = CastRequestDto(state.value.fishing.castWaitSeconds, hookReactionSeconds, success)
-                val cast = if (durableFishing) {
-                    val id = activeDurableCast ?: throw MissingDurableCast()
+                val id = activeDurableCast
+                val cast = if (id != null) {
                     val ownerId = state.value.me?.id ?: throw MissingDurableCast()
                     val original = PendingFishingFinish(ownerId, id, command, System.currentTimeMillis())
                     if (!repository.rememberFishingFinish(original)) throw MissingDurableCast()

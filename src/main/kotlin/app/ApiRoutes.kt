@@ -112,6 +112,7 @@ data class MeCapabilitiesDTO(
     val shareCatchToTelegram: Boolean,
     /** Payment methods the server accepts for the credential that authenticated this request. */
     val shop: List<String>,
+    val recoverFishing: Boolean = false,
 )
 
 @Serializable
@@ -910,6 +911,7 @@ fun Application.apiRoutes(
             telegramNotifications = telegramLinked,
             shareCatchToTelegram = telegramLinked,
             shop = paymentMethods,
+            recoverFishing = authContext.channel == AuthChannel.BEARER,
         )
 
         return MeResp(
