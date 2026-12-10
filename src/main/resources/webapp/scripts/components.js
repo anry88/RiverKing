@@ -28,9 +28,9 @@ function StatChip({icon,label,value,active=false,onClick}){
   );
 }
 
-function Header({me,lang,onEditNickname,onOpenLocations,onOpenBaits,onOpenRods,onToggleLanguage,onOpenAccount}){
+function Header({me,castLureId,lang,onEditNickname,onOpenLocations,onOpenBaits,onOpenRods,onToggleLanguage,onOpenAccount}){
   const currentLoc = (me.locations.find(x=>x.id===me.locationId)||{}).name||'—';
-  const curLure = me.lures.find(l=>l.id===me.currentLureId);
+  const curLure = me.lures.find(l=>l.id===(castLureId ?? me.currentLureId));
   const lureName = curLure?.displayName || (curLure ? translateLure(curLure.name) : null);
   const lureVal = curLure? `${lureName} (${curLure.qty})` : '—';
   const lureIconPath = curLure ? getLureIcon(curLure) : null;

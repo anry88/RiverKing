@@ -614,8 +614,8 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
   const lineClipHeight = Math.max(0, Math.min(h, waterlineY));
   const shouldClipLine = !proMode && isCastInWater && lineClipHeight > 0 && w > 0;
   const currentLure = React.useMemo(() => (
-    Array.isArray(me?.lures) ? me.lures.find(l => l.id === me.currentLureId) : null
-  ), [me?.lures, me?.currentLureId]);
+    Array.isArray(me?.lures) ? me.lures.find(l => l.id === (castSpot?.lureId ?? me.currentLureId)) : null
+  ), [me?.lures, me?.currentLureId, castSpot?.lureId]);
   const currentLureIcon = React.useMemo(() => {
     if (!currentLure || typeof window.getLureIcon !== 'function') return null;
     return window.getLureIcon(currentLure);

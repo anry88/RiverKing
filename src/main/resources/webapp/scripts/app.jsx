@@ -747,6 +747,7 @@ function App(){
   const [autoCast,setAutoCast] = React.useState(()=>{ try{ return localStorage.getItem('autoCast')==='1'; }catch(e){ return false; }});
   const autoCastRef = React.useRef(autoCast);
   const autoCastTimeoutRef = React.useRef(null);
+  const lureSelectingRef = React.useRef(false);
   const proFishingMode = true;
   const [currentCastSpot,setCurrentCastSpot] = React.useState(null);
   const [castReady,setCastReady] = React.useState(true);
@@ -1863,9 +1864,16 @@ function App(){
     }
   }
 
+  function stopAutoCast(){
+    autoCastRef.current = false;
+    clearTimeout(autoCastTimeoutRef.current);
+    autoCastTimeoutRef.current = null;
+    setAutoCast(false);
+  }
+
   async function cast(auto=false, visualSpot=null){
-    if(!auto && !castReadyRef.current) return;
-    if(castingRef.current || firstCastPendingRef.current || !me) return;
+    if(auto ? !autoCastRef.current : !castReadyRef.current) return;
+    if(castingRef.current || firstCastPendingRef.current || lureSelectingRef.current || !me) return;
     const curId = me.currentLureId;
     const curLure = me.lures.find(l=>l.id===curId);
     if(!curLure || curLure.qty<=0){ setError(t('noBaits')); return; }
@@ -1887,6 +1895,7 @@ function App(){
       }
       if(!('currentLureId' in data)) throw new Error('fishing_unconfirmed');
       const {currentLureId, catchArtHint} = data;
+      if(currentLureId!==curId) stopAutoCast();
       fishArtHint = catchArtHint;
       setMe(p=>({
         ...p,
@@ -1907,7 +1916,7 @@ function App(){
       firstCastPendingRef.current = false;
     }
     castingRef.current = true;
-    setCurrentCastSpot(nextCastSpot);
+    setCurrentCastSpot({...nextCastSpot,lureId:curId});
     setCasting(true);
     setResult(null);
     if(castContext) scheduleCatchArt(fishArtHint, castContext);
@@ -2111,6 +2120,7 @@ function App(){
         )}
         <Header
           me={me}
+          castLureId={currentCastSpot?.lureId}
           lang={me.language}
           onEditNickname={()=>setNickOpen(true)}
           onOpenLocations={!casting ? ()=>setDrawerOpen(true) : undefined}
@@ -2294,7 +2304,9 @@ function App(){
         />
         <LocationsDrawer open={drawerOpen} onClose={()=>setDrawerOpen(false)} me={me} onSelect={selectLocation} />
         <BaitsDrawer open={baitsOpen} onClose={()=>setBaitsOpen(false)} me={me} onSelect={async id=>{
-          const lureChanged = id !== me.currentLureId;
+          if(id===me.currentLureId || castingRef.current || firstCastPendingRef.current || lureSelectingRef.current) return;
+          lureSelectingRef.current = true;
+          stopAutoCast();
           try{
             const r = await fetch(`/api/lure/`+id,{method:'POST',credentials:'include'});
             if(!r.ok){
@@ -2302,18 +2314,12 @@ function App(){
               throw 0;
             }
             setMe(p=>({...p,currentLureId:id}));
-            // RIV-41: a new lure needs an explicit opt-in before auto-casting
-            // continues, so the player does not keep casting an unsuitable bait.
-            if(lureChanged && autoCastRef.current){
-              autoCastRef.current = false;
-              clearTimeout(autoCastTimeoutRef.current);
-              autoCastTimeoutRef.current = null;
-              setAutoCast(false);
-            }
           }catch(e){
             setError(e.message==='unauthorized'
               ? t('authRequired')
               : t('selectBaitFailed'));
+          }finally{
+            lureSelectingRef.current = false;
           }
         }} />
         <RodsDrawer open={rodsOpen} onClose={()=>setRodsOpen(false)} me={me}

@@ -24,6 +24,7 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
   const durable = recoveryMode>0 || hookLoss>0 || startLoss>0;
   const layoutCheck = !durable && !autoCast && recoveryMode === 0;
   const profile = profileFor(autoCast || (layoutCheck && mini));
+  if(switchBait) profile.lures = profile.lures.map(lure=>lure.id===1 ? {...lure,qty:1} : lure);
   let prizes = layoutCheck ? [
     {id:41,packageId:'bundle_whale',displayName:'Whale Crate',qty:1},
     {id:42,packageId:'coins',coins:25,qty:25}
@@ -38,8 +39,8 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
   page.setDefaultTimeout(8000);
   const requests = [];
   const errors = [];
-  let releaseStart, releaseBobber, cast;
-  const startGate = new Promise(r=>{releaseStart=r;});
+  let releaseBait, releaseBobber, cast;
+  const baitGate = new Promise(r=>{releaseBait=r;});
   const bobberGate = new Promise(r=>{releaseBobber=r;});
   page.on('pageerror',e=>errors.push(e.message));
   await page.addInitScript(()=>{
@@ -83,14 +84,16 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
     }
     if(p==='/api/start-cast'||p==='/api/fishing/v2/start'){
       startBodies.push(req.request().postData());
-      if(switchBait) await startGate;
       if(durable && startLoss>0 && startBodies.length<=startLoss) return req.abort('connectionreset');
-      const result={currentLureId:switchBait?2:1,catchArtHint:'Щука'};
+      const result={currentLureId:switchBait?2:1,lureChanged:switchBait,catchArtHint:'Щука'};
       return json(durable?{castId:knownId,result}:result);
     }
     if(layoutCheck && mini && p.includes('/web-startup/menu/bobber-')) await bobberGate;
     if(p==='/fixture/broken.png') return req.fulfill({status:404});
-    if(p==='/api/lure/2') return json({ok:true});
+    if(p==='/api/lure/2') {
+      if(autoCast && !switchBait) await baitGate;
+      return json({ok:true});
+    }
     if(p==='/api/hook'||p.endsWith('/'+knownId+'/hook')) {
       hookBodies.push(req.request().postData());
       if(durable && hookLoss>0 && hookBodies.length<=hookLoss) return req.abort('connectionreset');
@@ -230,18 +233,15 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
     await startSeen;
     assert.equal(count('schuka'),0,'must not preload before start-cast response');
     if(switchBait) {
-      await page.getByRole('button',{name:/Baits.*Fixture Worm/i}).click();
-      await page.getByRole('button',{name:/Fixture Maggot/i}).click();
-      await page.getByRole('button',{name:/Baits.*Fixture Maggot/i}).waitFor();
+      await page.getByRole('button',{name:/Baits.*Fixture Worm.*\(0\)/i}).waitFor();
       if(autoCastToggle){
         await page.waitForFunction(()=>{
           const button = [...document.querySelectorAll('button[aria-pressed]')]
             .find(el=>/Auto cast/i.test(el.textContent||''));
           return button?.getAttribute('aria-pressed')==='false';
         });
-        assert.equal(await autoCastToggle.getAttribute('aria-pressed'),'false','lure change stops auto-cast');
+        assert.equal(await autoCastToggle.getAttribute('aria-pressed'),'false','using the last lure stops auto-cast');
       }
-      releaseStart();
     }
     if (!switchBait) {
       await page.waitForEvent('response',{predicate:r=>r.url().includes('schuka')});
@@ -280,6 +280,7 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
       return;
     }
     await page.waitForFunction(()=>document.body.innerText.includes('104'));
+    if(switchBait) await page.getByRole('button',{name:/Baits.*Fixture Maggot/i}).waitFor();
     assert.equal(cast?.success,true,'fixture confirmed the catch after a successful tap');
     assert.ok(count('okun')>0,'actual fish art loaded');
     assert.equal(requests.filter(r=>boards.includes(r.path)).length,0,'no live standings while fishing');
@@ -296,9 +297,17 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
     }
     if(autoCastToggle){
       const startsBefore = requests.filter(r=>['/api/start-cast','/api/fishing/v2/start'].includes(r.path)).length;
+      if(!switchBait){
+        assert.equal(await autoCastToggle.getAttribute('aria-pressed'),'true','same active lure leaves auto-cast on');
+        await page.getByRole('button',{name:/Baits.*Fixture Worm/i}).click();
+        await page.getByRole('button',{name:/Fixture Maggot/i}).click();
+        await page.locator('button[aria-pressed="false"]').filter({hasText:'Auto cast'}).waitFor();
+      }
       await page.waitForTimeout(4500);
       const startsAfter = requests.filter(r=>['/api/start-cast','/api/fishing/v2/start'].includes(r.path)).length;
-      assert.equal(startsAfter,startsBefore,'lure change must stop the scheduled auto-cast');
+      assert.equal(startsAfter,startsBefore,'no automatic cast after lure replacement or while changing it');
+      releaseBait();
+      await page.getByRole('button',{name:/Baits.*Fixture Maggot/i}).waitFor();
       await autoCastToggle.dispatchEvent('click');
       await page.waitForFunction(()=>{
         const button = [...document.querySelectorAll('button[aria-pressed]')]
@@ -326,7 +335,7 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
     }
     assert.deepEqual(errors,[]);
     console.log((mini?'Telegram emulation':'Browser')+': one confirmed catch; stale hint '+(switchBait?'skipped':'not present')+'; 0 board reads while fishing, 2 on entry');
-  } finally { releaseStart(); releaseBobber(); await ctx.close(); }
+  } finally { releaseBait(); releaseBobber(); await ctx.close(); }
 }
 
 async function reloadPendingFinish(browser, phase, reopen = false) {
@@ -394,7 +403,7 @@ async function reloadPendingFinish(browser, phase, reopen = false) {
 (async()=>{
   const executablePath=process.env.RIV_CHROME;
   const browser=await chromium.launch({headless:true,executablePath});
-  try { await scenario(browser,false,false); await scenario(browser,true,true); await scenario(browser,false,true,0,0,0,true); await scenario(browser,true,false,-1); await scenario(browser,false,false,1); await scenario(browser,true,false,2); await scenario(browser,false,false,0,1); await scenario(browser,false,false,0,0,1); for(const phase of ["finalized","hooked","other-owner"]) await reloadPendingFinish(browser,phase); for(const phase of ["finalized","hooked"]) await reloadPendingFinish(browser,phase,true); }
+  try { await scenario(browser,false,false); await scenario(browser,true,true); await scenario(browser,true,true,0,0,0,true); await scenario(browser,true,false,0,0,0,true); await scenario(browser,true,false,-1); await scenario(browser,false,false,1); await scenario(browser,true,false,2); await scenario(browser,false,false,0,1); await scenario(browser,false,false,0,0,1); for(const phase of ["finalized","hooked","other-owner"]) await reloadPendingFinish(browser,phase); for(const phase of ["finalized","hooked"]) await reloadPendingFinish(browser,phase,true); }
   finally { await browser.close(); }
 })().catch(err=>{console.error(err);process.exitCode=1;});
 
