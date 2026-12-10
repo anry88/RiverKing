@@ -1454,8 +1454,8 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
             strokeWidth="3"
             transform={`translate(${floatPx.x} ${Math.max(h * WATER_TOP_REL + 8, floatPx.y + h * 0.02)})`}
             style={{
-              '--ripple-start-radius': `${w * 0.04}px`,
-              '--ripple-end-radius': `${w * (0.12 + fightIntensity * 0.06)}px`,
+              '--ripple-start-radius': `${w * (0.03 + fightIntensity * 0.01)}px`,
+              '--ripple-end-radius': `${w * (0.08 + fightIntensity * 0.10)}px`,
               '--ripple-start-opacity': 0.4 + fightIntensity * 0.18,
               '--ripple-end-opacity': 0.12 + fightIntensity * 0.18
             }}

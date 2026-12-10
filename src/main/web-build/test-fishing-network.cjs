@@ -267,6 +267,9 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
     assert.equal(rings.length,2,'the bite shows the two Android ripple rings');
     assert.ok(rings.every(ring => ring.duration === '1.4s' && ring.radius > 0));
     assert.notEqual(rings[0].delay,rings[1].delay,'the rings expand out of phase');
+    const maxRippleRadiusRatio = () => ripple.evaluate(group =>
+      parseFloat(getComputedStyle(group).getPropertyValue('--ripple-end-radius')) / group.ownerSVGElement.width.baseVal.value);
+    assert.ok(Math.abs(await maxRippleRadiusRatio() - 0.08) < 0.001,'the initial bite has a compact ripple');
     assert.equal(count('schuka'),switchBait?0:1,'stale hint must not fetch after bait change');
     const hook=page.waitForResponse(r=>['/api/hook','/api/fishing/v2/'+knownId+'/hook'].includes(new URL(r.url()).pathname));
     await page.mouse.click(box.x+box.width*0.55,box.y+box.height*0.46);
@@ -280,6 +283,7 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
     }
     await page.locator('[data-fishing-ripple="tap"]').waitFor({state:'attached'});
     assert.equal(await ripple.locator('circle').count(),2,'the two rings continue during reeling');
+    assert.ok(Math.abs(await maxRippleRadiusRatio() - 0.08) < 0.001,'a weak fish keeps the compact ripple during reeling');
     const legacyRecheck = recoveryMode===-1 ?
       page.waitForResponse(r=>new URL(r.url()).pathname==='/api/me') : null;
     await page.mouse.click(box.x+box.width*0.55,box.y+box.height*0.46);
