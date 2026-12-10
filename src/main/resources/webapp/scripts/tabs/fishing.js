@@ -1203,6 +1203,9 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
   }, [biting, casting, resolveCastTarget, tapping]);
 
   const showRipple = w > 0 && (biting || tapping);
+  // Android draws these offsets and stroke widths in physical pixels.
+  const pixelRatio = window.devicePixelRatio || 1;
+  const rippleIntensity = tapping ? fightIntensity : 0;
   const proPointerRef = React.useRef(null);
   const handleProPointerDown = React.useCallback((event) => {
     if (!proMode) return;
@@ -1451,13 +1454,13 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
             aria-hidden="true"
             fill="none"
             stroke="white"
-            strokeWidth="3"
-            transform={`translate(${floatPx.x} ${Math.max(h * WATER_TOP_REL + 8, floatPx.y + h * 0.02)})`}
+            strokeWidth={3 / pixelRatio}
+            transform={`translate(${floatPx.x} ${Math.max(h * WATER_TOP_REL + 8 / pixelRatio, floatPx.y + h * 0.02)})`}
             style={{
-              '--ripple-start-radius': `${w * (0.03 + fightIntensity * 0.01)}px`,
-              '--ripple-end-radius': `${w * (0.08 + fightIntensity * 0.10)}px`,
-              '--ripple-start-opacity': 0.4 + fightIntensity * 0.18,
-              '--ripple-end-opacity': 0.12 + fightIntensity * 0.18
+              '--ripple-start-radius': `${w * 0.04}px`,
+              '--ripple-end-radius': `${w * (0.12 + rippleIntensity * 0.06)}px`,
+              '--ripple-start-opacity': 0.4 + rippleIntensity * 0.18,
+              '--ripple-end-opacity': 0.12 + rippleIntensity * 0.18
             }}
           >
             <circle />

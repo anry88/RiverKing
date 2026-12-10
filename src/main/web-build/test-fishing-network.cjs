@@ -20,7 +20,7 @@ const profileBase = {
   capabilities: { shop:['coins'], clubs:true, tournaments:true }
 };
 const profileFor = autoFish => ({...profileBase, autoFish});
-async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, startLoss=0, autoCast=false) {
+async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, startLoss=0, autoCast=false, struggleIntensity=0) {
   const durable = recoveryMode>0 || hookLoss>0 || startLoss>0;
   const layoutCheck = !durable && !autoCast && recoveryMode === 0;
   const profile = profileFor(autoCast || (layoutCheck && mini));
@@ -34,7 +34,7 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
   const hookBodies = [];
   const startBodies = [];
   let sawRecovery = false;
-  const ctx = await browser.newContext({viewport:layoutCheck&&mini?{width:320,height:670}:{width:390,height:844}, isMobile:true, hasTouch:true});
+  const ctx = await browser.newContext({viewport:layoutCheck&&mini?{width:320,height:670}:{width:390,height:844}, isMobile:true, hasTouch:true, deviceScaleFactor:3});
   const page = await ctx.newPage();
   page.setDefaultTimeout(8000);
   const requests = [];
@@ -98,7 +98,7 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
       hookBodies.push(req.request().postData());
       if(durable && hookLoss>0 && hookBodies.length<=hookLoss) return req.abort('connectionreset');
       return json({success:true,autoFish:autoCast,
-        hookedFish:{fish:'Окунь',rarity:'COMMON'},challenge:{tapGoal:1,durationMs:6000}});
+        hookedFish:{fish:'Окунь',rarity:'COMMON'},challenge:{tapGoal:1,durationMs:6000,struggleIntensity}});
     }
     if(p==='/api/cast'||p.endsWith('/'+knownId+'/finish')) {
       finishBodies.push(req.request().postData());
@@ -269,7 +269,9 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
     assert.notEqual(rings[0].delay,rings[1].delay,'the rings expand out of phase');
     const maxRippleRadiusRatio = () => ripple.evaluate(group =>
       parseFloat(getComputedStyle(group).getPropertyValue('--ripple-end-radius')) / group.ownerSVGElement.width.baseVal.value);
-    assert.ok(Math.abs(await maxRippleRadiusRatio() - 0.08) < 0.001,'the initial bite has a compact ripple');
+    assert.ok(Math.abs(await maxRippleRadiusRatio() - 0.12) < 0.001,'the initial bite uses the Android baseline');
+    const strokeInPixels = await ripple.evaluate(group => Number(group.getAttribute('stroke-width')) * window.devicePixelRatio);
+    assert.equal(strokeInPixels,3,'ring stroke is three physical pixels as on Android');
     assert.equal(count('schuka'),switchBait?0:1,'stale hint must not fetch after bait change');
     const hook=page.waitForResponse(r=>['/api/hook','/api/fishing/v2/'+knownId+'/hook'].includes(new URL(r.url()).pathname));
     await page.mouse.click(box.x+box.width*0.55,box.y+box.height*0.46);
@@ -283,7 +285,8 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
     }
     await page.locator('[data-fishing-ripple="tap"]').waitFor({state:'attached'});
     assert.equal(await ripple.locator('circle').count(),2,'the two rings continue during reeling');
-    assert.ok(Math.abs(await maxRippleRadiusRatio() - 0.08) < 0.001,'a weak fish keeps the compact ripple during reeling');
+    const expectedRadiusRatio = 0.12 + struggleIntensity * 0.06;
+    assert.ok(Math.abs(await maxRippleRadiusRatio() - expectedRadiusRatio) < 0.001,'the rings use the same struggle intensity as Android');
     const legacyRecheck = recoveryMode===-1 ?
       page.waitForResponse(r=>new URL(r.url()).pathname==='/api/me') : null;
     await page.mouse.click(box.x+box.width*0.55,box.y+box.height*0.46);
@@ -420,7 +423,7 @@ async function reloadPendingFinish(browser, phase, reopen = false) {
 (async()=>{
   const executablePath=process.env.RIV_CHROME;
   const browser=await chromium.launch({headless:true,executablePath});
-  try { await scenario(browser,false,false); await scenario(browser,true,true); await scenario(browser,true,true,0,0,0,true); await scenario(browser,true,false,0,0,0,true); await scenario(browser,true,false,-1); await scenario(browser,false,false,1); await scenario(browser,true,false,2); await scenario(browser,false,false,0,1); await scenario(browser,false,false,0,0,1); for(const phase of ["finalized","hooked","other-owner"]) await reloadPendingFinish(browser,phase); for(const phase of ["finalized","hooked"]) await reloadPendingFinish(browser,phase,true); }
+  try { await scenario(browser,false,false); await scenario(browser,true,true,0,0,0,false,9/19); await scenario(browser,true,true,0,0,0,true); await scenario(browser,true,false,0,0,0,true,1); await scenario(browser,true,false,-1); await scenario(browser,false,false,1); await scenario(browser,true,false,2); await scenario(browser,false,false,0,1); await scenario(browser,false,false,0,0,1); for(const phase of ["finalized","hooked","other-owner"]) await reloadPendingFinish(browser,phase); for(const phase of ["finalized","hooked"]) await reloadPendingFinish(browser,phase,true); }
   finally { await browser.close(); }
 })().catch(err=>{console.error(err);process.exitCode=1;});
 
