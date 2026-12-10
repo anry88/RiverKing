@@ -1514,7 +1514,7 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
       )}
 
       <div
-        className="absolute z-40"
+        className={isCastInWater ? 'absolute' : 'absolute z-40'}
         style={{
           left: floatPx.x - bobberRadius,
           top: floatPx.y - bobberRadius,

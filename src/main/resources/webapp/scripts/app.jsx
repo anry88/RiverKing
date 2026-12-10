@@ -4,6 +4,7 @@ const APP_CONFIG = window.APP_CONFIG || {};
 const APP_DEV_MODE = APP_CONFIG.devMode === true;
 const DURABLE_FISHING = APP_CONFIG.durableFishingV2 === true && typeof globalThis.crypto?.randomUUID === 'function';
 const PENDING_FINISH_KEY = 'rk.pending.finish.v2';
+const ACTIVE_CAST_KEY = 'rk.active.cast.v2';
 const FINISH_STORES = ['localStorage','sessionStorage'];
 
 function forgetPendingFinish(owner, castId){
@@ -589,6 +590,9 @@ function App(){
   const durableCastIdRef = React.useRef(null);
   const fishingRequestRef = React.useRef(null);
   const [fishingRecovery,setFishingRecovery] = React.useState(false);
+  const [restoringFinish,setRestoringFinish] = React.useState(false);
+  const [abandoningCastId,setAbandoningCastId] = React.useState(null);
+  const abandoningCastRef = React.useRef(null);
   const resumeScopeRef = React.useRef(null);
 
   React.useEffect(()=>{
@@ -801,7 +805,9 @@ function App(){
     try{
       const meResp = await fetch(`/api/me`,{credentials:'include'});
       if(meResp.ok){
-        setMe(await meResp.json());
+        const profile = await meResp.json();
+        setMe(profile);
+        return profile;
       }
     }catch(e){}
   }, []);
@@ -1086,18 +1092,25 @@ function App(){
     return ()=>{ cancelled = true; controller.abort(); };
   },[]);
 
-  // On reopen, consult the server before considering a replay of the one
-  // finalization that the same player had already submitted. Never restore a
-  // locally guessed phase or send start / hook on behalf of a closed page.
+  // A submitted finish takes precedence. A reload of the casting tab can
+  // discard its own unfinished cast. Other tabs can offer an explicit reset.
   React.useEffect(()=>{
     const owner = me?.id;
     if(!DURABLE_FISHING || owner==null || authRequired || resumeScopeRef.current===owner) return;
     resumeScopeRef.current = owner;
     const pending = readPendingFinish(owner);
-    if(!pending) return;
+    if(!pending){
+      const id = me.activeFishingCastId;
+      try{
+        const reloaded = performance.getEntriesByType('navigation')[0]?.type==='reload';
+        if(reloaded && id && sessionStorage.getItem(ACTIVE_CAST_KEY)===`${owner}:${id}`) abandonInterruptedCast(id);
+      }catch(e){}
+      return ()=>{ resumeScopeRef.current=null; };
+    }
     const controller = new AbortController();
     const {signal} = controller;
     firstCastPendingRef.current = true;
+    setRestoringFinish(true);
     const show = result => {
       if(signal.aborted || !result || typeof result.caught!=='boolean') return;
       if(result.caught && result.catch?.id!=null){
@@ -1157,12 +1170,14 @@ function App(){
         if(!signal.aborted){
           firstCastPendingRef.current=false;
           setFishingRecovery(false);
+          setRestoringFinish(false);
         }
       }
     })();
     return ()=>{
       controller.abort();
       firstCastPendingRef.current=false;
+      setRestoringFinish(false);
       resumeScopeRef.current=null;
     };
   },[me?.id,authRequired]);
@@ -1556,6 +1571,7 @@ function App(){
   }
 
   async function selectLocation(id){
+    if(me.activeFishingCastId) return;
     setError(null);
     try{
       const r = await fetch(`/api/location/`+id,{method:'POST',credentials:'include'});
@@ -1650,6 +1666,30 @@ function App(){
     });
   }
 
+  async function abandonInterruptedCast(castId){
+    if(abandoningCastRef.current || firstCastPendingRef.current || castingRef.current) return;
+    abandoningCastRef.current = castId;
+    setAbandoningCastId(castId);
+    setError(null);
+    const controller = new AbortController();
+    const timeout = setTimeout(()=>controller.abort(),15000);
+    try{
+      const response = await fetch(`/api/fishing/v2/${encodeURIComponent(castId)}/abandon`, {
+        method:'POST',credentials:'include',signal:controller.signal
+      });
+      if(!response.ok || !await reloadProfile()) throw new Error('cast_reset_failed');
+      try{
+        if(sessionStorage.getItem(ACTIVE_CAST_KEY)===`${me.id}:${castId}`) sessionStorage.removeItem(ACTIVE_CAST_KEY);
+      }catch(e){}
+    }catch(e){
+      setError(t('resetCastFailed'));
+    }finally{
+      clearTimeout(timeout);
+      abandoningCastRef.current = null;
+      setAbandoningCastId(null);
+    }
+  }
+
   // Legacy writes are never replayed. An opt-in write may be replayed only
   // with the original cast ID (or start operation ID) and identical body.
   async function sendFishingAction(path, body){
@@ -1709,10 +1749,15 @@ function App(){
           const {r,data} = reply;
           if(stable && r.ok && starting){
             durableCastIdRef.current = data.castId;
+            try{ sessionStorage.setItem(ACTIVE_CAST_KEY,`${me.id}:${data.castId}`); }catch(e){}
             return {r,data:data.result};
           }
           if(finishId && (r.ok || [400,404,409].includes(r.status))) forgetPendingFinish(me?.id,finishId);
-          if(stable && (finishing || (!starting && r.ok && data.success===false))) durableCastIdRef.current = null;
+          if(stable && (finishing || (!starting && r.ok && data.success===false))){
+            const castId = durableCastIdRef.current;
+            durableCastIdRef.current = null;
+            if(r.ok) setMe(profile=>profile?.activeFishingCastId===castId ? {...profile,activeFishingCastId:null} : profile);
+          }
           if(stable && !r.ok && (r.status===404 || r.status===409)){
             reloadProfile();
             throw new Error('fishing_cancelled');
@@ -1873,7 +1918,7 @@ function App(){
 
   async function cast(auto=false, visualSpot=null){
     if(auto ? !autoCastRef.current : !castReadyRef.current) return;
-    if(castingRef.current || firstCastPendingRef.current || lureSelectingRef.current || !me) return;
+    if(castingRef.current || firstCastPendingRef.current || lureSelectingRef.current || !me || me.activeFishingCastId) return;
     const curId = me.currentLureId;
     const curLure = me.lures.find(l=>l.id===curId);
     if(!curLure || curLure.qty<=0){ setError(t('noBaits')); return; }
@@ -2187,7 +2232,16 @@ function App(){
           </div>
         )}
 
-        <div className="rk-game-surface flex-1 flex flex-col">
+        <div className="rk-game-surface relative flex-1 flex flex-col">
+          {tab === 'fish' && !casting && !restoringFinish && me.activeFishingCastId && (
+            <div className="absolute top-14 left-1/2 z-50 w-[min(90%,320px)] -translate-x-1/2 rounded-xl glass p-3 text-center">
+              <p role="status" className="mb-2 text-sm">{t('unfinishedCast')}</p>
+              <button type="button" disabled={abandoningCastId!==null} onClick={()=>abandonInterruptedCast(me.activeFishingCastId)}
+                className="rounded-lg bg-emerald-700 px-3 py-2 text-sm font-medium text-white hover:bg-emerald-600 disabled:opacity-60">
+                {t('resetCast')}
+              </button>
+            </div>
+          )}
           {tab === 'fish' && fishingRecovery && (
             <div data-fishing-recovery="" role="status" aria-label={me.language==='ru'?'Подождите':'Please wait'}
               className="pointer-events-none fixed right-3 top-[calc(var(--safe-top-ui)+6px)] z-30">
@@ -2304,7 +2358,7 @@ function App(){
         />
         <LocationsDrawer open={drawerOpen} onClose={()=>setDrawerOpen(false)} me={me} onSelect={selectLocation} />
         <BaitsDrawer open={baitsOpen} onClose={()=>setBaitsOpen(false)} me={me} onSelect={async id=>{
-          if(id===me.currentLureId || castingRef.current || firstCastPendingRef.current || lureSelectingRef.current) return;
+          if(id===me.currentLureId || castingRef.current || firstCastPendingRef.current || lureSelectingRef.current || me.activeFishingCastId) return;
           lureSelectingRef.current = true;
           stopAutoCast();
           try{
@@ -2325,6 +2379,7 @@ function App(){
         <RodsDrawer open={rodsOpen} onClose={()=>setRodsOpen(false)} me={me}
           canBuyStars={me.capabilities ? (me.capabilities.shop || []).includes('telegram_stars') : true}
           onSelect={async id=>{
+          if(me.activeFishingCastId) return;
           try{
             const r = await fetch(`/api/rod/`+id,{method:'POST',credentials:'include'});
             if(!r.ok){

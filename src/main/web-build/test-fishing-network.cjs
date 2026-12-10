@@ -260,6 +260,13 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
       console.log('v2 start result restored: '+startLoss+' lost reply, same operation and payload, no text');
     }
     await page.locator('[data-fishing-ripple="bite"]').waitFor({state:'attached'});
+    const rodCoversBobber = await page.locator(stage).evaluate(container=>{
+      const bobber = container.querySelector('img[alt="bobber"]').parentElement.parentElement;
+      const rodLayer = container.querySelector('[data-fishing-rod]').closest('svg');
+      return getComputedStyle(rodLayer).zIndex === getComputedStyle(bobber).zIndex &&
+        Boolean(bobber.compareDocumentPosition(rodLayer) & Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+    assert.ok(rodCoversBobber,'the rod paints over a bobber in the water');
     const rings = await ripple.locator('circle').evaluateAll(circles => circles.map(circle => {
       const style = getComputedStyle(circle);
       return { duration: style.animationDuration, delay: style.animationDelay, radius: parseFloat(style.r) };
@@ -358,6 +365,84 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
   } finally { releaseBait(); releaseBobber(); await ctx.close(); }
 }
 
+async function resetInterruptedCast(browser, reload) {
+  const ctx = await browser.newContext({viewport:{width:390,height:844}});
+  const id = 'f4a7f920-3c48-4c83-943d-f18932abca3a';
+  let active = null;
+  let lure = 1;
+  let starts = 0;
+  let resets = 0;
+  const openPage = async ()=>{
+    const page = await ctx.newPage();
+    await page.route('**/*',async route=>{
+      const url = new URL(route.request().url());
+      const p = url.pathname;
+      if(url.hostname==='telegram.org') return route.fulfill({contentType:'application/javascript',body:
+        "window.Telegram={WebApp:{initData:'fixture',ready(){},expand(){}}};"});
+      if(url.origin!==origin) return route.fulfill({status:204});
+      if(p==='/app/config.js') return route.fulfill({contentType:'application/javascript',
+        body:'window.APP_CONFIG={devMode:false,durableFishingV2:true};'});
+      if(p==='/api/me'||p==='/api/auth/telegram') return route.fulfill({json:{...profileFor(false),
+        currentLureId:lure,activeFishingCastId:active}});
+      if(p==='/api/fishing/v2/start'){
+        assert.equal(active,null,'never start over an occupied server slot');
+        starts++;
+        active=id;
+        return route.fulfill({json:{castId:id,result:{currentLureId:lure}}});
+      }
+      if(p===`/api/fishing/v2/${id}/abandon`){
+        assert.equal(route.request().method(),'POST');
+        resets++;
+        active=null;
+        return route.fulfill({status:204});
+      }
+      if(p==='/api/lure/2'){
+        assert.equal(active,null,'reset releases equipment selection');
+        lure=2;
+        return route.fulfill({json:{ok:true}});
+      }
+      if(p.startsWith('/api/')&&!p.startsWith('/api/assets/')) return route.fulfill({json:[]});
+      const rel=p==='/app'?'index.html':p.replace(/^\/api\/assets\//,'assets/').replace(/^\/app\//,'');
+      const full=path.resolve(root,rel);
+      return full.startsWith(root+path.sep)&&existsSync(full)?route.fulfill({path:full}):route.fulfill({status:404});
+    });
+    await page.goto(origin+'/app');
+    await page.locator(stage).waitFor();
+    return page;
+  };
+  const cast = async page=>{
+    const box = await page.locator(stage).boundingBox();
+    const started = page.waitForResponse(r=>new URL(r.url()).pathname==='/api/fishing/v2/start');
+    await page.mouse.move(box.x+box.width*0.48,box.y+box.height*0.8);
+    await page.mouse.down();
+    await page.mouse.move(box.x+box.width*0.56,box.y+box.height*0.36,{steps:7});
+    await page.mouse.up();
+    await started;
+    await page.waitForFunction(()=>sessionStorage.getItem('rk.active.cast.v2'));
+  };
+  try{
+    let page = await openPage();
+    await cast(page);
+    if(reload){
+      await page.reload();
+    }else{
+      await page.close();
+      page = await openPage();
+      assert.equal(resets,0,'the fresh Mini App offers a reset');
+      await page.getByRole('button',{name:'Reset cast'}).click();
+    }
+    await page.getByRole('button',{name:'Reset cast'}).waitFor({state:'hidden'});
+    await page.getByRole('button',{name:/Baits.*Fixture Worm/i}).click();
+    await page.getByRole('button',{name:/Fixture Maggot/i}).click();
+    await page.getByRole('button',{name:/Baits.*Fixture Maggot/i}).waitFor();
+    await page.keyboard.press('Escape');
+    await cast(page);
+    assert.equal(resets,1);
+    assert.equal(starts,2);
+    console.log((reload?'Reload':'Mini App reopen')+': abandoned cast released gear selection and the next cast');
+  }finally{ await ctx.close(); }
+}
+
 async function reloadPendingFinish(browser, phase, reopen = false) {
   const ctx = await browser.newContext({viewport:{width:390,height:844}});
   const id = 'f4a7f920-3c48-4c83-943d-f18932abca3a';
@@ -423,7 +508,7 @@ async function reloadPendingFinish(browser, phase, reopen = false) {
 (async()=>{
   const executablePath=process.env.RIV_CHROME;
   const browser=await chromium.launch({headless:true,executablePath});
-  try { await scenario(browser,false,false); await scenario(browser,true,true,0,0,0,false,9/19); await scenario(browser,true,true,0,0,0,true); await scenario(browser,true,false,0,0,0,true,1); await scenario(browser,true,false,-1); await scenario(browser,false,false,1); await scenario(browser,true,false,2); await scenario(browser,false,false,0,1); await scenario(browser,false,false,0,0,1); for(const phase of ["finalized","hooked","other-owner"]) await reloadPendingFinish(browser,phase); for(const phase of ["finalized","hooked"]) await reloadPendingFinish(browser,phase,true); }
+  try { await resetInterruptedCast(browser,true); await resetInterruptedCast(browser,false); await scenario(browser,false,false); await scenario(browser,true,true,0,0,0,false,9/19); await scenario(browser,true,true,0,0,0,true); await scenario(browser,true,false,0,0,0,true,1); await scenario(browser,true,false,-1); await scenario(browser,false,false,1); await scenario(browser,true,false,2); await scenario(browser,false,false,0,1); await scenario(browser,false,false,0,0,1); for(const phase of ["finalized","hooked","other-owner"]) await reloadPendingFinish(browser,phase); for(const phase of ["finalized","hooked"]) await reloadPendingFinish(browser,phase,true); }
   finally { await browser.close(); }
 })().catch(err=>{console.error(err);process.exitCode=1;});
 
