@@ -44,9 +44,10 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
   page.setDefaultTimeout(8000);
   const requests = [];
   const errors = [];
-  let releaseBait, releaseBobber, cast;
+  let releaseBait, releaseBobber, releaseAnalytics, cast;
   const baitGate = new Promise(r=>{releaseBait=r;});
   const bobberGate = new Promise(r=>{releaseBobber=r;});
+  const analyticsGate = new Promise(r=>{releaseAnalytics=r;});
   page.on('pageerror',e=>errors.push(e.message));
   await page.addInitScript(()=>{
     const setItem = Storage.prototype.setItem;
@@ -63,6 +64,11 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
   await page.route('**/*',async req=>{
     const url = new URL(req.request().url());
     const p = url.pathname;
+    if(url.hostname==='tganalytics.xyz'){
+      await analyticsGate;
+      return req.fulfill({contentType:'application/javascript',body:
+        'window.telegramAnalytics={init(){window.fixtureAnalyticsStarted=true;},track(){}};'});
+    }
     if(url.hostname==='telegram.org'){
       const tg = mini ? 'synthetic-only' : '';
       return req.fulfill({contentType:'application/javascript',
@@ -76,7 +82,9 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
     if(url.origin!==origin) return req.fulfill({status:204});
     requests.push({path:p, method:req.request().method()});
     const json=data=>req.fulfill({json:data});
-    if(p==='/app/config.js') return req.fulfill({contentType:'application/javascript',body:'window.APP_CONFIG={devMode:false,durableFishingV2:'+durable+'};'});
+    if(p==='/app/config.js') return req.fulfill({contentType:'application/javascript',
+      body:'window.APP_CONFIG='+JSON.stringify({devMode:false,durableFishingV2:durable,
+        tgAnalytics:layoutCheck?{token:'fixture-analytics'}:undefined})+';'});
     if(p==='/api/browser/session') return json({authenticated:true,csrfToken:'fixture-only',profile});
     if(p==='/api/auth/telegram'||p==='/api/me') return json(profile);
     if(p==='/api/prizes') return json(prizes);
@@ -124,6 +132,11 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
     await page.locator(stage).waitFor();
     assert.equal(await page.evaluate(()=>window.RK_BROWSER_MODE),!mini);
     if(layoutCheck){
+      await page.locator('script[data-tg-analytics]').waitFor({state:'attached'});
+      assert.equal(await page.evaluate(()=>document.readyState),'complete','analytics does not hold the document load event');
+      assert.equal(await page.evaluate(()=>window.fixtureAnalyticsStarted),undefined);
+      releaseAnalytics();
+      await page.waitForFunction(()=>window.fixtureAnalyticsStarted);
       const statsScroll = await page.locator('.rk-player-stats').evaluate(panel=>{
         const chips = [...panel.querySelectorAll('.rk-stat-chip')];
         const oneRow = chips.every(chip => chip.offsetTop === chips[0].offsetTop);
@@ -386,7 +399,7 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
     }
     assert.deepEqual(errors,[]);
     console.log((mini?'Telegram emulation':'Browser')+': one confirmed catch; stale hint '+(switchBait?'skipped':'not present')+'; 0 board reads while fishing, 2 on entry');
-  } finally { releaseBait(); releaseBobber(); await ctx.close(); }
+  } finally { releaseBait(); releaseBobber(); releaseAnalytics(); await ctx.close(); }
 }
 
 async function resetInterruptedCast(browser, reload) {
