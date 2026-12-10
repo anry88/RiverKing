@@ -781,17 +781,17 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
   let rodButtY = 0;
 
   if (proMode) {
-    // Solve the sprite transform from the two points that matter: the cork
-    // butt must sit just outside the bottom-right corner, and the tip must
-    // point at ROD_PRO_TIP_TARGET. This keeps the whole rod (handle, reel,
-    // guides) visible in the same place on any stage aspect ratio.
+    // Fit the sprite between its grip and tip anchors. Portrait scenes bring
+    // the grip in along the bottom edge and limit the incline of the rod.
     const buttAnchor = ROD_PRO_BUTT_ANCHOR;
     const buttOffset = ROD_PRO_BUTT_OFFSET;
     const tipTarget = ROD_PRO_TIP_TARGET;
-    rodButtX = w * (1 + buttOffset.x);
+    rodButtX = w * (isSmall ? 0.90 : 1 + buttOffset.x);
     rodButtY = h * (1 + buttOffset.y);
-    const targetX = w * tipTarget.x;
-    const targetY = h * tipTarget.y;
+    const targetX = w * (isSmall ? 0.26 : tipTarget.x);
+    const desiredTipY = h * tipTarget.y;
+    const maxPortraitSlope = Math.tan(55 * Math.PI / 180);
+    const targetY = isSmall ? Math.max(desiredTipY, rodButtY - (rodButtX - targetX) * maxPortraitSlope) : desiredTipY;
     const spriteTipDx = (rodTipAnchor.x - buttAnchor.x) * rodBaseWidth;
     const spriteTipDy = (rodTipAnchor.y - buttAnchor.y) * rodBaseHeight;
     const spriteTipLength = Math.hypot(spriteTipDx, spriteTipDy) || 1;
