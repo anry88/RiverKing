@@ -1201,7 +1201,7 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
     mountCastJumpRef.current = true;
   }, [biting, casting, resolveCastTarget, tapping]);
 
-  const showRipple = castLanded && (biting || tapping);
+  const showRipple = w > 0 && (biting || tapping);
   const proPointerRef = React.useRef(null);
   const handleProPointerDown = React.useCallback((event) => {
     if (!proMode) return;
@@ -1443,6 +1443,26 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
           fill="none"
           clipPath={shouldClipLine ? `url(#${lineClipId})` : undefined}
         />
+        {showRipple && (
+          <g
+            data-fishing-ripple={tapping ? 'tap' : 'bite'}
+            pointerEvents="none"
+            aria-hidden="true"
+            fill="none"
+            stroke="white"
+            strokeWidth="3"
+            transform={`translate(${floatPx.x} ${Math.max(h * WATER_TOP_REL + 8, floatPx.y + h * 0.02)})`}
+            style={{
+              '--ripple-start-radius': `${w * 0.04}px`,
+              '--ripple-end-radius': `${w * (0.12 + fightIntensity * 0.06)}px`,
+              '--ripple-start-opacity': 0.4 + fightIntensity * 0.18,
+              '--ripple-end-opacity': 0.12 + fightIntensity * 0.18
+            }}
+          >
+            <circle />
+            <circle />
+          </g>
+        )}
       </svg>
 
       {shouldShowRig && (
@@ -1509,13 +1529,6 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
             }}
           />
         </div>
-        {showRipple && (
-          <>
-            <div className="absolute inset-0 rounded-full ripple"></div>
-            <div className={`absolute inset-0 bite-splash ${tapping ? 'bite-splash-tap' : 'bite-splash-bite'}`}></div>
-            <div className="absolute inset-0 bite-splash-drops"></div>
-          </>
-        )}
       </div>
 
       {w > 0 && h > 0 && (

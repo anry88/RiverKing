@@ -214,7 +214,8 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
       console.log((mini?'Mini App safe area and toggle':'Browser header and fishing geometry')+': RIV layout regression passed');
     }
     assert.equal(requests.filter(r=>boards.includes(r.path)).length,0,'no current boards on startup');
-    assert.equal(await page.locator('.bite-splash-bite').count(),0,'idle bobber has no bite signal');
+    const ripple = page.locator('[data-fishing-ripple]');
+    assert.equal(await ripple.count(),0,'idle bobber has no ripple');
     const autoCastToggle = autoCast ? page.getByRole('button',{name:/Auto cast/i}) : null;
     if(autoCastToggle){
       await autoCastToggle.click();
@@ -254,7 +255,14 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
       assert.equal(await page.locator('[data-fishing-recovery]').count(),0,'one lost start reply stays quiet');
       console.log('v2 start result restored: '+startLoss+' lost reply, same operation and payload, no text');
     }
-    await page.locator('.bite-splash-bite').waitFor();
+    await page.locator('[data-fishing-ripple="bite"]').waitFor({state:'attached'});
+    const rings = await ripple.locator('circle').evaluateAll(circles => circles.map(circle => {
+      const style = getComputedStyle(circle);
+      return { duration: style.animationDuration, delay: style.animationDelay, radius: parseFloat(style.r) };
+    }));
+    assert.equal(rings.length,2,'the bite shows the two Android ripple rings');
+    assert.ok(rings.every(ring => ring.duration === '1.4s' && ring.radius > 0));
+    assert.notEqual(rings[0].delay,rings[1].delay,'the rings expand out of phase');
     assert.equal(count('schuka'),switchBait?0:1,'stale hint must not fetch after bait change');
     const hook=page.waitForResponse(r=>['/api/hook','/api/fishing/v2/'+knownId+'/hook'].includes(new URL(r.url()).pathname));
     await page.mouse.click(box.x+box.width*0.55,box.y+box.height*0.46);
@@ -266,8 +274,8 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
       assert.equal(await page.locator('[data-fishing-recovery]').count(),0,'one lost hook reply stays quiet');
       console.log('v2 hook result restored: '+hookLoss+' lost reply, same cast and payload, no text');
     }
-    await page.locator('.bite-splash-tap').waitFor();
-    assert.equal(await page.locator('.bite-splash-bite').count(),0,'the bite signal stops after hooking');
+    await page.locator('[data-fishing-ripple="tap"]').waitFor({state:'attached'});
+    assert.equal(await ripple.locator('circle').count(),2,'the two rings continue during reeling');
     const legacyRecheck = recoveryMode===-1 ?
       page.waitForResponse(r=>new URL(r.url()).pathname==='/api/me') : null;
     await page.mouse.click(box.x+box.width*0.55,box.y+box.height*0.46);
@@ -280,6 +288,7 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
       return;
     }
     await page.waitForFunction(()=>document.body.innerText.includes('104'));
+    assert.equal(await ripple.count(),0,'the rings disappear after reeling');
     if(switchBait) await page.getByRole('button',{name:/Baits.*Fixture Maggot/i}).waitFor();
     assert.equal(cast?.success,true,'fixture confirmed the catch after a successful tap');
     assert.ok(count('okun')>0,'actual fish art loaded');

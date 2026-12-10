@@ -109,30 +109,17 @@
       }
     }
 
-    @keyframes ripple {
-      0% {
-        opacity: .5;
-        transform: scale(0.8);
-      }
-
-      100% {
-        opacity: 0;
-        transform: scale(2.3);
-      }
+    @keyframes fishingRipple {
+      from { r: var(--ripple-start-radius); opacity: var(--ripple-start-opacity); }
+      to { r: var(--ripple-end-radius); opacity: var(--ripple-end-opacity); }
     }
 
-    .ripple::before,
-    .ripple::after {
-      content: "";
-      position: absolute;
-      inset: -6px;
-      border-radius: 9999px;
-      border: 2px solid rgba(255, 255, 255, .35);
-      animation: ripple 2.2s linear infinite;
+    [data-fishing-ripple] > circle {
+      animation: fishingRipple 1.4s linear infinite;
     }
 
-    .ripple::after {
-      animation-delay: 1.1s;
+    [data-fishing-ripple] > circle + circle {
+      animation-delay: -0.49s;
     }
 
     @keyframes tapPulse {
@@ -214,49 +201,6 @@
       background: rgba(255, 255, 255, .55);
       box-shadow: 0 0 0 10px rgba(255, 255, 255, .14);
     }
-
-    .bite-splash::before,
-    .bite-splash::after {
-      content: "";
-      position: absolute;
-      inset: -8px;
-      border-radius: 9999px;
-      border: 1.5px solid rgba(255, 255, 255, .55);
-      background: radial-gradient(circle, rgba(255,255,255,.18) 0%, transparent 62%);
-      animation: bitePulse 0.55s ease-out infinite;
-    }
-
-    .bite-splash::after { animation-delay: 0.18s; }
-
-    .bite-splash-tap::before,
-    .bite-splash-tap::after { border-color: rgba(255, 238, 150, .75); }
-
-    @keyframes bitePulse {
-      0% { opacity: .85; transform: scale(.55); }
-      100% { opacity: 0; transform: scale(1.65); }
-    }
-
-    .bite-splash-drops::before,
-    .bite-splash-drops::after {
-      content: "";
-      position: absolute;
-      left: 50%;
-      top: 42%;
-      width: 4px;
-      height: 4px;
-      border-radius: 9999px;
-      background: rgba(255, 255, 255, .85);
-      animation: biteDrop .6s ease-out infinite;
-    }
-
-    .bite-splash-drops::after { animation-delay: .25s; margin-left: 8px; }
-
-    @keyframes biteDrop {
-      0% { opacity: .9; transform: translate(-2px, -2px) scale(.5); }
-      60% { opacity: .7; }
-      100% { opacity: 0; transform: translate(6px, -18px) scale(1.2); }
-    }
-
 
     @keyframes pop {
       0% {
@@ -456,7 +400,7 @@
   <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
   <script defer src="/app/bundles/vendor-43e9e21953855864.js"></script>
   <script defer src="/app/config.js"></script>
-  <script defer src="/app/bundles/game-8edf854c0a3271af.js"></script>
+  <script defer src="/app/bundles/game-beed68dd313eb010.js"></script>
 </body>
 
 </html>
