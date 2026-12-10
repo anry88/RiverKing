@@ -6,6 +6,18 @@ import kotlin.test.assertNull
 
 class BotRoutesTest {
     @Test
+    fun `direct start button is opt-in and requires https`() {
+        val staging = "https://staging.example.test/"
+        assertEquals(
+            """{"inline_keyboard":[[{"text":"Open","web_app":{"url":"https://staging.example.test/app"}}]]}""",
+            startAppButtonMarkup("Open", "testbot", staging, true),
+        )
+        val ordinary = """{"inline_keyboard":[[{"text":"Open","url":"https://t.me/testbot?startapp"}]]}"""
+        assertEquals(ordinary, startAppButtonMarkup("Open", "testbot", staging, false))
+        assertEquals(ordinary, startAppButtonMarkup("Open", "testbot", "http://localhost:8080", true))
+    }
+
+    @Test
     fun `start analytics uses fixed categories and never includes the argument`() {
         val cases = mapOf(
             null to "direct",
@@ -21,7 +33,7 @@ class BotRoutesTest {
     }
 
     @Test
-    fun `path labels are stable across browser and mobile auth while gameplay is unchanged`() {
+    fun `path labels group auth tokens and fishing recovery by route`() {
         val cases = mapOf(
             "/api/auth/telegram/mobile/status/SYNTHETIC" to "/api/auth/telegram/mobile/status/{token}",
             "/api/auth/telegram/link/status/SYNTHETIC" to "/api/auth/telegram/link/status/{token}",
@@ -29,6 +41,12 @@ class BotRoutesTest {
             "/api/browser/auth/future/SYNTHETIC" to "/api/browser/auth/{other}",
             "/api/browser/auth/telegram/callback?state=SYNTHETIC" to "/api/browser/auth/telegram/callback",
             "/api/cast?unused=SYNTHETIC" to "/api/cast",
+            "/api/fishing/v2/start" to "/api/fishing/v2/start",
+            "/api/fishing/v2/one" to "/api/fishing/v2/{castId}",
+            "/api/fishing/v2/two/hook" to "/api/fishing/v2/{castId}/hook",
+            "/api/fishing/v2/three/finish" to "/api/fishing/v2/{castId}/finish",
+            "/api/fishing/v2/four/abandon" to "/api/fishing/v2/{castId}/abandon",
+            "/api/fishing/v2/four/unrecognized" to "/api/fishing/v2/{other}",
             "/bot" to "/bot",
         )
         for ((request, label) in cases) assertEquals(label, authSafeTelemetryPath(request))

@@ -37,6 +37,7 @@ import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
 import org.slf4j.LoggerFactory
 import util.Metrics
+import support.AndroidReleaseFixture
 import support.testEnv
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
@@ -281,6 +282,19 @@ class BrowserAccountRoutesTest {
         val telegramCookie = assertNotNull(telegramAuth.headers[HttpHeaders.SetCookie]).substringBefore(';')
 
         val bothCookies = listOfNotNull(registered.cookie, telegramCookie).joinToString("; ")
+        val startup = client.get("/api/browser/session?profile=1") { header(HttpHeaders.Cookie, bothCookies) }
+        assertEquals(HttpStatusCode.OK, startup.status)
+        assertEquals("no-store", startup.headers[HttpHeaders.CacheControl])
+        val startupBody = json.parseToJsonElement(startup.bodyAsText()).jsonObject
+        assertEquals(registered.session.csrfToken, startupBody.getValue("csrfToken").jsonPrimitive.content)
+        val profile = startupBody.getValue("profile").jsonObject
+        assertEquals(browserUserId, profile.getValue("id").jsonPrimitive.content.toLong())
+        assertEquals("""["coins"]""", profile.getValue("capabilities").jsonObject.getValue("shop").toString())
+        val foreignBootstrap = client.get("/api/browser/session?profile=1") {
+            header(HttpHeaders.Cookie, bothCookies)
+            header(HttpHeaders.Origin, "https://other.example")
+        }
+        assertEquals(HttpStatusCode.Forbidden, foreignBootstrap.status)
 
         // Without the browser header a Mini App session keeps working.
         val miniApp = client.get("/api/me") { header(HttpHeaders.Cookie, bothCookies) }
@@ -409,7 +423,7 @@ class BrowserAccountRoutesTest {
     private fun HttpRequestBuilder.androidClientHeaders() {
         header("X-RiverKing-App-Platform", "android")
         header("X-RiverKing-App-Channel", "direct")
-        header("X-RiverKing-App-Version-Code", "18")
+        header("X-RiverKing-App-Version-Code", AndroidReleaseFixture.versionCode.toString())
         header("X-RiverKing-App-Version-Name", "0.4.14")
     }
 

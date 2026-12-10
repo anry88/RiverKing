@@ -1,0 +1,29 @@
+name: Check web art variants
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/web-art.yml'
+      - 'scripts/*web*art*'
+      - 'src/main/resources/webapp/assets/**'
+      - 'src/main/resources/webapp/scripts/shared.js'
+  push:
+    branches: [develop]
+    paths:
+      - '.github/workflows/web-art.yml'
+      - 'scripts/*web*art*'
+      - 'src/main/resources/webapp/assets/**'
+      - 'src/main/resources/webapp/scripts/shared.js'
+
+permissions:
+  contents: read
+
+jobs:
+  check-web-art:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify startup and on-demand artwork
+        run: |
+          python3 scripts/generate-web-startup-art.py --check
+          python3 scripts/generate-web-content-art.py --check

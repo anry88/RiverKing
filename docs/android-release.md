@@ -94,7 +94,8 @@ The backend controls Android app freshness through [src/main/resources/android-u
 Policy fields:
 
 - `latestVersionCode` / `latestVersionName` describe the newest shipped Android release.
-- `minSupportedVersionCode` is the hard floor. If a mobile request is below it, the API returns `426 Upgrade Required` and the Android client shows a blocking update screen.
+- `minSupportedVersionCode` is the player hard floor. If a player request is below it, the API returns `426 Upgrade Required` and the Android client shows a blocking update screen.
+- `internalMinSupportedVersionCode` optionally preserves a separate floor for authenticated admin and gameplay-bot routes. This does not grant access to those routes; their existing authentication still applies, and player routes cannot select the internal floor via headers.
 - `requireVersionHeaders` should stay `false` during normal rollout. Set it to `true` only when a fatal change must also block legacy Android builds that do not send version headers yet.
 - `releaseNotes.en` and `releaseNotes.ru` feed the optional/mandatory update UI and generated release context.
 
@@ -111,7 +112,7 @@ Mandatory/fatal release bump:
 2. If the incompatible clients predate Android version headers, set `requireVersionHeaders` to `true`; otherwise keep it `false` and let `minSupportedVersionCode` do the blocking.
 3. Add the `android-force-update` label to the release-bound PR, and also use `breaking-change` when the server/client contract is incompatible.
 4. Put the forced update reason in the PR release notes and `android-update-policy.json` notes.
-5. Publish the new APK/store artifact and install URL first, then deploy the backend policy so stale clients receive a clear upgrade response instead of a dead-end block.
+5. Publish the new APK/store artifact and verify the install target for each active player channel first, then explicitly approve and deploy the backend policy. Keep existing production and the ongoing debug test stand untouched until the signed candidate has passed release checks.
 
 Install targets:
 

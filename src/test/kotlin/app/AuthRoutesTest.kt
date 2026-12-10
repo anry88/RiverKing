@@ -1,9 +1,13 @@
 package app
 
 import db.Catches
+import db.Clubs
+import db.ClubWeeklyRewards
 import db.DB
 import db.Fish
 import db.Locations
+import db.UserPrizes
+import db.Users
 import io.ktor.client.call.body
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.bearerAuth
@@ -31,9 +35,11 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.jetbrains.exposed.sql.SortOrder
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.insert
+import org.jetbrains.exposed.sql.insertAndGetId
 import org.jetbrains.exposed.sql.select
 import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.transactions.transaction
+import org.jetbrains.exposed.sql.update
 import service.AndroidUpdateService
 import service.ClubService
 import service.ClubQuestService
@@ -48,6 +54,7 @@ import service.SpecialEventService
 import service.TournamentService
 import service.VerifiedPlayLineItem
 import service.VerifiedPlayPurchase
+import support.AndroidReleaseFixture
 import support.testEnv
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
@@ -103,6 +110,141 @@ class AuthRoutesTest {
         val fallbackUrl: String? = null,
         val downloadFileName: String? = null,
     )
+
+    @Test
+    fun `player claims pending prizes by source and each grant is applied once`() = testApplication {
+        application { installAuthTestModule(testEnv("pending-prizes")) }
+        val player = registerPasswordUser(client, "prizes.qa", "password123")
+        val uid = player.user.id
+        val now = Instant.now()
+        val tournament = TournamentService().createTournament(
+            nameRu = "Кубок", nameEn = "Cup", start = now.minusSeconds(7200), end = now.minusSeconds(3600),
+            fish = null, location = null, metric = "largest", prizePlaces = 1, prizes = "[]",
+        )
+        val (tournamentPrize, clubPrize, originalCoins) = transaction {
+            val club = Clubs.insertAndGetId {
+                it[name] = "Prize Club"
+                it[presidentId] = uid
+            }
+            val tournamentPrize = UserPrizes.insertAndGetId {
+                it[userId] = uid
+                it[tournamentId] = tournament
+                it[packageId] = "bundle_whale"
+                it[rank] = 1
+            }
+            val clubPrize = ClubWeeklyRewards.insertAndGetId {
+                it[userId] = uid
+                it[clubId] = club
+                it[weekStart] = LocalDate.now(ZoneId.of("UTC"))
+                it[coins] = 50
+            }
+            Triple(tournamentPrize.value, clubPrize.value, Users.select { Users.id eq uid }.single()[Users.coins])
+        }
+        assertEquals(tournamentPrize, clubPrize, "fixture uses overlapping source IDs")
+        suspend fun pending() = json.parseToJsonElement(client.get("/api/prizes") {
+            bearerAuth(player.accessToken)
+            androidClientHeaders()
+        }.bodyAsText()).jsonArray
+        suspend fun claim(source: String) = client.post("/api/prizes/$tournamentPrize/claim?source=$source") {
+            bearerAuth(player.accessToken)
+            androidClientHeaders()
+        }.status
+
+        val prizes = pending().associateBy { it.jsonObject["source"]?.jsonPrimitive?.content ?: "tournament" }
+        assertEquals(setOf("club", "tournament"), prizes.keys)
+        assertEquals("Whale Crate", prizes.getValue("tournament").jsonObject.getValue("displayName").jsonPrimitive.content)
+        assertEquals(HttpStatusCode.OK, claim("tournament"))
+        assertEquals(HttpStatusCode.BadRequest, claim("tournament"))
+        assertEquals("club", pending().single().jsonObject.getValue("source").jsonPrimitive.content)
+        assertEquals(HttpStatusCode.OK, claim("club"))
+        assertEquals(HttpStatusCode.BadRequest, claim("club"))
+        assertEquals(0, pending().size)
+        assertEquals(originalCoins + 50, transaction { Users.select { Users.id eq uid }.single()[Users.coins] })
+    }
+
+    @Test
+    fun `durable fishing state and repeat start are private and stable`() = testApplication {
+        val env = testEnv("durable-fishing-http").copy(botToken = "test-bot-token", botName = "river_king_bot", devMode = false)
+        application { installAuthTestModule(env) }
+        suspend fun register(login: String): String {
+            val result = client.post("/api/auth/password/register") {
+                androidClientHeaders()
+                header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+                setBody("""{"login":"$login","password":"password123","language":"en"}""")
+            }
+            assertEquals(HttpStatusCode.OK, result.status)
+            return json.decodeFromString<AuthResponse>(result.bodyAsText()).accessToken
+        }
+        val player = register("durable.qa")
+        val other = register("durable.other")
+        val profile = client.get("/api/me") {
+            androidClientHeaders()
+            bearerAuth(player)
+        }
+        assertEquals(HttpStatusCode.OK, profile.status)
+        val capabilities = json.parseToJsonElement(profile.bodyAsText()).jsonObject.getValue("capabilities").jsonObject
+        assertTrue(capabilities.getValue("recoverFishing").jsonPrimitive.boolean)
+        val operation = java.util.UUID.randomUUID()
+        val issued = System.currentTimeMillis()
+        suspend fun start(art: Boolean) = client.post("/api/fishing/v2/start") {
+            androidClientHeaders()
+            bearerAuth(player)
+            header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+            setBody("""{"operationId":"$operation","issuedAtMs":$issued,"artHint":$art}""")
+        }
+        val first = start(true)
+        assertEquals(HttpStatusCode.OK, first.status)
+        assertEquals("no-store", first.headers[HttpHeaders.CacheControl])
+        val original = first.bodyAsText()
+        val repeated = start(true)
+        assertEquals(HttpStatusCode.OK, repeated.status)
+        assertEquals(original, repeated.bodyAsText())
+        assertEquals(HttpStatusCode.Conflict, start(false).status)
+        val id = json.parseToJsonElement(original).jsonObject.getValue("castId").jsonPrimitive.content
+        val mine = client.get("/api/fishing/v2/$id") { androidClientHeaders(); bearerAuth(player) }
+        assertEquals(HttpStatusCode.OK, mine.status)
+        assertEquals("no-store", mine.headers[HttpHeaders.CacheControl])
+        val state = json.parseToJsonElement(mine.bodyAsText()).jsonObject
+        assertEquals("waiting", state.getValue("phase").jsonPrimitive.content)
+        assertEquals(null, state["result"])
+        assertEquals(null, state["hook"])
+        val denied = client.get("/api/fishing/v2/$id") { androidClientHeaders(); bearerAuth(other) }
+        assertEquals(HttpStatusCode.NotFound, denied.status)
+    }
+
+    @Test
+    fun `protected art revalidates legacy bytes without a shared cache`() = testApplication {
+        val env = testEnv("asset-cache").copy(botToken = "test-bot-token", botName = "river_king_bot", devMode = false)
+        application { installAuthTestModule(env) }
+        val register = client.post("/api/auth/password/register") {
+            androidClientHeaders()
+            header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+            setBody("""{"login":"asset.qa","password":"password123","language":"en"}""")
+        }
+        assertEquals(HttpStatusCode.OK, register.status)
+        val auth = json.decodeFromString<AuthResponse>(register.bodyAsText())
+        val legacy = "/api/assets/backgrounds/pond.png"
+        val first = client.get(legacy) { androidClientHeaders(); bearerAuth(auth.accessToken) }
+        assertEquals(HttpStatusCode.OK, first.status)
+        assertEquals("private, no-cache", first.headers[HttpHeaders.CacheControl])
+        val tag = assertNotNull(first.headers[HttpHeaders.ETag])
+        val second = client.get(legacy) {
+            androidClientHeaders(); bearerAuth(auth.accessToken)
+            header(HttpHeaders.IfNoneMatch, "W/$tag")
+        }
+        assertEquals(HttpStatusCode.NotModified, second.status)
+        assertEquals(tag, second.headers[HttpHeaders.ETag])
+        val unauthorized = client.get(legacy) {
+            androidClientHeaders(); header(HttpHeaders.IfNoneMatch, tag)
+        }
+        assertEquals(HttpStatusCode.Unauthorized, unauthorized.status)
+        assertEquals("no-store", unauthorized.headers[HttpHeaders.CacheControl])
+        val versioned = client.get("/api/assets/web-startup/backgrounds/pond-0849d0e92cc4.webp") {
+            androidClientHeaders(); bearerAuth(auth.accessToken)
+        }
+        assertEquals(HttpStatusCode.OK, versioned.status)
+        assertEquals("private, max-age=31536000, immutable", versioned.headers[HttpHeaders.CacheControl])
+    }
 
     @Test
     fun `password auth uses shared me endpoint and refresh logout flow`() = testApplication {
@@ -261,6 +403,84 @@ class AuthRoutesTest {
     }
 
     @Test
+    fun `telegram startup returns the same private profile as me`() = testApplication {
+        val env = testEnv("telegram-startup-profile").copy(botToken = "telegram-test-token", devMode = false)
+        application { installAuthTestModule(env) }
+        val initData = signedTelegramInitData(env.botToken, """{"id":879,"first_name":"Test"}""")
+        val startup = client.post("/api/auth/telegram?profile=1") { header("Telegram-Init-Data", initData) }
+        assertEquals(HttpStatusCode.OK, startup.status)
+        assertEquals("no-store", startup.headers[HttpHeaders.CacheControl])
+        val cookie = assertNotNull(startup.headers[HttpHeaders.SetCookie]).substringBefore(';')
+        val me = client.get("/api/me") { header(HttpHeaders.Cookie, cookie) }
+        assertEquals(HttpStatusCode.OK, me.status)
+        assertEquals(json.parseToJsonElement(me.bodyAsText()), json.parseToJsonElement(startup.bodyAsText()))
+        val invalid = client.post("/api/auth/telegram?profile=1") {
+            header(HttpHeaders.Cookie, cookie)
+            header("Telegram-Init-Data", "invalid")
+        }
+        assertEquals(HttpStatusCode.Unauthorized, invalid.status)
+    }
+
+    @Test
+    fun `mini app can abandon an unfinished cast and start again`() = testApplication {
+        val env = testEnv("mini-app-abandon-cast").copy(botToken = "telegram-test-token", devMode = false)
+        application { installAuthTestModule(env) }
+        suspend fun signIn(telegramId: Int) = client.post("/api/auth/telegram?profile=1") {
+            header("Telegram-Init-Data", signedTelegramInitData(env.botToken, """{"id":$telegramId,"first_name":"Angler"}"""))
+        }
+        val startup = signIn(879)
+        val cookie = assertNotNull(startup.headers[HttpHeaders.SetCookie]).substringBefore(';')
+        val stranger = assertNotNull(signIn(880).headers[HttpHeaders.SetCookie]).substringBefore(';')
+        suspend fun profile() = json.parseToJsonElement(client.get("/api/me") {
+            header(HttpHeaders.Cookie, cookie)
+        }.bodyAsText()).jsonObject
+        suspend fun start(): String {
+            val response = client.post("/api/fishing/v2/start") {
+                header(HttpHeaders.Cookie, cookie)
+                header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+                setBody("""{"operationId":"${java.util.UUID.randomUUID()}","issuedAtMs":${System.currentTimeMillis()}}""")
+            }
+            assertEquals(HttpStatusCode.OK, response.status)
+            return json.parseToJsonElement(response.bodyAsText()).jsonObject.getValue("castId").jsonPrimitive.content
+        }
+        suspend fun abandon(id: String, session: String = cookie) = client.post("/api/fishing/v2/$id/abandon") {
+            header(HttpHeaders.Cookie, session)
+        }
+        val initial = profile()
+        val userId = initial.getValue("id").jsonPrimitive.content.toLong()
+        val fishing = FishingService()
+        val quantity = fishing.listLures(userId).sumOf { it.qty }
+        val cast = start()
+        assertEquals(cast, json.parseToJsonElement(signIn(879).bodyAsText()).jsonObject.getValue("activeFishingCastId").jsonPrimitive.content)
+        assertEquals(HttpStatusCode.NoContent, abandon(cast, stranger).status)
+        assertEquals(cast, profile().getValue("activeFishingCastId").jsonPrimitive.content)
+        assertEquals(HttpStatusCode.NoContent, abandon(cast).status)
+        assertEquals(HttpStatusCode.NoContent, abandon(cast).status)
+        assertTrue(profile()["activeFishingCastId"].let { it == null || it.toString() == "null" })
+        assertEquals(quantity, fishing.listLures(userId).sumOf { it.qty })
+
+        val next = start()
+        assertEquals(HttpStatusCode.NoContent, abandon(cast).status)
+        assertEquals(next, profile().getValue("activeFishingCastId").jsonPrimitive.content)
+        transaction { Users.update({ Users.id eq userId }) { it[autoFishUntil] = Instant.now().plusSeconds(60) } }
+        val hook = client.post("/api/fishing/v2/$next/hook") {
+            header(HttpHeaders.Cookie, cookie)
+            header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+            setBody("""{"wait":10,"reaction":0.2}""")
+        }
+        assertEquals(true, json.parseToJsonElement(hook.bodyAsText()).jsonObject.getValue("success").jsonPrimitive.boolean)
+        assertEquals(HttpStatusCode.NoContent, abandon(next).status)
+        assertEquals(quantity - 1, fishing.listLures(userId).sumOf { it.qty })
+        val finish = client.post("/api/fishing/v2/$next/finish") {
+            header(HttpHeaders.Cookie, cookie)
+            header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+            setBody("""{"wait":10,"reaction":0.2,"success":true}""")
+        }
+        assertEquals(HttpStatusCode.Conflict, finish.status)
+        start()
+    }
+
+    @Test
     fun `telegram auth rejects invalid hash even when third party signature is present`() = testApplication {
         val env = testEnv("telegram-invalid-signature").copy(
             botToken = "telegram-test-token",
@@ -360,7 +580,7 @@ class AuthRoutesTest {
         assertEquals(true, directBody.mandatory)
         assertEquals(policy.getValue("latestVersionCode").jsonPrimitive.content.toInt(), directBody.latestVersionCode)
         assertEquals(policy.getValue("latestVersionName").jsonPrimitive.content, directBody.latestVersionName)
-        assertEquals(4, directBody.minSupportedVersionCode)
+        assertEquals(policy.getValue("minSupportedVersionCode").jsonPrimitive.content.toInt(), directBody.minSupportedVersionCode)
         assertEquals(AndroidUpdateService.INSTALL_MODE_DOWNLOAD_APK, directBody.installMode)
         assertEquals("https://itch.example/downloads/riverking.apk", directBody.installUrl)
         assertEquals("https://itch.example/riverking", directBody.fallbackUrl)
@@ -383,7 +603,7 @@ class AuthRoutesTest {
         val registered = registerPasswordUser(client, "angler.current", "password123")
         val staleProfile = client.get("/api/me") {
             bearerAuth(registered.accessToken)
-            androidClientHeaders(versionCode = 2, versionName = "0.2.2")
+            androidClientHeaders(versionCode = directBody.minSupportedVersionCode - 1, versionName = "0.4.14")
         }
         assertEquals(HttpStatusCode.UpgradeRequired, staleProfile.status)
 
@@ -392,6 +612,32 @@ class AuthRoutesTest {
             androidClientHeaders()
         }
         assertEquals(HttpStatusCode.OK, currentProfile.status)
+    }
+
+    @Test
+    fun `mandatory player update preserves the admin minimum and admin authentication`() = testApplication {
+        val env = testEnv("separate-android-update-floor").copy(adminApiToken = "fixture-admin-token")
+        application {
+            installAuthTestModule(env)
+            adminApiRoutes(env)
+        }
+
+        val authorizedAdmin = client.get("/api/admin/catalog") {
+            androidClientHeaders(versionCode = 18)
+            bearerAuth(env.adminApiToken)
+        }
+        assertEquals(HttpStatusCode.OK, authorizedAdmin.status)
+
+        val unauthenticatedAdmin = client.get("/api/admin/catalog") {
+            androidClientHeaders(versionCode = 18)
+        }
+        assertEquals(HttpStatusCode.Unauthorized, unauthenticatedAdmin.status)
+
+        val unsupportedAdmin = client.get("/api/admin/catalog") {
+            androidClientHeaders(versionCode = 3)
+            bearerAuth(env.adminApiToken)
+        }
+        assertEquals(HttpStatusCode.UpgradeRequired, unsupportedAdmin.status)
     }
 
     @Test
@@ -422,11 +668,58 @@ class AuthRoutesTest {
         }
 
         assertEquals(HttpStatusCode.OK, current.status)
+        assertEquals("private, no-cache", current.headers[HttpHeaders.CacheControl])
+        val etag = assertNotNull(current.headers[HttpHeaders.ETag])
+        val revalidated = client.get("/api/tournament/current") {
+            bearerAuth(registered.accessToken)
+            androidClientHeaders()
+            header(HttpHeaders.IfNoneMatch, etag)
+        }
+        assertEquals(HttpStatusCode.NotModified, revalidated.status)
+        assertEquals(etag, revalidated.headers[HttpHeaders.ETag])
         val body = json.parseToJsonElement(current.bodyAsText()).jsonObject
         val tournament = body.getValue("tournament").jsonObject
         assertEquals(tournamentId, tournament.getValue("id").jsonPrimitive.content.toLong())
         assertEquals("тест", tournament.getValue("name").jsonPrimitive.content)
         assertEquals("Карась", tournament.getValue("fish").jsonPrimitive.content)
+    }
+
+    @Test
+    fun `current event board revalidates unchanged standings with an etag`() = testApplication {
+        val env = testEnv("event-board-etag").copy(
+            botToken = "test-bot-token",
+            botName = "river_king_bot",
+            publicBaseUrl = "https://riverking.example",
+            devMode = false,
+        )
+        application { installAuthTestModule(env) }
+        val registered = registerPasswordUser(client, "angler.event.etag", "password123", language = "en")
+        createCurrentSpecialEvent()
+
+        val first = client.get("/api/events/current") {
+            bearerAuth(registered.accessToken)
+            androidClientHeaders()
+        }
+        assertEquals(HttpStatusCode.OK, first.status)
+        assertEquals("private, no-cache", first.headers[HttpHeaders.CacheControl])
+        val etag = assertNotNull(first.headers[HttpHeaders.ETag])
+
+        val second = client.get("/api/events/current") {
+            bearerAuth(registered.accessToken)
+            androidClientHeaders()
+            header(HttpHeaders.IfNoneMatch, etag)
+        }
+        assertEquals(HttpStatusCode.NotModified, second.status)
+        assertEquals(etag, second.headers[HttpHeaders.ETag])
+
+        val stale = client.get("/api/events/current") {
+            bearerAuth(registered.accessToken)
+            androidClientHeaders()
+            header(HttpHeaders.IfNoneMatch, "\"not-the-current-board\"")
+        }
+        assertEquals(HttpStatusCode.OK, stale.status)
+        assertEquals(etag, stale.headers[HttpHeaders.ETag])
+        assertTrue(stale.bodyAsText().contains("\"event\""))
     }
 
     @Test
@@ -788,8 +1081,8 @@ class AuthRoutesTest {
     }
 
     private fun HttpRequestBuilder.androidClientHeaders(
-        versionCode: Int = 5,
-        versionName: String = "0.4.1",
+        versionCode: Int = AndroidReleaseFixture.versionCode,
+        versionName: String = AndroidReleaseFixture.versionName,
         channel: String = AndroidUpdateService.CHANNEL_DIRECT,
     ) {
         header(AndroidUpdateService.HEADER_PLATFORM, AndroidUpdateService.PLATFORM_ANDROID)

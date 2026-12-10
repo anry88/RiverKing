@@ -2,6 +2,53 @@ const tg = window.Telegram?.WebApp;
 console.log('initData length:', tg?.initData?.length || 0, 'platform:', tg?.platform);
 const APP_CONFIG = window.APP_CONFIG || {};
 const APP_DEV_MODE = APP_CONFIG.devMode === true;
+const DURABLE_FISHING = APP_CONFIG.durableFishingV2 === true && typeof globalThis.crypto?.randomUUID === 'function';
+const PENDING_FINISH_KEY = 'rk.pending.finish.v2';
+const FINISH_STORES = ['localStorage','sessionStorage'];
+
+function forgetPendingFinish(owner, castId){
+  for(const name of FINISH_STORES){
+    try{
+      const storage = window[name];
+      const pending = JSON.parse(storage.getItem(PENDING_FINISH_KEY));
+      if(pending?.owner===owner && pending?.castId===castId) storage.removeItem(PENDING_FINISH_KEY);
+    }catch(e){}
+  }
+}
+
+function readPendingFinish(owner){
+  for(const name of FINISH_STORES){
+    try{
+      const storage = window[name];
+      const pending = JSON.parse(storage.getItem(PENDING_FINISH_KEY));
+      if(!pending) continue;
+      const c = pending.command, age = Date.now()-pending.savedAt;
+      if(pending.owner!==owner || typeof pending.castId!=='string' ||
+        !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(pending.castId) ||
+        !Number.isFinite(age) || age<0 || age>=86400000 ||
+        !Number.isInteger(c?.wait) || c.wait<5 || c.wait>30 ||
+        !Number.isFinite(c?.reaction) || typeof c?.success!=='boolean'){
+        storage.removeItem(PENDING_FINISH_KEY);
+        continue;
+      }
+      return {owner,castId:pending.castId,command:{wait:c.wait,reaction:c.reaction,success:c.success}};
+    }catch(e){}
+  }
+  return null;
+}
+
+function rememberPendingFinish(owner,castId,command){
+  const previous = readPendingFinish(owner);
+  if(previous?.castId===castId) return;
+  const entry = JSON.stringify({owner,castId,command,savedAt:Date.now()});
+  for(const name of FINISH_STORES){
+    try{
+      window[name].setItem(PENDING_FINISH_KEY,entry);
+      return;
+    }catch(e){}
+  }
+}
+
 const TELEGRAM_BOT_NAME = APP_CONFIG.botName || 'river_king_bot';
 const BROWSER_CLIENT = window.RK_BROWSER || null;
 const BROWSER_MODE = Boolean(BROWSER_CLIENT?.mode);
@@ -537,19 +584,43 @@ function App(){
   const [authRequired, setAuthRequired] = React.useState(false);
   const [accountOpen, setAccountOpen] = React.useState(false);
   const [shop,setShop] = React.useState([]);
+  const loadedStartupFeedsRef = React.useRef(new Set());
+  const firstCastPendingRef = React.useRef(false);
+  const durableCastIdRef = React.useRef(null);
+  const fishingRequestRef = React.useRef(null);
+  const [fishingRecovery,setFishingRecovery] = React.useState(false);
+  const resumeScopeRef = React.useRef(null);
+
+  React.useEffect(()=>{
+    setFishingRecovery(false);
+    return ()=>{
+      const request = fishingRequestRef.current;
+      fishingRequestRef.current = null;
+      request?.abort();
+      durableCastIdRef.current = null;
+    };
+  },[me?.id,authRequired]);
+  const deferStartupAlertsRef = React.useRef(null);
+  const achievementFlightRef = React.useRef(null);
   const starterPackName = React.useMemo(() => (
     shop.reduce((acc,c)=>acc.concat(c.packs),[]).find(p=>p.id==='bundle_starter')?.name || 'bundle_starter'
   ), [shop]);
-  const [currentTournament,setCurrentTournament] = React.useState(null);
+  const [boardRevision,bumpBoardRevision] = React.useReducer(n=>n+1,0);
+  const boardScope = me && !authRequired ? JSON.stringify([me.id,me.language]) : null;
+  const [currentBoards,setCurrentBoards] = React.useState(null);
+  const currentTournament = currentBoards?.scope===boardScope ? currentBoards?.tournament : null;
   const [upcomingTournaments,setUpcomingTournaments] = React.useState([]);
   const [pastTournaments,setPastTournaments] = React.useState([]);
   const [pastResult,setPastResult] = React.useState(null);
   const [tournamentTab,setTournamentTab] = React.useState('current');
   const [tournamentKind,setTournamentKind] = React.useState('regular');
-  const [currentEvent,setCurrentEvent] = React.useState(null);
+  const currentEvent = currentBoards?.scope===boardScope ? currentBoards?.event : null;
   const [previousEvent,setPreviousEvent] = React.useState(null);
   const [nickOpen,setNickOpen] = React.useState(false);
-  const [prize,setPrize] = React.useState(null);
+  const [prizeList,setPrizeList] = React.useState(null);
+  const [prizeRevision,refreshPrizes] = React.useReducer(n=>n+1,0);
+  const [claimingPrize,setClaimingPrize] = React.useState(false);
+  const [prizeError,setPrizeError] = React.useState(null);
   const [prizeHint,setPrizeHint] = React.useState(null);
   const [catchDetails,setCatchDetails] = React.useState(null);
   const [dailyOpen,setDailyOpen] = React.useState(false);
@@ -645,7 +716,8 @@ function App(){
   const coinPurchasePriceLabel = coinPurchasePack
     ? Number(coinPurchasePack.coinPrice).toLocaleString(coinLocale)
     : '';
-  const prizeSource = prize?.source || (prize?.rank > 0 ? 'tournament' : 'rating');
+  const prizeSource = {ratings:'rating',club:'club',tournaments:tournamentKind==='special'?'event':'tournament'}[tab];
+  const pendingPrizes = prizeList?.scope===boardScope ? prizeList.items : [];
   const buildAnalyticsParams = React.useCallback((params) => (
     Object.fromEntries(
       Object.entries(params).filter(([, value]) => value !== undefined && value !== null && value !== '')
@@ -675,6 +747,7 @@ function App(){
   const [autoCast,setAutoCast] = React.useState(()=>{ try{ return localStorage.getItem('autoCast')==='1'; }catch(e){ return false; }});
   const autoCastRef = React.useRef(autoCast);
   const autoCastTimeoutRef = React.useRef(null);
+  const lureSelectingRef = React.useRef(false);
   const proFishingMode = true;
   const [currentCastSpot,setCurrentCastSpot] = React.useState(null);
   const [castReady,setCastReady] = React.useState(true);
@@ -696,7 +769,9 @@ function App(){
   const [struggleIntensity,setStruggleIntensity] = React.useState(0);
   const catchAnimationIdRef = React.useRef(0);
   const lastCatchAnimationShownRef = React.useRef(null);
-  const essentialAssetsRef = React.useRef(new Set());
+  const pendingCatchArtRef = React.useRef(null);
+  const catchArtContextRef = React.useRef('');
+  catchArtContextRef.current = (window.catchArtContextKey || ((tab, me, authRequired) => tab === 'fish' && me && !authRequired ? `${me.id}:${me.locationId}` : ''))(tab, me, authRequired);
   const claimingPrizeRef = React.useRef(false);
   const claimingRefRewardsRef = React.useRef(false);
   const markCatchAnimationShown = React.useCallback(id => {
@@ -743,26 +818,39 @@ function App(){
     return ()=>document.removeEventListener('visibilitychange', onVisible);
   }, [reloadProfile]);
 
-  const loadAchievements = React.useCallback(async ()=>{
+  const loadAchievements = React.useCallback(({signal} = {})=>{
+    const scope = `${me?.id}:${me?.language}`;
+    const active = achievementFlightRef.current;
+    if(active?.scope === scope && !active.signal?.aborted) return active.promise;
+    const flight = {scope, signal};
+    achievementFlightRef.current = flight;
     setAchievementsLoading(true);
     setAchievementsError(null);
-    try{
-      const r = await fetch(`/api/achievements`,{credentials:'include'});
-      if(!r.ok){
-        if(r.status===401) throw new Error('unauthorized');
-        throw new Error('load_failed');
+    flight.promise = (async ()=>{
+      try{
+        const r = await fetch('/api/achievements',{credentials:'include', signal});
+        if(!r.ok){
+          if(r.status===401) throw new Error('unauthorized');
+          throw new Error('load_failed');
+        }
+        const list = await r.json();
+        if(signal?.aborted || achievementFlightRef.current !== flight) return;
+        achievementsRef.current = list;
+        setAchievements(list);
+        setAchievementsClaimable(list.some(a=>a.claimable));
+      }catch(e){
+        if(signal?.aborted || achievementFlightRef.current !== flight) return;
+        setAchievementsError(e.message);
+        if(e.message==='unauthorized') setError(t('authRequired'));
+      }finally{
+        if(achievementFlightRef.current === flight){
+          achievementFlightRef.current = null;
+          setAchievementsLoading(false);
+        }
       }
-      const list = await r.json();
-      achievementsRef.current = list;
-      setAchievements(list);
-      setAchievementsClaimable(list.some(a=>a.claimable));
-    }catch(e){
-      setAchievementsError(e.message);
-      if(e.message==='unauthorized') setError(t('authRequired'));
-    }finally{
-      setAchievementsLoading(false);
-    }
-  }, [t]);
+    })();
+    return flight.promise;
+  }, [me?.id, me?.language, t]);
 
   const loadQuests = React.useCallback(async ()=>{
     setQuestsLoading(true);
@@ -930,11 +1018,6 @@ function App(){
   },[me?.needsNickname]);
 
   React.useEffect(()=>{
-    if(!me) return;
-    loadAchievements();
-  }, [me?.language, loadAchievements]);
-
-  React.useEffect(()=>{
     if(loading) return;
     if(!me?.dailyAvailable){
       dailyPromptDismissedRef.current = false;
@@ -950,304 +1033,303 @@ function App(){
 
   React.useEffect(()=>{
     try{ tg?.ready(); tg?.expand(); tg?.MainButton?.hide?.(); tg?.enableClosingConfirmation?.(); }catch(e){}
-    const essentialAssets = new Set();
-    const addEssential = src => {
-      if(typeof src === 'string' && src.trim()) essentialAssets.add(src);
-    };
-    addEssential(BOBBER_ICON);
-    if(Array.isArray(window.BOTTOM_NAV_ITEMS)){
-      window.BOTTOM_NAV_ITEMS.forEach(item => {
-        if(item && typeof item.icon === 'string') addEssential(item.icon);
-      });
-    }
-    const rodImages = window.ROD_IMAGES ? Object.values(window.ROD_IMAGES) : (window.ROD_IMG ? [ROD_IMG] : []);
-    rodImages.forEach(addEssential);
-    const backgrounds = window.LOCATION_BG ? Object.values(window.LOCATION_BG) : [];
-    backgrounds.forEach(addEssential);
-    if(window.ACHIEVEMENT_ART){
-      Object.values(window.ACHIEVEMENT_ART).forEach(levelMap => {
-        if(levelMap && typeof levelMap === 'object'){
-          Object.values(levelMap).forEach(addEssential);
-        }
-      });
-    }
-    if(window.ACHIEVEMENT_IMAGES){
-      Object.values(window.ACHIEVEMENT_IMAGES).forEach(addEssential);
-    }
-    essentialAssetsRef.current = essentialAssets;
-
-    let preloadStarted = false;
-    let preloadPromise = Promise.resolve();
-    const startEssentialPreload = () => {
-      if(preloadStarted) return preloadPromise;
-      preloadStarted = true;
-      if(!preloadAsset || essentialAssets.size===0){
-        preloadPromise = Promise.resolve();
-        return preloadPromise;
-      }
-      const assets = Array.from(essentialAssets);
-      preloadPromise = Promise.all(assets.map(src => {
-        try{
-          return preloadAsset(src);
-        }catch(err){
-          console.warn('asset preload invocation failed', src, err);
-          return Promise.resolve(null);
-        }
-      })).catch(err => {
-        console.warn('essential asset preload batch failed', err);
-        return null;
-      });
-      return preloadPromise;
-    };
-
     let cancelled = false;
+    const controller = new AbortController();
     (async()=>{
       setLoading(true);
-      if(BROWSER_MODE){
-        const restored = await BROWSER_CLIENT.restore();
-        if(!restored?.authenticated && !APP_DEV_MODE){
-          if(!cancelled){
-            setAuthRequired(true);
-            setMe(null);
-            setLoading(false);
-          }
-          return;
-        }
-      } else if(!hasTelegramContext && !APP_DEV_MODE){
-        if(!cancelled){
-          setError(t('authRequired'));
-          setMe(null);
-          setLoading(false);
-        }
-        return;
-      }
       try{
-        if(!BROWSER_MODE){
-          const initData = tg?.initData || tgParam;
-          if(initData){
-            await fetch(`/api/auth/telegram${refToken?`?ref=${refToken}`:''}`, {
-              method:'POST',
-              headers:{'Telegram-Init-Data': initData},
-              credentials:'include'
-            });
-          }
-        }
-      }catch(e){}
-      try{
-        const r = await fetch(`/api/me`, {credentials:'include'});
-        if(!r.ok){
-          if(r.status===401) throw new Error('unauthorized');
-          throw new Error('me failed');
-        }
-        const d = await r.json();
-        t = makeT(d.language);
-        window.t = t;
-        document.documentElement.lang = d.language;
-        try{ localStorage.setItem('lang', d.language); }catch(e){}
-        if(cancelled) return;
-        setMe(d);
-        try{ window.assetAuthReady?.(); }catch(e){}
-        startEssentialPreload();
-        loadAchievements();
-        try{
-          const s = await fetch(`/api/shop`,{credentials:'include'});
-          if(s.ok){
-            const shopData = await s.json();
-            if(!cancelled) setShop(shopData);
-          }
-        }catch(e){
-          if(e.message==='unauthorized'){
-            if(!cancelled) setError(t('authRequired'));
-            if(!cancelled) setShop([]);
-          }
-        }
-        try{
-          const ct = await fetch(`/api/tournament/current`,{credentials:'include'});
-          if(ct.status===200){
-            const currentData = await ct.json();
-            if(!cancelled) setCurrentTournament(currentData);
-          } else if(!cancelled){
-            setCurrentTournament(null);
-          }
-          const ut = await fetch(`/api/tournaments/upcoming`,{credentials:'include'});
-          if(ut.status===200){
-            const upcoming = await ut.json();
-            if(!cancelled) setUpcomingTournaments(upcoming);
-          } else if(!cancelled){
-            setUpcomingTournaments([]);
-          }
-          const pt = await fetch(`/api/tournaments/past`,{credentials:'include'});
-          if(pt.status===200){
-            const past = await pt.json();
-            if(!cancelled) setPastTournaments(past);
-          } else if(!cancelled){
-            setPastTournaments([]);
-          }
-          const ce = await fetch(`/api/events/current`,{credentials:'include'});
-          if(ce.status===200){
-            if(!cancelled) setCurrentEvent(await ce.json());
-          } else if(!cancelled){
-            setCurrentEvent(null);
-          }
-          const pe = await fetch(`/api/events/previous`,{credentials:'include'});
-          if(pe.status===200){
-            if(!cancelled) setPreviousEvent(await pe.json());
-          } else if(!cancelled){
-            setPreviousEvent(null);
-          }
-          const pr = await fetch(`/api/prizes`,{credentials:'include'});
-          if(pr.ok){
-            const list = await pr.json();
-            if(!cancelled && list.length>0) setPrize(list[0]);
-          }
-          const rr = await fetch(`/api/referrals/rewards`,{credentials:'include'});
-          if(rr.ok){
-            const rewardsList = await rr.json();
-            if(!cancelled && rewardsList.length>0){
-              await loadReferrals();
-              if(!cancelled) setRefRewards(rewardsList);
-            }
-          }
-        }catch(e){
-          if(e.message==='unauthorized'){
-            if(!cancelled){
-              if(BROWSER_MODE) setAuthRequired(true);
-              else setError(t('authRequired'));
-            }
-            if(!cancelled) setCurrentTournament(null);
-            if(!cancelled) setUpcomingTournaments([]);
-            if(!cancelled) setPastTournaments([]);
-            if(!cancelled) setCurrentEvent(null);
-            if(!cancelled) setPreviousEvent(null);
-          }
-        }
-      }catch(e){
-        startEssentialPreload();
-        if(e.message==='unauthorized'){
-          if(!cancelled){
-            if(BROWSER_MODE) setAuthRequired(true);
-            else setError(t('authRequired'));
-          }
-          if(!cancelled) setShop([]);
+        let profile = null;
+        if(BROWSER_MODE){
+          const restored = await BROWSER_CLIENT.restore();
+          if(!restored?.authenticated && !APP_DEV_MODE) throw new Error('unauthorized');
+          profile = restored?.profile;
         } else {
-          if(!cancelled) setError(t('loadProfileFailed'));
-          t = makeT(initLang);
-          window.t = t;
-          document.documentElement.lang = initLang;
-          try{ localStorage.setItem('lang', initLang); }catch(err){}
-          if(!BROWSER_MODE && !cancelled) setMe({
-            username:'angler',
-            needsNickname:false,
-            language:initLang,
-            lures:[
-              {id:1,name:'Зерновая крошка',qty:5,predator:false,water:'fresh',rarityBonus:0},
-              {id:2,name:'Ручейный малек',qty:5,predator:true,water:'fresh',rarityBonus:0},
-              {id:3,name:'Морская водоросль',qty:5,predator:false,water:'salt',rarityBonus:0},
-              {id:4,name:'Кольца кальмара',qty:5,predator:true,water:'salt',rarityBonus:0},
-              {id:5,name:'Луговой червь',qty:2,predator:false,water:'fresh',rarityBonus:0.3},
-              {id:6,name:'Серебряный живец',qty:2,predator:true,water:'fresh',rarityBonus:0.3},
-              {id:7,name:'Неоновый планктон',qty:2,predator:false,water:'salt',rarityBonus:0.3},
-              {id:8,name:'Королевская креветка',qty:2,predator:true,water:'salt',rarityBonus:0.3},
-            ],
-            currentLureId:1,
-            totalWeight:0, todayWeight:0, locationId:1,
-            locations:[
-              {id:1,name:'Пруд',unlockKg:0,unlocked:true},
-              {id:2,name:'Река',unlockKg:10,unlocked:false},
-              {id:3,name:'Озеро',unlockKg:50,unlocked:false},
-            ],
-            caughtFishIds:[],
-            recent:[], dailyAvailable:true, dailyStreak:0, dailyRewards:[],
-            coins:0,
-            todayCoins:0,
-          });
-          if(!cancelled) setShop([]);
-        }
-      }finally{
-        try{
-          const maybePromise = startEssentialPreload();
-          if(maybePromise && typeof maybePromise.then === 'function'){
-            maybePromise.catch(err => {
-              console.warn('essential asset preload failed', err);
+          const initData = tg?.initData || tgParam;
+          if(!initData && !APP_DEV_MODE) throw new Error('unauthorized');
+          if(initData){
+            const ref = refToken ? `&ref=${encodeURIComponent(refToken)}` : '';
+            const auth = await fetch(`/api/auth/telegram?profile=1${ref}`, {
+              method:'POST', headers:{'Telegram-Init-Data':initData},
+              credentials:'include', signal:controller.signal
             });
+            if(!auth.ok) throw new Error(auth.status===401 ? 'unauthorized' : 'load_failed');
+            const data = await auth.json().catch(()=>null);
+            if(data?.id != null && Array.isArray(data.lures)) profile = data;
           }
-        }catch(err){
-          console.warn('essential asset preload invocation failed', err);
         }
-        if(!cancelled){
-          setLoading(false);
+        if(!profile){
+          // Older servers still return only the session summary (or empty 200 in Telegram).
+          const r = await fetch('/api/me',{credentials:'include', signal:controller.signal});
+          if(!r.ok) throw new Error(r.status===401 ? 'unauthorized' : 'load_failed');
+          profile = await r.json();
+        }
+        if(cancelled) return;
+        t = makeT(profile.language);
+        window.t = t;
+        document.documentElement.lang = profile.language;
+        try{ localStorage.setItem('lang', profile.language); }catch(e){}
+        setMe(profile);
+        try{ window.assetAuthReady?.(); }catch(e){}
+      }catch(e){
+        if(cancelled) return;
+        if(e.message==='unauthorized'){
+          if(BROWSER_MODE) setAuthRequired(true);
+          else setError(t('authRequired'));
+        } else {
+          setError(t('loadProfileFailed'));
+        }
+        setMe(null);
+      }finally{
+        if(!cancelled) setLoading(false);
+      }
+    })();
+    return ()=>{ cancelled = true; controller.abort(); };
+  },[]);
+
+  // A submitted finish takes precedence over discarding an unfinished cast.
+  React.useEffect(()=>{
+    const owner = me?.id;
+    if(owner==null || authRequired || resumeScopeRef.current===owner) return;
+    resumeScopeRef.current = owner;
+    const interruptedCastId = me.activeFishingCastId;
+    let pending = DURABLE_FISHING ? readPendingFinish(owner) : null;
+    if(!pending && !interruptedCastId) return ()=>{ resumeScopeRef.current=null; };
+    const controller = new AbortController();
+    const {signal} = controller;
+    firstCastPendingRef.current = true;
+    const show = result => {
+      if(signal.aborted || !result || typeof result.caught!=='boolean') return;
+      if(result.caught && result.catch?.id!=null){
+        setResult({...result.catch,coins:result.coins??0,todayCoins:result.todayCoins,
+          totalCoins:result.totalCoins,animationId:++catchAnimationIdRef.current});
+      }else if(!result.caught){
+        setError(t('fishEscaped'));
+      }
+      reloadProfile();
+    };
+    (async()=>{
+      let failures = 0;
+      try{
+        while(!signal.aborted && (pending || interruptedCastId)){
+          const attempt = new AbortController();
+          const abort = ()=>attempt.abort();
+          const cancel = setTimeout(abort,15000);
+          signal.addEventListener('abort',abort,{once:true});
+          let observed;
+          try{
+            const path = '/api/fishing/v2/'+encodeURIComponent(pending?.castId ?? interruptedCastId);
+            const options = {credentials:'include',cache:'no-store',signal:attempt.signal};
+            if(pending){
+              const r = await fetch(path,options);
+              if(r.ok) observed=await r.json();
+              else if(r.status===404){
+                forgetPendingFinish(owner,pending.castId);
+                pending=null;
+                continue;
+              }else if(r.status===401 || r.status===403) return;
+            }else{
+              const r = await fetch(path+'/abandon',{...options,method:'POST'});
+              if(r.status===401 || r.status===403) return;
+              if(r.ok){
+                const profileResponse = await fetch('/api/me',options);
+                if(profileResponse.ok){
+                  const profile = await profileResponse.json();
+                  if(!signal.aborted) setMe(profile);
+                  return;
+                }
+              }
+            }
+          }catch(e){}finally{
+            clearTimeout(cancel);
+            signal.removeEventListener('abort',abort);
+          }
+          if(signal.aborted) return;
+          if(observed && observed.castId===pending.castId){
+            if(observed.phase==='finalized' && observed.result){
+              forgetPendingFinish(owner,pending.castId);
+              show(observed.result);
+              return;
+            }
+            if(observed.phase==='hooked'){
+              durableCastIdRef.current=pending.castId;
+              const {r,data} = await sendFishingAction('/api/cast',pending.command);
+              if(r.ok) show(data);
+              return;
+            }
+            if(['waiting','expired','escaped'].includes(observed.phase)){
+              forgetPendingFinish(owner,pending.castId);
+              if(observed.phase==='escaped') show({caught:false});
+              pending=null;
+              continue;
+            }
+          }
+          failures++;
+          if(failures>=2) setFishingRecovery(true);
+          await waitFishingRetry(failures===1?350:failures===2?950:15000,signal);
+        }
+      }catch(e){}finally{
+        if(!signal.aborted){
+          firstCastPendingRef.current=false;
+          setFishingRecovery(false);
         }
       }
     })();
-    return ()=>{ cancelled = true; };
-  },[]);
-
-  const loadAdditionalAssets = React.useCallback(()=>{
-    if(typeof preloadAsset !== 'function') return;
-    const extras = new Set();
-    const addExtra = src => {
-      if(typeof src === 'string' && src.trim()) extras.add(src);
+    return ()=>{
+      controller.abort();
+      firstCastPendingRef.current=false;
+      resumeScopeRef.current=null;
     };
-    if(window.FISH_IMG){
-      Object.values(window.FISH_IMG).forEach(addExtra);
-    }
-    if(me?.lures && typeof window.getLureIcon === 'function'){
-      me.lures.forEach(lure => {
-        try{ addExtra(window.getLureIcon(lure)); }
-        catch(err){ console.warn('lure icon resolve failed', err); }
-      });
-    }
-    if(Array.isArray(shop)){
-      const shopIconGetter = typeof window.getShopIcon === 'function'
-        ? window.getShopIcon
-        : (id => {
-            if(!id) return '';
-            if(String(id).startsWith('autofish')) return '/app/assets/shop/autofish.png';
-            return `/app/assets/shop/${id}.png`;
-          });
-      shop.forEach(category => {
-        (category?.packs || []).forEach(item => {
-          try{ addExtra(shopIconGetter(item.id)); }
-          catch(err){ console.warn('shop icon resolve failed', err); }
-        });
-      });
-    }
-    const essential = essentialAssetsRef.current || new Set();
-    const run = () => {
-      extras.forEach(src => {
-        if(!src || essential.has(src)) return;
-        try{ preloadAsset(src); }
-        catch(err){ console.warn('background asset preload failed', src, err); }
-      });
-    };
-    if(typeof window.requestIdleCallback === 'function'){
-      window.requestIdleCallback(()=>run(), {timeout:2000});
-    } else {
-      setTimeout(run, 50);
-    }
-  }, [me?.lures, shop]);
+  },[me?.id,authRequired]);
 
-  const canPreloadAdditionalAssets = !loading && (!BROWSER_MODE || (Boolean(me) && !authRequired));
+  // Events and the shop don't belong to the fishing startup path. Load each
+  // section on demand, even if another section's request fails or is cancelled.
   React.useEffect(()=>{
-    if(!canPreloadAdditionalAssets) return;
-    loadAdditionalAssets();
-  }, [canPreloadAdditionalAssets, loadAdditionalAssets]);
+    if(!me || authRequired || !['shop','club','tournaments'].includes(tab)) return;
+    const controller = new AbortController();
+    const request = async (path, key, assign, empty)=>{
+      const scope = `${me.id}:${me.language}:${key}`;
+      if(loadedStartupFeedsRef.current.has(scope)) return;
+      try{
+        const r = await fetch(path,{credentials:'include', signal:controller.signal});
+        if(!r.ok) return;
+        const data = r.status===204 ? empty : await r.json();
+        if(controller.signal.aborted) return;
+        assign(data);
+        loadedStartupFeedsRef.current.add(scope);
+      }catch(e){}
+    };
+    request('/api/shop','shop',setShop,[]);
+    if(tab==='tournaments'){
+      request('/api/tournaments/upcoming','upcoming',setUpcomingTournaments,[]);
+      request('/api/tournaments/past','past',setPastTournaments,[]);
+      request('/api/events/previous','previous',setPreviousEvent,null);
+    }
+    return ()=>controller.abort();
+  },[tab, me?.id, me?.language, authRequired]);
+
+  // A confirmed catch changes live standings, not the history. Don't download
+  // either board on the fishing screen; revalidate it when the player opens it.
+  React.useEffect(()=>{
+    if(tab!=='tournaments' || !boardScope) return;
+    const controller = new AbortController();
+    const {signal} = controller;
+    const read = async (path, field)=>{
+      try{
+        const r = await fetch(path,{credentials:'include',signal,cache:'no-cache'});
+        if(!r.ok) return;
+        const value = r.status===204 ? null : await r.json();
+        if(signal.aborted) return;
+        setCurrentBoards(prev=>({
+          ...(prev?.scope===boardScope ? prev : {scope:boardScope}),
+          [field]:value
+        }));
+      }catch(e){}
+    };
+    read('/api/tournament/current','tournament');
+    read('/api/events/current','event');
+    return ()=>controller.abort();
+  },[tab,boardScope,boardRevision]);
+
+  React.useEffect(()=>{
+    if(!prizeSource || !boardScope) return;
+    const controller = new AbortController();
+    fetch('/api/prizes',{credentials:'include',signal:controller.signal})
+      .then(r=>r.ok ? r.json() : null)
+      .then(items=>{
+        if(Array.isArray(items) && !controller.signal.aborted) setPrizeList({scope:boardScope,items});
+      }).catch(()=>{});
+    return ()=>controller.abort();
+  },[prizeSource,boardScope,prizeRevision]);
+
+  // Keep automatic reward / achievement notices, but yield to a user's cast.
+  React.useEffect(()=>{
+    if(!me || authRequired) return;
+    let timer, controller, disposed = false, finished = false;
+    const busy = ()=>firstCastPendingRef.current || castingRef.current;
+    const delay = ms => { clearTimeout(timer); timer=setTimeout(poll,ms); };
+    const poll = async ()=>{
+      if(disposed || finished) return;
+      if(busy() || document.hidden){ delay(1200); return; }
+      controller = new AbortController();
+      const {signal} = controller;
+      const read = async path =>{
+        try{
+          const r = await fetch(path,{credentials:'include',signal,priority:'low'});
+          return r.ok ? await r.json() : null;
+        }catch(e){ return null; }
+      };
+      const [prizes,rewards] = await Promise.all([
+        read('/api/prizes'), read('/api/referrals/rewards'), loadAchievements({signal})
+      ]);
+      const refs = !signal.aborted && rewards?.length ? await read('/api/referrals') : null;
+      if(disposed || signal.aborted) return;
+      if(busy()){ delay(1200); return; }
+      if(Array.isArray(prizes)) setPrizeList(prev=>prev?.scope===boardScope ? prev : {scope:boardScope,items:prizes});
+      if(refs) setRefInfo(refs);
+      if(rewards?.length) setRefRewards(rewards);
+      finished = true;
+    };
+    const yieldToCast = ()=>{
+      if(disposed || finished) return;
+      controller?.abort();
+      delay(1200);
+    };
+    deferStartupAlertsRef.current = yieldToCast;
+    delay(7000);
+    return ()=>{
+      disposed = true;
+      clearTimeout(timer);
+      controller?.abort();
+      if(deferStartupAlertsRef.current===yieldToCast) deferStartupAlertsRef.current = null;
+    };
+  },[boardScope, loadAchievements]);
 
 
-  async function claimPrize(){
-    if(!prize || claimingPrizeRef.current) return;
-    const currentPrize = prize;
-    setPrize(null);
+  function cancelPendingCatchArt(){
+    if(pendingCatchArtRef.current !== null){
+      clearTimeout(pendingCatchArtRef.current);
+      pendingCatchArtRef.current = null;
+    }
+  }
+
+  React.useEffect(()=>{
+    if(tab !== 'fish') cancelPendingCatchArt();
+    return cancelPendingCatchArt;
+  }, [tab, me?.locationId, me?.id, authRequired, me?.currentLureId]);
+
+  function scheduleCatchArt(fish, castContext){
+    cancelPendingCatchArt();
+    const asset = fish && window.FISH_IMG?.[fish];
+    if(!asset || !preloadAsset) return;
+    pendingCatchArtRef.current = setTimeout(()=>{
+      pendingCatchArtRef.current = null;
+      const connection = navigator.connection;
+      if(!castContext || catchArtContextRef.current !== castContext || document.hidden || connection?.saveData || (connection?.downlink > 0 && connection.downlink < 1.5)
+          || (connection?.effectiveType && connection.effectiveType !== '4g')) return;
+      // At most one speculative image per cast, after the cast itself is acknowledged.
+      preloadAsset(asset, {priority: 'low'});
+    }, 900);
+  }
+
+  async function claimPrize(prize){
+    if(claimingPrizeRef.current) return;
     claimingPrizeRef.current = true;
+    setClaimingPrize(true);
+    setPrizeError(null);
+    const source = prize.source || 'tournament';
     try{
-      await fetch(`/api/prizes/${currentPrize.id}/claim`,{method:'POST',credentials:'include'});
-      const r = await fetch(`/api/me`,{credentials:'include'});
-      if(r.ok) setMe(await r.json());
+      const r = await fetch(`/api/prizes/${prize.id}/claim?source=${source}`,{method:'POST',credentials:'include'});
+      if(!r.ok) throw new Error('claim_failed');
+      setPrizeList(prev=>prev?.scope===boardScope ? {...prev,items:prev.items.filter(
+        p=>p.id!==prize.id || (p.source || 'tournament')!==source
+      )} : prev);
     }catch(e){
-      console.warn('prize claim failed', e);
-      setPrize(currentPrize);
+      setPrizeError({scope:boardScope,source});
     }finally{
+      refreshPrizes();
+      reloadProfile();
       claimingPrizeRef.current = false;
+      setClaimingPrize(false);
     }
   }
 
@@ -1488,6 +1570,7 @@ function App(){
   }
 
   async function selectLocation(id){
+    if(me.activeFishingCastId) return;
     setError(null);
     try{
       const r = await fetch(`/api/location/`+id,{method:'POST',credentials:'include'});
@@ -1535,26 +1618,6 @@ function App(){
         try{ localStorage.setItem('lang', m.language); }catch(e){}
         setMe(m);
       }
-      const s = await fetch(`/api/shop`,{credentials:'include'});
-      if(s.ok){ setShop(await s.json()); }
-      const ct = await fetch(`/api/tournament/current`,{credentials:'include'});
-      if(ct.status===200){ setCurrentTournament(await ct.json()); } else { setCurrentTournament(null); }
-      const ut = await fetch(`/api/tournaments/upcoming`,{credentials:'include'});
-      if(ut.status===200){
-        setUpcomingTournaments(await ut.json());
-      } else {
-        setUpcomingTournaments([]);
-      }
-      const pt = await fetch(`/api/tournaments/past`,{credentials:'include'});
-      if(pt.status===200){
-        setPastTournaments(await pt.json());
-      } else {
-        setPastTournaments([]);
-      }
-      const ce = await fetch(`/api/events/current`,{credentials:'include'});
-      if(ce.status===200){ setCurrentEvent(await ce.json()); } else { setCurrentEvent(null); }
-      const pe = await fetch(`/api/events/previous`,{credentials:'include'});
-      if(pe.status===200){ setPreviousEvent(await pe.json()); } else { setPreviousEvent(null); }
     }catch(e){}
   }
 
@@ -1586,20 +1649,120 @@ function App(){
     }
   }
 
+  function waitFishingRetry(ms, signal){
+    return new Promise(resolve=>{
+      let timer;
+      const wake = ()=>{
+        clearTimeout(timer);
+        window.removeEventListener('online',wake);
+        signal.removeEventListener('abort',wake);
+        resolve();
+      };
+      if(signal.aborted) return wake();
+      window.addEventListener('online',wake,{once:true});
+      signal.addEventListener('abort',wake,{once:true});
+      timer=setTimeout(wake,ms);
+    });
+  }
+
+  // Legacy writes are never replayed. An opt-in write may be replayed only
+  // with the original cast ID (or start operation ID) and identical body.
+  async function sendFishingAction(path, body){
+    const request = new AbortController();
+    fishingRequestRef.current = request;
+    const starting = path.startsWith('/api/start-cast');
+    const finishing = path === '/api/cast';
+    let target = path;
+    let command = body;
+    const stable = DURABLE_FISHING && (starting || durableCastIdRef.current);
+    if(stable){
+      if(starting){
+        target = '/api/fishing/v2/start';
+        command = {operationId:crypto.randomUUID(),issuedAtMs:Date.now(),artHint:true};
+      }else{
+        const id = encodeURIComponent(durableCastIdRef.current);
+        target = '/api/fishing/v2/'+id+(finishing?'/finish':'/hook');
+      }
+    }
+    const encoded = command===undefined ? null : JSON.stringify(command);
+    const finishId = stable && finishing ? durableCastIdRef.current : null;
+    if(finishId && me?.id!=null) rememberPendingFinish(me.id,finishId,command);
+    let retries = 0;
+    try{
+      while(!request.signal.aborted){
+        if(stable && navigator.onLine===false){
+          setFishingRecovery(true);
+          await waitFishingRetry(15000,request.signal);
+          continue;
+        }
+        const attempt = new AbortController();
+        const abort = ()=>attempt.abort();
+        request.signal.addEventListener('abort',abort,{once:true});
+        let reply;
+        const timeout = setTimeout(abort, 15000);
+        try{
+          const r = await fetch(target,{
+            method:'POST', credentials:'include', signal:attempt.signal,
+            ...(encoded===null ? {} : {
+              headers:{'Content-Type':'application/json'},body:encoded
+            })
+          });
+          if(r.status>=500) throw new Error('unavailable');
+          const data = r.ok ? await r.json() : await r.json().catch(()=>null);
+          if(r.ok && (!data || typeof data!=='object')) throw new Error('unavailable');
+          if(stable && r.ok && (
+            starting ? typeof data.castId!=='string' || !data.result || !('currentLureId' in data.result)
+              : typeof (finishing?data.caught:data.success)!=='boolean'
+          )) throw new Error('unavailable');
+          reply = {r,data};
+        }catch(e){}finally{
+          clearTimeout(timeout);
+          request.signal.removeEventListener('abort',abort);
+        }
+        if(request.signal.aborted) break;
+        if(reply){
+          const {r,data} = reply;
+          if(stable && r.ok && starting){
+            durableCastIdRef.current = data.castId;
+            return {r,data:data.result};
+          }
+          if(finishId && (r.ok || [400,404,409].includes(r.status))) forgetPendingFinish(me?.id,finishId);
+          if(stable && (finishing || (!starting && r.ok && data.success===false))){
+            const castId = durableCastIdRef.current;
+            durableCastIdRef.current = null;
+            if(r.ok) setMe(profile=>profile?.activeFishingCastId===castId ? {...profile,activeFishingCastId:null} : profile);
+          }
+          if(stable && !r.ok && (r.status===404 || r.status===409)){
+            reloadProfile();
+            throw new Error('fishing_cancelled');
+          }
+          return reply;
+        }
+        if(!stable) throw new Error('fishing_unconfirmed');
+        retries++;
+        if(retries>=2) setFishingRecovery(true);
+        const backoff = retries===1?350:retries===2?950:15000;
+        await waitFishingRetry(backoff,request.signal);
+      }
+      throw new Error('fishing_cancelled');
+    }finally{
+      if(fishingRequestRef.current===request){
+        fishingRequestRef.current = null;
+        setFishingRecovery(false);
+      }
+    }
+  }
+
   async function finalizeCatch(reaction, success){
     let caught = false;
     let autoFishActive = me.autoFish;
     try{
-      const r = await fetch(`/api/cast`,{
-        method:'POST', credentials:'include',
-        headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({wait:waitRef.current, reaction, success})
-      });
+      const {r,data:d} = await sendFishingAction('/api/cast',{wait:waitRef.current,reaction,success});
       if(!r.ok){
         if(r.status===401) throw new Error('unauthorized');
         throw 0;
       }
-      const d = await r.json();
+      if(typeof d.caught!=='boolean') throw new Error('fishing_unconfirmed');
       caught = d.caught;
       autoFishActive = d.autoFish;
       setMe(p=>({...p,autoFish:d.autoFish}));
@@ -1651,19 +1814,16 @@ function App(){
         if(questProgressChanged){
           loadQuests();
         }
-        refreshPostCatchBoards();
+        bumpBoardRevision();
       } else {
         setError(t('fishEscaped'));
       }
     }catch(e){
       if(e.message==='unauthorized'){
         setError(t('authRequired'));
-      } else if(BROWSER_MODE){
-        // The catch may already be stored server-side even though the response
-        // was lost; refresh the profile so confirmed progress is never hidden.
-        setError(t('connectionLost'));
+      } else if(e.message==='fishing_unconfirmed'){
         reloadProfile();
-      } else {
+      } else if(e.message!=='fishing_cancelled'){
         setError(t('castOften'));
       }
     }finally{
@@ -1723,32 +1883,16 @@ function App(){
     }
   }
 
-  async function refreshPostCatchBoards(){
-    try{
-      const [ct, ce] = await Promise.all([
-        fetch(`/api/tournament/current`,{credentials:'include'}).catch(()=>null),
-        fetch(`/api/events/current`,{credentials:'include'}).catch(()=>null)
-      ]);
-      if(ct){
-        if(ct.status===200){
-          setCurrentTournament(await ct.json());
-        } else {
-          setCurrentTournament(null);
-        }
-      }
-      if(ce){
-        if(ce.status===200){
-          setCurrentEvent(await ce.json());
-        } else {
-          setCurrentEvent(null);
-        }
-      }
-    }catch(e){}
+  function stopAutoCast(){
+    autoCastRef.current = false;
+    clearTimeout(autoCastTimeoutRef.current);
+    autoCastTimeoutRef.current = null;
+    setAutoCast(false);
   }
 
   async function cast(auto=false, visualSpot=null){
-    if(!auto && !castReadyRef.current) return;
-    if(castingRef.current) return; if(!me) return;
+    if(auto ? !autoCastRef.current : !castReadyRef.current) return;
+    if(castingRef.current || firstCastPendingRef.current || lureSelectingRef.current || !me || me.activeFishingCastId) return;
     const curId = me.currentLureId;
     const curLure = me.lures.find(l=>l.id===curId);
     if(!curLure || curLure.qty<=0){ setError(t('noBaits')); return; }
@@ -1758,20 +1902,28 @@ function App(){
     setDrawerOpen(false);
     setBaitsOpen(false);
     setRodsOpen(false);
+    const castContext = catchArtContextRef.current;
+    let fishArtHint;
+    firstCastPendingRef.current = true;
+    deferStartupAlertsRef.current?.();
     try{
-      const r = await fetch(`/api/start-cast`,{method:'POST',credentials:'include'});
+      const {r,data} = await sendFishingAction('/api/start-cast?artHint=1');
       if(!r.ok){
         if(r.status===401) throw new Error('unauthorized');
-        const e=await r.json().catch(()=>({}));
-        throw new Error(e.error||'failed');
+        throw new Error(data?.error||'failed');
       }
-      const {currentLureId} = await r.json();
+      if(!('currentLureId' in data)) throw new Error('fishing_unconfirmed');
+      const {currentLureId, catchArtHint} = data;
+      if(currentLureId!==curId) stopAutoCast();
+      fishArtHint = catchArtHint;
       setMe(p=>({
         ...p,
         currentLureId,
         lures:p.lures.map(l=> l.id===curId ? {...l,qty:Math.max(0,l.qty-1)} : l)
       }));
     }catch(e){
+      if(e.message==='fishing_unconfirmed'){ reloadProfile(); return; }
+      if(e.message==='fishing_cancelled') return;
       setError(e.message==='unauthorized'
         ? t('authRequired')
         : e.message==='failed'? t('castFailed')
@@ -1779,11 +1931,14 @@ function App(){
         : e.message==='No suitable fish'? t('noSuitableFish')
         : (e.message||t('wrongLure')));
       return;
+    }finally{
+      firstCastPendingRef.current = false;
     }
     castingRef.current = true;
-    setCurrentCastSpot(nextCastSpot);
+    setCurrentCastSpot({...nextCastSpot,lureId:curId});
     setCasting(true);
     setResult(null);
+    if(castContext) scheduleCatchArt(fishArtHint, castContext);
     const wait = 5 + Math.floor(Math.random()*26);
     waitRef.current = wait;
     await new Promise(r=>setTimeout(r, wait*1000));
@@ -1795,6 +1950,7 @@ function App(){
 
   async function hook(auto=false){
     if(!bitingRef.current) return;
+    cancelPendingCatchArt();
     const reaction = auto ? FAIL_REACTION_SECONDS : (Date.now()-biteTimeRef.current)/1000;
     clearTimeout(hookTimeoutRef.current);
     hookTimeoutRef.current = null;
@@ -1802,16 +1958,12 @@ function App(){
     bitingRef.current = false;
     setError(null);
     try{
-      const resp = await fetch(`/api/hook`,{
-        method:'POST', credentials:'include',
-        headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({wait:waitRef.current, reaction})
-      });
+      const {r:resp,data} = await sendFishingAction('/api/hook',{wait:waitRef.current,reaction});
       if(!resp.ok){
         if(resp.status===401) throw new Error('unauthorized');
         throw 0;
       }
-      const data = await resp.json();
+      if(typeof data.success!=='boolean') throw new Error('fishing_unconfirmed');
       setMe(p=>({...p, autoFish:data.autoFish}));
       if(!data.autoFish) setAutoCast(false);
       if(!data.success){
@@ -1823,11 +1975,12 @@ function App(){
         resetTapState();
         return;
       }
+      const hookedArt = data.hookedFish?.fish && window.FISH_IMG?.[data.hookedFish.fish];
+      if(catchArtContextRef.current && hookedArt) preloadAsset?.(hookedArt);
       startTapChallenge(reaction, data.challenge, data.hookedFish);
     }catch(e){
-      setError(e.message==='unauthorized'
-        ? t('authRequired')
-        : t('castOften'));
+      if(e.message==='fishing_unconfirmed') reloadProfile();
+      else if(e.message!=='fishing_cancelled') setError(e.message==='unauthorized' ? t('authRequired') : t('castOften'));
       castingRef.current = false;
       setCasting(false);
       setCurrentCastSpot(null);
@@ -1913,42 +2066,35 @@ function App(){
     );
   }
 
+  const sectionPrizes = pendingPrizes.filter(prize=>(prize.source || 'tournament')===prizeSource);
+  const prizeClaimFailed = prizeError?.scope===boardScope && prizeError.source===prizeSource;
+  const prizePanel = (sectionPrizes.length>0 || prizeClaimFailed) && (
+    <section className="glass rounded-xl p-3 mb-3" aria-label={t('prizes')}>
+      <h2 className="font-semibold mb-2">{t('prizes')}</h2>
+      {prizeClaimFailed && <p role="alert" className="text-sm mb-2">{t('prizeClaimFailed')}</p>}
+      {sectionPrizes.map(prize=>(
+        <div key={prize.id} className="flex items-center justify-between gap-3 py-2 border-t border-white/10">
+          <div>
+            <div className="font-semibold">
+              {prize.packageId === 'coins' || typeof prize.coins === 'number'
+                ? `🪙 ${Number(prize.coins ?? prize.qty).toLocaleString(coinLocale)}`
+                : `${prize.displayName || (prize.packageId==='autofish_week' ? t('autofishWeek') : t('prizePackage'))}${prize.qty>1 ? ` ×${prize.qty}` : ''}`}
+            </div>
+            {prize.sourceLabel && <div className="text-sm text-white/70">{prize.sourceLabel}</div>}
+          </div>
+          <button type="button" className="px-3 py-2 rounded-lg bg-emerald-700 font-semibold disabled:opacity-50"
+            disabled={claimingPrize} onClick={()=>claimPrize(prize)}>{t('collectPrize')}</button>
+        </div>
+      ))}
+    </section>
+  );
+
   return (<>
     <div
-      className="app-content w-full px-4 flex justify-center"
+      className={`app-content w-full px-4 flex justify-center ${!BROWSER_MODE && tab === 'fish' ? 'rk-mini-fishing-content' : ''}`}
       onClick={()=>setPrizeHint(null)}
     >
-      <div className="w-full max-w-5xl xl:max-w-6xl flex flex-col min-h-full">
-        {prize && (
-          <div className="fixed inset-0 flex items-center justify-center bg-black/70 z-50" onClick={claimPrize}>
-            <div className="glass p-6 rounded-xl text-center animate-pop">
-              <AssetImage src={BOBBER_ICON} alt="prize" className="w-20 h-20 mx-auto mb-3 animate-bounce object-contain" />
-              <div className="mb-2">
-                {prizeSource === 'club'
-                  ? t('clubPrizeCongrats')
-                  : prizeSource === 'rating'
-                    ? t('ratingPrizeCongrats')
-                    : t('prizeCongratsTournament', prize.rank)}
-              </div>
-              <div className="text-lg font-semibold mb-1">
-                {prize.packageId === 'coins' || typeof prize.coins === 'number'
-                  ? <>🪙 +{Number(prize.coins ?? prize.qty).toLocaleString(coinLocale)}</>
-                  : (<>
-                    {
-                      (
-                        shop
-                          .reduce((acc, c) => acc.concat(c.packs), [])
-                          .find(p => p.id === prize.packageId)?.name
-                      ) || (prize.packageId === 'autofish_week' ? t('autofishWeek') : prize.packageId)
-                    }
-                    {prize.qty > 1 ? ` x${prize.qty}` : ''}
-                  </>)
-                }
-              </div>
-              <div className="text-sm opacity-80 mt-2">{t('tapToClaim')}</div>
-            </div>
-          </div>
-        )}
+      <div className="rk-game-frame w-full max-w-5xl xl:max-w-6xl flex flex-col min-h-full">
         {achievementReward && (
           <div className="fixed inset-0 flex items-center justify-center bg-black/70 z-50" onClick={()=>setAchievementReward(null)}>
             <div className="glass p-6 rounded-xl text-center animate-pop">
@@ -1993,6 +2139,7 @@ function App(){
         )}
         <Header
           me={me}
+          castLureId={currentCastSpot?.lureId}
           lang={me.language}
           onEditNickname={()=>setNickOpen(true)}
           onOpenLocations={!casting ? ()=>setDrawerOpen(true) : undefined}
@@ -2059,7 +2206,13 @@ function App(){
           </div>
         )}
 
-        <div className="flex-1 flex flex-col">
+        <div className="rk-game-surface flex-1 flex flex-col">
+          {tab === 'fish' && fishingRecovery && (
+            <div data-fishing-recovery="" role="status" aria-label={me.language==='ru'?'Подождите':'Please wait'}
+              className="pointer-events-none fixed right-3 top-[calc(var(--safe-top-ui)+6px)] z-30">
+              <span aria-hidden="true" className="block h-3 w-3 rounded-full border border-current border-r-transparent opacity-60 motion-safe:animate-spin" />
+            </div>
+          )}
           {tab === 'fish' && (
             <FishingTab
               me={me}
@@ -2101,6 +2254,7 @@ function App(){
               me={me}
               shop={shop}
               onReloadProfile={reloadProfile}
+              prizePanel={prizePanel}
             />
           )}
 
@@ -2123,10 +2277,11 @@ function App(){
               setPrizeHint={setPrizeHint}
               shop={shop}
               onCatchClick={handleCatchClick}
+              prizePanel={prizePanel}
             />
           )}
           {tab === 'ratings' && (
-            <Ratings me={me} setMe={setMe} onCatchClick={handleCatchClick} />
+            <Ratings me={me} setMe={setMe} onCatchClick={handleCatchClick} prizePanel={prizePanel} />
           )}
           {tab === 'shop' && (
             <ShopTab
@@ -2168,6 +2323,9 @@ function App(){
         />
         <LocationsDrawer open={drawerOpen} onClose={()=>setDrawerOpen(false)} me={me} onSelect={selectLocation} />
         <BaitsDrawer open={baitsOpen} onClose={()=>setBaitsOpen(false)} me={me} onSelect={async id=>{
+          if(id===me.currentLureId || castingRef.current || firstCastPendingRef.current || lureSelectingRef.current || me.activeFishingCastId) return;
+          lureSelectingRef.current = true;
+          stopAutoCast();
           try{
             const r = await fetch(`/api/lure/`+id,{method:'POST',credentials:'include'});
             if(!r.ok){
@@ -2179,11 +2337,14 @@ function App(){
             setError(e.message==='unauthorized'
               ? t('authRequired')
               : t('selectBaitFailed'));
+          }finally{
+            lureSelectingRef.current = false;
           }
         }} />
         <RodsDrawer open={rodsOpen} onClose={()=>setRodsOpen(false)} me={me}
           canBuyStars={me.capabilities ? (me.capabilities.shop || []).includes('telegram_stars') : true}
           onSelect={async id=>{
+          if(me.activeFishingCastId) return;
           try{
             const r = await fetch(`/api/rod/`+id,{method:'POST',credentials:'include'});
             if(!r.ok){
@@ -2215,6 +2376,8 @@ function App(){
         setTab={navigateTo}
         dailyAvailable={me.dailyAvailable}
         achievementsAvailable={achievementsClaimable}
+        ratingPrizesAvailable={pendingPrizes.some(prize=>prize.source==='rating')}
+        tournamentPrizesAvailable={pendingPrizes.some(prize=>!prize.source || ['tournament','event'].includes(prize.source))}
       />
     )}
   </>);

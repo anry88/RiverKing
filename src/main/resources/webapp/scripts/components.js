@@ -18,19 +18,19 @@ function StatChip({icon,label,value,active=false,onClick}){
       : null;
   return (
     <button type="button" onClick={onClick}
-      className={`h-10 min-w-[92px] px-3 rounded-xl flex items-center justify-center gap-2 shrink-0 glass ${onClick?'hover:bg-white/10':'pointer-events-none'} ${active?'ring-1 ring-emerald-500':''}`}>
+      className={`rk-stat-chip h-10 min-w-[92px] px-3 rounded-xl flex items-center justify-center gap-2 shrink-0 glass ${onClick?'hover:bg-white/10':'pointer-events-none'} ${active?'ring-1 ring-emerald-500':''}`}>
       {iconContent}
-      <div className="leading-tight">
+      <div className="rk-stat-copy leading-tight">
         <div className="text-[10px] uppercase opacity-70">{label}</div>
-        <div className="text-sm font-semibold whitespace-nowrap">{value}</div>
+        <div className="rk-stat-value text-sm font-semibold whitespace-nowrap">{value}</div>
       </div>
     </button>
   );
 }
 
-function Header({me,lang,onEditNickname,onOpenLocations,onOpenBaits,onOpenRods,onToggleLanguage,onOpenAccount}){
+function Header({me,castLureId,lang,onEditNickname,onOpenLocations,onOpenBaits,onOpenRods,onToggleLanguage,onOpenAccount}){
   const currentLoc = (me.locations.find(x=>x.id===me.locationId)||{}).name||'—';
-  const curLure = me.lures.find(l=>l.id===me.currentLureId);
+  const curLure = me.lures.find(l=>l.id===(castLureId ?? me.currentLureId));
   const lureName = curLure?.displayName || (curLure ? translateLure(curLure.name) : null);
   const lureVal = curLure? `${lureName} (${curLure.qty})` : '—';
   const lureIconPath = curLure ? getLureIcon(curLure) : null;
@@ -44,7 +44,7 @@ function Header({me,lang,onEditNickname,onOpenLocations,onOpenBaits,onOpenRods,o
     ? (me.capabilities.telegramNotifications === true || me.capabilities.shareCatchToTelegram === true)
     : false;
   return (
-      <div className="-mx-4">
+      <div className="-mx-4 shrink-0">
       <div className="app-header backdrop-blur bg-black/30 border-b border-white/10 flex items-center justify-between gap-2">
         <div className="flex items-center gap-1 rounded-xl bg-black/40 border border-white/15 px-1 py-1 text-[13px] font-semibold shadow-lg shrink-0">
           {languages.map(option=>(
@@ -84,7 +84,7 @@ function Header({me,lang,onEditNickname,onOpenLocations,onOpenBaits,onOpenRods,o
         )}
       </div>
       <div className="px-4 py-2 bg-black/20 border-b border-white/10">
-        <div className="flex items-stretch gap-2 overflow-x-auto no-scrollbar">
+        <div className="rk-player-stats flex items-stretch gap-2 overflow-x-auto no-scrollbar">
           <StatChip icon={'📍'} label={t('location')} value={currentLoc} onClick={onOpenLocations} />
           <StatChip icon={'🎣'} label={t('rod')} value={rodVal} onClick={onOpenRods} />
           <StatChip icon={lureIconPath ? <AssetImage src={lureIconPath} alt="" className="w-5 h-5 object-contain" /> : '🪱'} label={t('baits')} value={lureVal} onClick={onOpenBaits} />
@@ -97,7 +97,8 @@ function Header({me,lang,onEditNickname,onOpenLocations,onOpenBaits,onOpenRods,o
   );
 }
 
-function BottomNav({tab,setTab,dailyAvailable,achievementsAvailable}){
+function BottomNav({tab,setTab,dailyAvailable,achievementsAvailable,ratingPrizesAvailable,tournamentPrizesAvailable}){
+  const badges = {shop:dailyAvailable,guide:achievementsAvailable,ratings:ratingPrizesAvailable,tournaments:tournamentPrizesAvailable};
   const items = BOTTOM_NAV_ITEMS.map(item => ({
     ...item,
     label: typeof item.label === 'function' ? item.label() : item.label,
@@ -114,12 +115,7 @@ function BottomNav({tab,setTab,dailyAvailable,achievementsAvailable}){
         >
           <div className="relative">
             <AssetImage src={item.icon} alt="" className={`w-6 h-6 ${tab===item.id ? '' : 'opacity-80'}`} />
-            {dailyAvailable && item.id==='shop' && (
-              <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">
-                !
-              </span>
-            )}
-            {achievementsAvailable && item.id==='guide' && (
+            {badges[item.id] && (
               <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">
                 !
               </span>
@@ -263,7 +259,23 @@ function QuestsDrawer({open, onClose, quests, loading, error, onReload}){
   );
 }
 
+function reorderWithCurrentFirst(items,currentId){
+  const index = items.findIndex(item=>item.id===currentId);
+  if(index<=0) return items;
+  return [items[index], ...items.slice(0,index), ...items.slice(index+1)];
+}
+
+function usePickerScroll(open){
+  const ref = React.useRef(null);
+  React.useLayoutEffect(()=>{
+    if(open) ref.current.scrollTop = 0;
+  },[open]);
+  return ref;
+}
+
 function BaitsDrawer({open,onClose,me,onSelect}){
+  const listRef = usePickerScroll(open);
+  const lures = reorderWithCurrentFirst(me.lures,me.currentLureId);
   return (
     <div className={`fixed inset-0 z-50 ${open?'' :'pointer-events-none'}`}>
       <div onClick={onClose} className={`absolute inset-0 transition-opacity ${open? 'opacity-100':'opacity-0'} bg-black/60`}></div>
@@ -274,8 +286,8 @@ function BaitsDrawer({open,onClose,me,onSelect}){
           <div className="text-lg font-semibold">{t('baits')}</div>
           <button onClick={onClose} className="px-3 py-1 rounded-xl hover:bg-white/10 leading-none">✕</button>
         </div>
-        <div className="space-y-2 overflow-y-auto pr-1">
-          {me.lures.map(l=> {
+        <div ref={listRef} data-tackle-picker="bait" className="space-y-2 overflow-y-auto pr-1">
+          {lures.map(l=> {
             const displayName = l.displayName || translateLure(l.name);
             const desc = l.description || lureDescriptionText(l);
             return (
@@ -309,7 +321,8 @@ function rodBonusText(rod){
 }
 
 function RodsDrawer({open,onClose,me,onSelect,onUnlock,canBuyStars=true}){
-  const rods = me.rods || [];
+  const listRef = usePickerScroll(open);
+  const rods = reorderWithCurrentFirst(me.rods || [],me.currentRodId);
   return (
     <div className={`fixed inset-0 z-50 ${open?'' :'pointer-events-none'}`}>
       <div onClick={onClose} className={`absolute inset-0 transition-opacity ${open? 'opacity-100':'opacity-0'} bg-black/60`}></div>
@@ -320,7 +333,7 @@ function RodsDrawer({open,onClose,me,onSelect,onUnlock,canBuyStars=true}){
           <div className="text-lg font-semibold">{t('rods')}</div>
           <button onClick={onClose} className="px-3 py-1 rounded-xl hover:bg-white/10 leading-none">✕</button>
         </div>
-        <div className="space-y-2 overflow-y-auto pr-1">
+        <div ref={listRef} data-tackle-picker="rod" className="space-y-2 overflow-y-auto pr-1">
           {rods.map(rod=>{
             const locked = !rod.unlocked;
             const isCurrent = me.currentRodId===rod.id;
@@ -473,7 +486,7 @@ function CatchDetailsModal({catchData, me, onClose}){
           {locationBg && (
             <>
               {locationBgIsRemote ? (
-                <img
+                <window.QuietImage
                   src={locationBg}
                   alt={catchData.location || ''}
                   className="absolute inset-0 w-full h-full object-cover"
@@ -612,7 +625,7 @@ function SegmentedControl({items, value, onChange, className = ''}){
   );
 }
 
-function ClubScreen({active,onClose,me,onReloadProfile,shop=[]}){
+function ClubScreen({active,onClose,me,onReloadProfile,shop=[],prizePanel}){
   const CLUB_CREATE_COST = 1000;
   const CLUB_MIN_WEIGHT = 1000;
   const [mode, setMode] = React.useState('hub');
@@ -1305,6 +1318,7 @@ function ClubScreen({active,onClose,me,onReloadProfile,shop=[]}){
         )}
       </div>
 
+      {prizePanel}
       {chatOpen && (
         <div className="fixed inset-0 z-50">
           <div onClick={()=>setChatOpen(false)} className="absolute inset-0 bg-black/60"></div>

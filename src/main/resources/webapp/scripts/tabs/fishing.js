@@ -1,6 +1,9 @@
 const ACTION_HEIGHT_CLASS = "min-h-[72px] md:min-h-[76px]";
-const BOBBER_SIZE = 24;
-const PRO_BOBBER_SIZE = 30;
+const BOBBER_SIZE = 32;
+const PRO_BOBBER_SIZE = 40;
+// These endpoints sit inside the opaque body so both lines meet behind the
+// original tilted sprite on its central vertical axis.
+const BOBBER_LINE_OVERLAP = 0.13;
 const PRO_SHORE_X = 0.44;
 const PRO_SHORE_Y = 0.56;
 const PRO_CAST_MIN_X = 0.14;
@@ -549,8 +552,10 @@ function buildFishingOutcomeLines(result) {
 function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity = 0, castReady, onCast, onHook, onTap, castSpot, proMode = true, autoCast, setAutoCast, autoCastRef, autoCastTimeoutRef, result, error, onClearError, hasCatchAnimationBeenShown, markCatchAnimationShown, onOpenQuests, onOpenClub, onOpenLocations, onOpenBaits, onOpenRods }) {
   const stageRef = React.useRef(null);
   const { w, h } = useResizeObserver(stageRef);
+  const isSmall = w < 420;
+  const tackleScale = proMode && isSmall ? 0.8 : 1;
   const bobberIcon = window.BOBBER_ICON || '/app/assets/menu/bobber.png';
-  const bobberSize = proMode ? PRO_BOBBER_SIZE : BOBBER_SIZE;
+  const bobberSize = (proMode ? PRO_BOBBER_SIZE : BOBBER_SIZE) * tackleScale;
   const bobberRadius = bobberSize / 2;
   const bobberVisibleAboveWater = Math.round(bobberRadius * 0.75);
 
@@ -601,32 +606,34 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
   const bobberClipPath = isCastInWater && bobberHiddenHeight > 0.01
     ? `inset(0 0 ${bobberHiddenHeight}px 0 round ${bobberRadius}px)`
     : null;
-  const lineAttach = React.useMemo(() => ({
+  const upperLineY = floatPx.y - bobberSize * BOBBER_LINE_OVERLAP;
+  const lowerLineY = floatPx.y + bobberSize * BOBBER_LINE_OVERLAP;
+  const lineAttach = {
     x: floatPx.x,
-    y: isCastInWater ? Math.min(floatPx.y, Math.max(0, waterlineY - 1)) : floatPx.y
-  }), [floatPx.x, floatPx.y, isCastInWater, waterlineY]);
+    y: isCastInWater ? Math.min(upperLineY, Math.max(0, waterlineY - 1)) : upperLineY
+  };
   const lineClipId = React.useMemo(() => `line-clip-${Math.random().toString(36).slice(2, 9)}`, []);
   const lineClipHeight = Math.max(0, Math.min(h, waterlineY));
   const shouldClipLine = !proMode && isCastInWater && lineClipHeight > 0 && w > 0;
   const currentLure = React.useMemo(() => (
-    Array.isArray(me?.lures) ? me.lures.find(l => l.id === me.currentLureId) : null
-  ), [me?.lures, me?.currentLureId]);
+    Array.isArray(me?.lures) ? me.lures.find(l => l.id === (castSpot?.lureId ?? me.currentLureId)) : null
+  ), [me?.lures, me?.currentLureId, castSpot?.lureId]);
   const currentLureIcon = React.useMemo(() => {
     if (!currentLure || typeof window.getLureIcon !== 'function') return null;
     return window.getLureIcon(currentLure);
   }, [currentLure]);
-  const rigLineHeight = proMode ? 36 : 27;
-  const hookSize = proMode ? 18 : 14;
-  const baitSize = proMode ? 30 : 25;
+  const rigLineHeight = (proMode ? 36 : 27) * tackleScale;
+  const hookSize = (proMode ? 18 : 14) * tackleScale;
+  const baitSize = (proMode ? 30 : 25) * tackleScale;
   const shouldShowRig = !isCastInWater && w > 0 && h > 0;
-  const rigWidth = 44;
+  const rigWidth = 44 * tackleScale;
   const rigCenterX = rigWidth / 2;
   const rigStyle = React.useMemo(() => ({
     left: floatPx.x - rigCenterX,
-    top: floatPx.y + bobberRadius * 0.44,
+    top: lowerLineY,
     width: rigWidth,
     height: rigLineHeight + hookSize + 4
-  }), [floatPx.x, floatPx.y, bobberRadius, rigLineHeight, hookSize, rigCenterX]);
+  }), [floatPx.x, lowerLineY, rigLineHeight, hookSize, rigCenterX]);
   const [proMessage, setProMessage] = React.useState(null);
 
   React.useEffect(() => {
@@ -732,7 +739,6 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
     };
   }, [shouldAnimateFloat, biting, tapping, proMode, fightIntensity]);
 
-  const isSmall = w < 420;
   const isTablet = w >= 420 && w < 1024;
 
   const targetWFrac = isSmall ? 0.70 : (isTablet ? 0.55 : 0.48);
@@ -740,7 +746,7 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
 
   const stageHeight = React.useMemo(() => {
     if (proMode) {
-      return 'clamp(360px, calc(var(--vh) - 230px - max(var(--safe-bottom-max), var(--bottom-gap))), 720px)';
+      return 'clamp(300px, calc(var(--vh) - 180px - var(--safe-top-ui) - var(--footer-inset) - 2 * var(--overlay-shift)), 720px)';
     }
     if (isSmall) {
       return 'clamp(220px, calc(var(--vh) * 0.48), 340px)';
@@ -776,24 +782,24 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
   let rodButtY = 0;
 
   if (proMode) {
-    // Solve the sprite transform from the two points that matter: the cork
-    // butt must sit just outside the bottom-right corner, and the tip must
-    // point at ROD_PRO_TIP_TARGET. This keeps the whole rod (handle, reel,
-    // guides) visible in the same place on any stage aspect ratio.
+    // Raise the rod on phones while keeping the grip beyond the scene edge.
     const buttAnchor = ROD_PRO_BUTT_ANCHOR;
     const buttOffset = ROD_PRO_BUTT_OFFSET;
     const tipTarget = ROD_PRO_TIP_TARGET;
+    const portraitLift = isSmall ? h * 0.28 : 0;
     rodButtX = w * (1 + buttOffset.x);
-    rodButtY = h * (1 + buttOffset.y);
-    const targetX = w * tipTarget.x;
-    const targetY = h * tipTarget.y;
+    rodButtY = h * (1 + buttOffset.y) - portraitLift;
+    const targetX = w * (isSmall ? 0.36 : tipTarget.x);
+    const desiredTipY = h * tipTarget.y - portraitLift;
+    const maxPortraitSlope = Math.tan(55 * Math.PI / 180);
+    const targetY = isSmall ? Math.max(desiredTipY, rodButtY - (rodButtX - targetX) * maxPortraitSlope) : desiredTipY;
     const spriteTipDx = (rodTipAnchor.x - buttAnchor.x) * rodBaseWidth;
     const spriteTipDy = (rodTipAnchor.y - buttAnchor.y) * rodBaseHeight;
     const spriteTipLength = Math.hypot(spriteTipDx, spriteTipDy) || 1;
     const targetDx = targetX - rodButtX;
     const targetDy = targetY - rodButtY;
     const targetLength = Math.hypot(targetDx, targetDy) || 1;
-    const proScale = targetLength / spriteTipLength;
+    const proScale = targetLength / spriteTipLength * tackleScale;
     rodW = rodBaseWidth * proScale;
     rodH = rodBaseHeight * proScale;
     rodLeft = rodButtX - rodW * buttAnchor.x;
@@ -1196,7 +1202,10 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
     mountCastJumpRef.current = true;
   }, [biting, casting, resolveCastTarget, tapping]);
 
-  const showRipple = castLanded && (biting || tapping);
+  const showRipple = w > 0 && (biting || tapping);
+  // Android draws these offsets and stroke widths in physical pixels.
+  const pixelRatio = window.devicePixelRatio || 1;
+  const rippleIntensity = tapping ? fightIntensity : 0;
   const proPointerRef = React.useRef(null);
   const handleProPointerDown = React.useCallback((event) => {
     if (!proMode) return;
@@ -1379,7 +1388,7 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
     <div
       className={`relative overflow-hidden ${proMode ? 'pro-fishing-stage rounded-none border-0' : 'rounded-2xl border border-white/10'}`}
       ref={stageRef}
-      style={{ height: stageHeight }}
+      style={window.RK_BROWSER_MODE === false && proMode ? undefined : { height: stageHeight }}
       onPointerDown={handleProPointerDown}
       onPointerMove={handleProPointerMove}
       onPointerUp={handleProPointerUp}
@@ -1438,10 +1447,31 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
           fill="none"
           clipPath={shouldClipLine ? `url(#${lineClipId})` : undefined}
         />
+        {showRipple && (
+          <g
+            data-fishing-ripple={tapping ? 'tap' : 'bite'}
+            pointerEvents="none"
+            aria-hidden="true"
+            fill="none"
+            stroke="white"
+            strokeWidth={3 / pixelRatio}
+            transform={`translate(${floatPx.x} ${Math.max(h * WATER_TOP_REL + 8 / pixelRatio, floatPx.y + h * 0.02)})`}
+            style={{
+              '--ripple-start-radius': `${w * 0.04}px`,
+              '--ripple-end-radius': `${w * (0.12 + rippleIntensity * 0.06)}px`,
+              '--ripple-start-opacity': 0.4 + rippleIntensity * 0.18,
+              '--ripple-end-opacity': 0.12 + rippleIntensity * 0.18
+            }}
+          >
+            <circle />
+            <circle />
+          </g>
+        )}
       </svg>
 
       {shouldShowRig && (
         <div
+          data-fishing-rig=""
           className="absolute pointer-events-none z-40 overflow-visible"
           style={rigStyle}
           aria-hidden="true"
@@ -1472,7 +1502,7 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
               className="absolute object-contain drop-shadow"
               onError={e => { if (e?.currentTarget) e.currentTarget.style.display = 'none'; }}
               style={{
-                left: rigCenterX - baitSize * 0.42,
+                left: rigCenterX - baitSize * 0.5,
                 top: rigLineHeight + hookSize * 0.35 - baitSize * 0.45,
                 width: baitSize,
                 height: baitSize,
@@ -1484,7 +1514,7 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
       )}
 
       <div
-        className="absolute"
+        className={isCastInWater ? 'absolute' : 'absolute z-40'}
         style={{
           left: floatPx.x - bobberRadius,
           top: floatPx.y - bobberRadius,
@@ -1496,20 +1526,13 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
           <AssetImage
             src={bobberIcon}
             alt="bobber"
-            className="relative bobber-cast drop-shadow w-full h-full object-contain"
+            className="relative drop-shadow w-full h-full object-contain"
             style={{
               transform: `rotate(${floatVisual.tilt}deg)`,
               ...(bobberClipStyle || {})
             }}
           />
         </div>
-        {showRipple && (
-          <>
-            <div className="absolute inset-0 rounded-full ripple"></div>
-            <div className={`absolute inset-0 bite-splash ${tapping ? 'bite-splash-tap' : 'bite-splash-bite'}`}></div>
-            <div className="absolute inset-0 bite-splash-drops"></div>
-          </>
-        )}
       </div>
 
       {w > 0 && h > 0 && (
@@ -1650,7 +1673,7 @@ function FishingTab({
 
   return (
     <>
-      <div className="mt-3 md:mt-4">
+      <div className="rk-fishing-stage-frame mt-3 md:mt-4">
         <FishingStage
           me={me}
           setMe={setMe}

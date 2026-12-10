@@ -95,7 +95,7 @@
   async function restore() {
     if (!browserMode) return null;
     try {
-      const response = await nativeFetch('/api/browser/session', {
+      const response = await nativeFetch('/api/browser/session?profile=1', {
         credentials: 'include',
         headers: { 'Accept': 'application/json' },
       });

@@ -4,6 +4,7 @@ import io.ktor.http.decodeURLPart
 
 private const val AUTH_ROOT = "/api/auth"
 private const val BROWSER_AUTH_ROOT = "/api/browser/auth"
+private const val FISHING_ROOT = "/api/fishing/v2"
 private val authStaticPaths = setOf(
     "$AUTH_ROOT/telegram",
     "$AUTH_ROOT/telegram/mobile/start",
@@ -40,6 +41,17 @@ internal fun authSafeTelemetryPath(rawPath: String): String {
     }
     if (normalized == AUTH_ROOT || normalized.startsWith("$AUTH_ROOT/")) {
         return "$AUTH_ROOT/{other}"
+    }
+    if (normalized == "$FISHING_ROOT/start") return normalized
+    if (normalized.startsWith("$FISHING_ROOT/")) {
+        val segments = normalized.removePrefix("$FISHING_ROOT/").split('/')
+        return when {
+            segments.size == 1 -> "$FISHING_ROOT/{castId}"
+            segments.size == 2 && segments[1] == "hook" -> "$FISHING_ROOT/{castId}/hook"
+            segments.size == 2 && segments[1] == "finish" -> "$FISHING_ROOT/{castId}/finish"
+            segments.size == 2 && segments[1] == "abandon" -> "$FISHING_ROOT/{castId}/abandon"
+            else -> "$FISHING_ROOT/{other}"
+        }
     }
     return path
 }

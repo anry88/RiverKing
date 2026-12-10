@@ -1,0 +1,46 @@
+name: Check production web build
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/web-build.yml'
+      - 'src/main/web-build/**'
+      - 'src/main/resources/webapp/index.html'
+      - 'src/main/resources/webapp/bundles/**'
+      - 'src/main/resources/webapp/scripts/**'
+  push:
+    branches: [develop]
+    paths:
+      - '.github/workflows/web-build.yml'
+      - 'src/main/web-build/**'
+      - 'src/main/resources/webapp/index.html'
+      - 'src/main/resources/webapp/bundles/**'
+      - 'src/main/resources/webapp/scripts/**'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    # Playwright 1.55 has no Chromium dependency set for Ubuntu 26.04.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - working-directory: src/main/web-build
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - working-directory: src/main/web-build
+        run: npm run check
+      - name: Run web regression tests
+        working-directory: src/main/web-build
+        run: |
+          node test-catch-art-context.cjs
+          node test-preload-dedup.cjs
+      - name: Install Playwright Chromium
+        working-directory: src/main/web-build
+        run: npx playwright install --with-deps chromium
+      - name: Run browser network regression
+        working-directory: src/main/web-build
+        run: node test-fishing-network.cjs

@@ -6,13 +6,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>RiverKing — Mini App (Fishing-first)</title>
 
-  <!-- Telegram + libs -->
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-  <script src="https://unpkg.com/@babel/standalone@7.26.10/babel.min.js"></script>
-
+  <!-- Asset URLs are expanded by the web build. -->
+  <link rel="stylesheet" href="/app/bundles/theme-c71bf063022d2682.css" />
   <style>
     :root {
       --tg-bg: #0e0f13;
@@ -31,21 +26,21 @@
       /* высота верхнего бара Telegram, если не удаётся вычислить иначе */
 
       /* удобные «максимумы» */
-      --safe-top-max: max(env(safe-area-inset-top, 0px), var(--safe-top-fb));
+      --safe-top-max: max(env(safe-area-inset-top, 0px), var(--safe-top-fb), var(--rk-tg-device-top, 0px));
       --safe-bottom-max: max(env(safe-area-inset-bottom, 0px), var(--safe-bottom-fb));
       --safe-top-ui: calc(var(--safe-top-max) + var(--tg-topbar));
       --safe-top-overlay: calc(var(--safe-top-max) + var(--tg-topbar));
       --footer-inset: max(
         var(--safe-bottom-max),
         var(--bottom-gap),
-        calc(var(--tg-safe-area-inset-bottom, 0px) + var(--tg-content-safe-area-inset-bottom, 0px))
+        calc(var(--rk-tg-device-bottom, 0px) + var(--rk-tg-content-bottom, 0px))
       );
     }
 
     /* старый iOS (constant) — на всякий случай */
     @supports (padding: constant(safe-area-inset-top)) {
       :root {
-        --safe-top-max: max(constant(safe-area-inset-top), var(--safe-top-fb));
+        --safe-top-max: max(constant(safe-area-inset-top), var(--safe-top-fb), var(--rk-tg-device-top, 0px));
         --safe-bottom-max: max(constant(safe-area-inset-bottom), var(--safe-bottom-fb));
       }
     }
@@ -114,30 +109,17 @@
       }
     }
 
-    @keyframes ripple {
-      0% {
-        opacity: .5;
-        transform: scale(0.8);
-      }
-
-      100% {
-        opacity: 0;
-        transform: scale(2.3);
-      }
+    @keyframes fishingRipple {
+      from { r: var(--ripple-start-radius); opacity: var(--ripple-start-opacity); }
+      to { r: var(--ripple-end-radius); opacity: var(--ripple-end-opacity); }
     }
 
-    .ripple::before,
-    .ripple::after {
-      content: "";
-      position: absolute;
-      inset: -6px;
-      border-radius: 9999px;
-      border: 2px solid rgba(255, 255, 255, .35);
-      animation: ripple 2.2s linear infinite;
+    [data-fishing-ripple] > circle {
+      animation: fishingRipple 1.4s linear infinite;
     }
 
-    .ripple::after {
-      animation-delay: 1.1s;
+    [data-fishing-ripple] > circle + circle {
+      animation-delay: -0.49s;
     }
 
     @keyframes tapPulse {
@@ -220,54 +202,6 @@
       box-shadow: 0 0 0 10px rgba(255, 255, 255, .14);
     }
 
-    .bite-splash::before,
-    .bite-splash::after {
-      content: "";
-      position: absolute;
-      inset: -8px;
-      border-radius: 9999px;
-      border: 1.5px solid rgba(255, 255, 255, .55);
-      background: radial-gradient(circle, rgba(255,255,255,.18) 0%, transparent 62%);
-      animation: bitePulse 0.55s ease-out infinite;
-    }
-
-    .bite-splash::after { animation-delay: 0.18s; }
-
-    .bite-splash-tap::before,
-    .bite-splash-tap::after { border-color: rgba(255, 238, 150, .75); }
-
-    @keyframes bitePulse {
-      0% { opacity: .85; transform: scale(.55); }
-      100% { opacity: 0; transform: scale(1.65); }
-    }
-
-    .bite-splash-drops::before,
-    .bite-splash-drops::after {
-      content: "";
-      position: absolute;
-      left: 50%;
-      top: 42%;
-      width: 4px;
-      height: 4px;
-      border-radius: 9999px;
-      background: rgba(255, 255, 255, .85);
-      animation: biteDrop .6s ease-out infinite;
-    }
-
-    .bite-splash-drops::after { animation-delay: .25s; margin-left: 8px; }
-
-    @keyframes biteDrop {
-      0% { opacity: .9; transform: translate(-2px, -2px) scale(.5); }
-      60% { opacity: .7; }
-      100% { opacity: 0; transform: translate(6px, -18px) scale(1.2); }
-    }
-
-    .bobber-cast {
-      width: 24px;
-      height: 24px;
-      object-fit: contain;
-    }
-
     @keyframes pop {
       0% {
         transform: scale(.5);
@@ -335,6 +269,36 @@
       overflow: auto;
     }
 
+    /* The Mini App scene fills the space between its actual header and footer. */
+    .rk-mini-fishing-content {
+      overflow: hidden;
+    }
+
+    .rk-mini-fishing-content .rk-game-frame {
+      height: 100%;
+      min-height: 0;
+    }
+
+    .rk-mini-fishing-content .rk-game-surface,
+    .rk-mini-fishing-content .rk-fishing-stage-frame {
+      min-height: 0;
+    }
+
+    .rk-mini-fishing-content .rk-fishing-stage-frame {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+    }
+
+    .rk-mini-fishing-content .pro-fishing-stage {
+      flex: 1;
+      min-height: 0;
+    }
+
+    .rk-mini-fishing-content .pro-safe-bottom-right {
+      bottom: 12px;
+    }
+
     .pro-fishing-stage {
       touch-action: none;
       user-select: none;
@@ -395,17 +359,10 @@
 <body>
   <div id="root"></div>
 
-  <script type="text/babel" data-presets="env,react" src="/app/scripts/shared.js?v=rods-2"></script>
-  <script type="text/babel" data-presets="env,react" src="/app/scripts/components.js?v=footer-2"></script>
-  <script type="text/babel" data-presets="env,react" src="/app/scripts/tabs/fishing.js?v=rod-layout-2"></script>
-  <script type="text/babel" data-presets="env,react" src="/app/scripts/tabs/tournaments.js"></script>
-  <script type="text/babel" data-presets="env,react" src="/app/scripts/tabs/ratings.js"></script>
-  <script type="text/babel" data-presets="env,react" src="/app/scripts/tabs/guide.js"></script>
-  <script type="text/babel" data-presets="env,react" src="/app/scripts/tabs/shop.js"></script>
-  <script src="/app/config.js"></script>
-  <script src="/app/scripts/browser.js?v=browser-1"></script>
-  <script type="text/babel" data-presets="env,react" src="/app/scripts/analytics.js"></script>
-  <script type="text/babel" data-presets="env,react" src="/app/scripts/app.jsx?v=browser-assets-1"></script>
+  <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script defer src="/app/bundles/vendor-43e9e21953855864.js"></script>
+  <script defer src="/app/config.js"></script>
+  <script defer src="/app/bundles/game-6813916c57883af1.js"></script>
 </body>
 
 </html>

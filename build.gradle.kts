@@ -1,3 +1,5 @@
+import java.security.MessageDigest
+
 buildscript {
     repositories { mavenCentral() }
     dependencies {
@@ -80,3 +82,25 @@ tasks.withType<Jar> {
     from(configurations.runtimeClasspath.get().map { if (it.isDirectory) it else zipTree(it) })
     archiveFileName.set("riverking-all.jar")
 }
+
+// Docker/HDC package checked-in browser outputs without requiring Node or network access.
+val verifyWebBuild by tasks.registering {
+    val manifest = layout.projectDirectory.file("src/main/web-build/artifact-checksums.txt")
+    inputs.file(manifest)
+    doLast {
+        val root = layout.projectDirectory.asFile.toPath().normalize()
+        manifest.asFile.readLines().filter { it.isNotBlank() }.forEach { line ->
+            val (expected, relative) = line.split("  ", limit = 2)
+            val file = root.resolve(relative).normalize()
+            check(file.startsWith(root) && file.toFile().isFile) {
+                "Missing web-build input or output: $relative"
+            }
+            val actual = MessageDigest.getInstance("SHA-256")
+                .digest(file.toFile().readBytes()).joinToString("") { "%02x".format(it) }
+            check(actual == expected) {
+                "Stale web build: $relative. Run npm ci and npm run build in src/main/web-build."
+            }
+        }
+    }
+}
+tasks.named("processResources") { dependsOn(verifyWebBuild) }

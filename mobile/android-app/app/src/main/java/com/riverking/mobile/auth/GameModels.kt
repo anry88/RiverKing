@@ -87,6 +87,12 @@ data class StartCastResultDto(
 )
 
 @Serializable
+internal data class DurableStartRequestDto(val operationId: String, val issuedAtMs: Long)
+
+@Serializable
+internal data class DurableStartResultDto(val castId: String, val result: StartCastResultDto)
+
+@Serializable
 data class HookRequestDto(
     val wait: Int,
     val reaction: Double,
@@ -121,6 +127,22 @@ data class CastRequestDto(
     val wait: Int,
     val reaction: Double,
     val success: Boolean,
+)
+
+@Serializable
+internal data class DurableFishingStateDto(
+    val castId: String,
+    val phase: String,
+    val result: CastResultDto? = null,
+    val hook: HookResultDto? = null,
+)
+
+@Serializable
+internal data class PendingFishingFinish(
+    val ownerId: Long,
+    val castId: String,
+    val command: CastRequestDto,
+    val savedAt: Long,
 )
 
 @Serializable

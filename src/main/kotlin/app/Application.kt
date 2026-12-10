@@ -21,6 +21,8 @@ import service.FishingService
 import util.Metrics
 import util.UserMetrics
 
+private val versionedClientBundle = Regex("""(?:game|vendor|theme)-[0-9a-f]{16}\.(?:js|css)""")
+
 fun main() {
     val env = Env.fromConfig()
     embeddedServer(Netty, port = env.port) {
@@ -97,10 +99,21 @@ fun main() {
         // Static Mini App (served from resources/webapp)
         routing {
             staticResources("/app/assets", "webapp/assets")
+            staticResources("/app/bundles", "webapp/bundles") {
+                preCompressed(CompressedFileType.BROTLI, CompressedFileType.GZIP)
+                modify { _, call ->
+                    // Match the requested URL, not the stored .br/.gz variant's name.
+                    val name = call.request.path().substringAfterLast('/')
+                    val policy = if (versionedClientBundle.matches(name)) "public, max-age=31536000, immutable" else "no-cache"
+                    call.response.header(HttpHeaders.CacheControl, policy)
+                    call.response.header(HttpHeaders.Vary, HttpHeaders.AcceptEncoding)
+                }
+            }
             get("/app/config.js") {
                 val js = """
                     window.APP_CONFIG = {
                         devMode: ${env.devMode},
+                        durableFishingV2: ${env.durableFishingWebEnabled},
                         botName: "${env.botName}",
                         telegramOidcEnabled: ${env.telegramOidcEnabled},
                         tgAnalytics: {
@@ -110,9 +123,16 @@ fun main() {
                         }
                     };
                 """.trimIndent()
+                call.response.header(HttpHeaders.CacheControl, "no-cache")
                 call.respondText(js, ContentType.Application.JavaScript)
             }
-            staticResources("/app", "webapp", "index.html")
+            staticResources("/app", "webapp", "index.html") {
+                modify { _, call ->
+                    if (call.request.path().trimEnd('/') in setOf("/app", "/app/index.html")) {
+                        call.response.header(HttpHeaders.CacheControl, "no-cache")
+                    }
+                }
+            }
             get("/") {
                 val params = call.request.rawQueryParameters
                 params["tgId"]?.toLongOrNull()?.let { tgId ->

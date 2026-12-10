@@ -1,6 +1,6 @@
 const AssetImage = window.AssetImage;
 
-function Ratings({me, setMe, onCatchClick}){
+function Ratings({me, setMe, onCatchClick, prizePanel}){
   const [mode,setMode] = React.useState('global');
   const [period,setPeriod] = React.useState('today');
   const defaultLocationId = String(me.locationId ?? 'all');
@@ -77,6 +77,7 @@ function Ratings({me, setMe, onCatchClick}){
 
   return (
     <div className="mt-4 space-y-4">
+      {prizePanel}
       <div className="flex flex-wrap gap-2 text-sm">
         <select value={mode} onChange={e=>setMode(e.target.value)} className="flex-1 p-2 rounded-lg bg-black/20 border border-white/10">
           <option value="personal">{t('personal')}</option>
@@ -126,7 +127,7 @@ function Ratings({me, setMe, onCatchClick}){
             <div className="flex flex-1 min-w-0 items-center gap-3">
               <div className="flex items-center gap-2 shrink-0">
                 {(me.caughtFishIds||[]).includes(c.fishId) ? (
-                  <AssetImage src={FISH_IMG[c.fish]} alt={c.fish} className="w-10 h-10 object-contain" onError={e=>{ if(e?.currentTarget) e.currentTarget.style.display='none'; }} />
+                  <AssetImage loading="lazy" artSize="thumb" src={FISH_IMG[c.fish]} alt={c.fish} className="w-10 h-10 object-contain" onError={e=>{ if(e?.currentTarget) e.currentTarget.style.display='none'; }} />
                 ) : (
                   <div className="w-10 h-10 bg-gray-800 rounded flex items-center justify-center relative">
                     <span className="text-xl opacity-20">🐟</span>

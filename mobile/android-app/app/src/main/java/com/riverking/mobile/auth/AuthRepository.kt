@@ -3,6 +3,7 @@ package com.riverking.mobile.auth
 import com.riverking.mobile.BuildConfig
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.ClientRequestException
+import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.HttpResponseValidator
 import io.ktor.client.plugins.ResponseException
@@ -18,6 +19,8 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
@@ -56,6 +59,8 @@ class AuthRepository(
     }
 
     private val client = HttpClient(io.ktor.client.engine.okhttp.OkHttp) {
+        // The fishing command runner owns retries; legacy writes are never replayed.
+        engine { config { retryOnConnectionFailure(false) } }
         expectSuccess = true
         install(ContentNegotiation) {
             json(json)
@@ -91,9 +96,8 @@ class AuthRepository(
         sessionStore.read() ?: return null
         return try {
             withFreshAccessToken { accessToken -> api.me(accessToken) }
-        } catch (error: AppUpgradeRequiredException) {
-            throw error
-        } catch (error: Throwable) {
+        } catch (error: ClientRequestException) {
+            if (error.response.status != HttpStatusCode.Unauthorized) throw error
             sessionStore.clear()
             null
         }
@@ -203,6 +207,59 @@ class AuthRepository(
 
     suspend fun cast(wait: Int, reaction: Double, success: Boolean): CastResultDto =
         withFreshAccessToken { accessToken -> api.cast(accessToken, wait, reaction, success) }
+
+    internal suspend fun durableStart(command: DurableStartRequestDto): DurableStartResultDto =
+        withFreshAccessToken { api.durableStart(it, command) }
+
+    internal suspend fun durableHook(castId: String, command: HookRequestDto): HookResultDto =
+        withFreshAccessToken { api.durableHook(it, castId, command) }
+
+    internal fun pendingFishingFinish(): PendingFishingFinish? =
+        sessionStore.readPendingFishingFinish()
+
+    internal suspend fun rememberFishingFinish(pending: PendingFishingFinish): Boolean =
+        withContext(Dispatchers.IO) { sessionStore.savePendingFishingFinish(pending) }
+
+    internal fun clearFishingFinish(pending: PendingFishingFinish) =
+        sessionStore.clearPendingFishingFinish(pending)
+
+    internal suspend fun durableState(castId: String): DurableFishingStateDto =
+        withFreshAccessToken { api.durableState(it, castId) }
+
+    internal suspend fun durableFinish(castId: String, command: CastRequestDto): CastResultDto =
+        withFreshAccessToken { api.durableFinish(it, castId, command) }
+
+    internal fun isAmbiguousFishingFailure(error: Exception): Boolean =
+        error is ServerResponseException || error is HttpRequestTimeoutException ||
+            error is io.ktor.serialization.JsonConvertException ||
+            error is io.ktor.client.call.NoTransformationFoundException ||
+            (error is ClientRequestException && error.response.status.value in setOf(408, 425)) ||
+            isTransientNetworkError(error)
+
+    private suspend fun fishingConflictCode(error: Throwable): String? {
+        if (error !is ClientRequestException || error.response.status != HttpStatusCode.Conflict) return null
+        return try {
+            json.parseToJsonElement(error.response.bodyAsText()).jsonObject.stringValue("error")
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    internal suspend fun activeCastRetryMillis(error: Exception): Long? {
+        if (error !is ClientRequestException || fishingConflictCode(error) != "cast_in_progress") return null
+        val seconds = error.response.headers[HttpHeaders.RetryAfter]?.toLongOrNull() ?: 3L
+        return seconds.coerceIn(1L, 8L) * 1000L
+    }
+
+    internal suspend fun isTerminalFishingFinish(error: Throwable): Boolean =
+        (error is ClientRequestException && error.response.status == HttpStatusCode.NotFound) ||
+            fishingConflictCode(error) in setOf("cast_expired", "command_mismatch")
+
+    internal fun isSettledFishingConflict(error: Throwable): Boolean =
+        error is ClientRequestException &&
+            error.response.status in setOf(HttpStatusCode.Conflict, HttpStatusCode.NotFound)
 
     suspend fun catchDetails(catchId: Long): CatchDto =
         withFreshAccessToken { accessToken -> api.catchDetails(accessToken, catchId) }
