@@ -14,8 +14,8 @@ const profileBase = {
   currentRodId: 1, currentLureId: 1, locationId: 1,
   rods: [{ id: 1, code: 'spark', name: 'Test rod', unlocked: true, unlockKg: 0 }],
   locations: [{id:1,code:'pond',name:'Pond',unlocked:true,unlockKg:0}],
-  lures: [{id:1,name:'Worm',displayName:'Fixture Worm',qty:30},
-    {id:2,name:'Maggot',displayName:'Fixture Maggot',qty:30}],
+  lures: [{id:1,name:'Worm',displayName:'Fixture Worm',qty:30,icon:'/app/assets/baits/meadow_worm.png'},
+    {id:2,name:'Maggot',displayName:'Fixture Maggot',qty:30,icon:'/app/assets/baits/grain_crumble.png'}],
   recent: [], caughtFishIds: [], dailyAvailable: false, autoFish: false,
   capabilities: { shop:['coins'], clubs:true, tournaments:true }
 };
@@ -119,15 +119,15 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
     await page.locator(stage).waitFor();
     assert.equal(await page.evaluate(()=>window.RK_BROWSER_MODE),!mini);
     if(layoutCheck){
-      const statsFit = await page.locator('.rk-player-stats').evaluate(panel=>{
-        const bounds = panel.getBoundingClientRect();
+      const statsScroll = await page.locator('.rk-player-stats').evaluate(panel=>{
         const chips = [...panel.querySelectorAll('.rk-stat-chip')];
-        return chips.length===6 && chips.every(chip=>{
-          const box = chip.getBoundingClientRect();
-          return box.left>=bounds.left-1 && box.right<=bounds.right+1 && chip.scrollWidth<=chip.clientWidth+1;
-        });
+        const oneRow = chips.every(chip => chip.offsetTop === chips[0].offsetTop);
+        panel.scrollLeft = panel.scrollWidth;
+        const canReachLast = panel.scrollLeft > 0 && chips.at(-1).getBoundingClientRect().right <= panel.getBoundingClientRect().right + 1;
+        panel.scrollLeft = 0;
+        return chips.length === 6 && oneRow && canReachLast;
       });
-      assert.ok(statsFit,'all controls and stats fit the mobile header');
+      assert.ok(statsScroll,'all six cards are reachable in a single scrollable row');
       if(mini){
         const bobber=page.locator(stage).locator('img[alt="bobber"]');
         const placeholder=await bobber.evaluate(img=>({
@@ -135,7 +135,7 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
         }));
         assert.match(placeholder.src,/^data:image\/gif;/,'unresolved image uses inline transparent placeholder');
         assert.equal(placeholder.visibility,'hidden');
-        assert.equal(placeholder.width,40,'transparent placeholder keeps the image box');
+        assert.equal(placeholder.width,32,'transparent placeholder keeps the scaled image box');
         releaseBobber();
         await page.waitForFunction(()=> {
           const img=document.querySelector('.pro-fishing-stage img[alt="bobber"]');
@@ -154,11 +154,13 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
         assert.equal(await page.locator('#fixture-broken').evaluate(img=>getComputedStyle(img).visibility),'hidden');
         assert.equal(await page.locator('#fixture-broken').evaluate(img=>img.getBoundingClientRect().width),40);
       }
+      await page.locator('[data-fishing-rod]').waitFor({state:'attached'});
       const measure = await page.locator(stage).evaluate(container=>{
         const stageBox=container.getBoundingClientRect();
         const img=container.querySelector('img[alt="bobber"]');
         const bobber=img.parentElement.getBoundingClientRect();
-        const rig=container.querySelector('[data-fishing-rig]').getBoundingClientRect();
+        const rigElement=container.querySelector('[data-fishing-rig]');
+        const rig=rigElement.getBoundingClientRect();
         const line=container.querySelector('[data-fishing-water-line]');
         const end=line.getPointAtLength(line.getTotalLength());
         const guides=container.querySelector('[data-fishing-rod-guides]');
@@ -172,6 +174,7 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
         const dx=tip.x-grip.x, dy=tip.y-grip.y;
         return {
           size:bobber.width,
+          baitWidth:rigElement.querySelector('img').getBoundingClientRect().width,
           hiddenGrip:gripAnchor.x>stageBox.right,
           rodClearance:Math.abs(dx*(y-grip.y)-dy*(x-grip.x))/Math.hypot(dx,dy),
           rotation:new DOMMatrixReadOnly(getComputedStyle(img).transform).b,
@@ -179,7 +182,8 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
           lower:[rig.x+rig.width/2-bobber.x,rig.y-bobber.y],
         };
       });
-      assert.equal(measure.size,40,'the shared bobber is larger');
+      assert.equal(measure.size,32,'the mobile bobber uses the same 80% scale as the rod');
+      assert.equal(measure.baitWidth,24,'the mobile bait uses the same 80% scale');
       assert.ok(measure.hiddenGrip,'the end of the rod grip stays outside the scene');
       assert.ok(measure.rodClearance>measure.size/2,'the resting bobber clears the rod');
       assert.ok(Math.abs(measure.rotation)<0.01,'the native tilt of the sprite must not be rotated upright');

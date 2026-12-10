@@ -552,8 +552,10 @@ function buildFishingOutcomeLines(result) {
 function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity = 0, castReady, onCast, onHook, onTap, castSpot, proMode = true, autoCast, setAutoCast, autoCastRef, autoCastTimeoutRef, result, error, onClearError, hasCatchAnimationBeenShown, markCatchAnimationShown, onOpenQuests, onOpenClub, onOpenLocations, onOpenBaits, onOpenRods }) {
   const stageRef = React.useRef(null);
   const { w, h } = useResizeObserver(stageRef);
+  const isSmall = w < 420;
+  const tackleScale = proMode && isSmall ? 0.8 : 1;
   const bobberIcon = window.BOBBER_ICON || '/app/assets/menu/bobber.png';
-  const bobberSize = proMode ? PRO_BOBBER_SIZE : BOBBER_SIZE;
+  const bobberSize = (proMode ? PRO_BOBBER_SIZE : BOBBER_SIZE) * tackleScale;
   const bobberRadius = bobberSize / 2;
   const bobberVisibleAboveWater = Math.round(bobberRadius * 0.75);
 
@@ -620,11 +622,11 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
     if (!currentLure || typeof window.getLureIcon !== 'function') return null;
     return window.getLureIcon(currentLure);
   }, [currentLure]);
-  const rigLineHeight = proMode ? 36 : 27;
-  const hookSize = proMode ? 18 : 14;
-  const baitSize = proMode ? 30 : 25;
+  const rigLineHeight = (proMode ? 36 : 27) * tackleScale;
+  const hookSize = (proMode ? 18 : 14) * tackleScale;
+  const baitSize = (proMode ? 30 : 25) * tackleScale;
   const shouldShowRig = !isCastInWater && w > 0 && h > 0;
-  const rigWidth = 44;
+  const rigWidth = 44 * tackleScale;
   const rigCenterX = rigWidth / 2;
   const rigStyle = React.useMemo(() => ({
     left: floatPx.x - rigCenterX,
@@ -737,7 +739,6 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
     };
   }, [shouldAnimateFloat, biting, tapping, proMode, fightIntensity]);
 
-  const isSmall = w < 420;
   const isTablet = w >= 420 && w < 1024;
 
   const targetWFrac = isSmall ? 0.70 : (isTablet ? 0.55 : 0.48);
@@ -798,7 +799,7 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
     const targetDx = targetX - rodButtX;
     const targetDy = targetY - rodButtY;
     const targetLength = Math.hypot(targetDx, targetDy) || 1;
-    const proScale = targetLength / spriteTipLength;
+    const proScale = targetLength / spriteTipLength * tackleScale;
     rodW = rodBaseWidth * proScale;
     rodH = rodBaseHeight * proScale;
     rodLeft = rodButtX - rodW * buttAnchor.x;
