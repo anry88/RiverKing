@@ -432,16 +432,29 @@ class FishingService(private val clock: Clock = Clock.systemUTC()) {
         if (activityAt != null && activityAt.isAfter(staleBefore)) return@transaction false
 
         restoreCastingLureTx(
-            userId = userId,
-            lureId = userRow.getOrNull(Users.castLureId)?.value ?: pending?.get(PendingCatches.lureId)?.value,
+            userId,
+            userRow.getOrNull(Users.castLureId)?.value ?: pending?.get(PendingCatches.lureId)?.value,
         )
+        clearActiveCastingTx(userId)
+        true
+    }
+
+    fun abandonCast(userId: Long, castId: UUID) = transaction {
+        val userRow = Users.select { Users.id eq userId }.forUpdate().singleOrNull() ?: return@transaction
+        if (!userRow[Users.isCasting] || userRow[Users.activeFishingCastId] != castId) return@transaction
+        val hooked = PendingCatches.select { PendingCatches.userId eq userId }.any()
+        // Once the fish has been revealed, abandoning must not refund a reroll.
+        if (!hooked) restoreCastingLureTx(userId, userRow[Users.castLureId]?.value)
+        clearActiveCastingTx(userId)
+    }
+
+    private fun clearActiveCastingTx(userId: Long) {
         PendingCatches.deleteWhere { PendingCatches.userId eq userId }
         Users.update({ Users.id eq userId }) {
             it[Users.isCasting] = false
             it[Users.castLureId] = null
             it[Users.activeFishingCastId] = null
         }
-        true
     }
 
     fun restoreCastingLuresOnStartup(): Int = transaction {

@@ -39,6 +39,7 @@ import org.jetbrains.exposed.sql.insertAndGetId
 import org.jetbrains.exposed.sql.select
 import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.transactions.transaction
+import org.jetbrains.exposed.sql.update
 import service.AndroidUpdateService
 import service.ClubService
 import service.ClubQuestService
@@ -418,6 +419,65 @@ class AuthRoutesTest {
             header("Telegram-Init-Data", "invalid")
         }
         assertEquals(HttpStatusCode.Unauthorized, invalid.status)
+    }
+
+    @Test
+    fun `mini app can abandon an unfinished cast and start again`() = testApplication {
+        val env = testEnv("mini-app-abandon-cast").copy(botToken = "telegram-test-token", devMode = false)
+        application { installAuthTestModule(env) }
+        suspend fun signIn(telegramId: Int) = client.post("/api/auth/telegram?profile=1") {
+            header("Telegram-Init-Data", signedTelegramInitData(env.botToken, """{"id":$telegramId,"first_name":"Angler"}"""))
+        }
+        val startup = signIn(879)
+        val cookie = assertNotNull(startup.headers[HttpHeaders.SetCookie]).substringBefore(';')
+        val stranger = assertNotNull(signIn(880).headers[HttpHeaders.SetCookie]).substringBefore(';')
+        suspend fun profile() = json.parseToJsonElement(client.get("/api/me") {
+            header(HttpHeaders.Cookie, cookie)
+        }.bodyAsText()).jsonObject
+        suspend fun start(): String {
+            val response = client.post("/api/fishing/v2/start") {
+                header(HttpHeaders.Cookie, cookie)
+                header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+                setBody("""{"operationId":"${java.util.UUID.randomUUID()}","issuedAtMs":${System.currentTimeMillis()}}""")
+            }
+            assertEquals(HttpStatusCode.OK, response.status)
+            return json.parseToJsonElement(response.bodyAsText()).jsonObject.getValue("castId").jsonPrimitive.content
+        }
+        suspend fun abandon(id: String, session: String = cookie) = client.post("/api/fishing/v2/$id/abandon") {
+            header(HttpHeaders.Cookie, session)
+        }
+        val initial = profile()
+        val userId = initial.getValue("id").jsonPrimitive.content.toLong()
+        val fishing = FishingService()
+        val quantity = fishing.listLures(userId).sumOf { it.qty }
+        val cast = start()
+        assertEquals(cast, json.parseToJsonElement(signIn(879).bodyAsText()).jsonObject.getValue("activeFishingCastId").jsonPrimitive.content)
+        assertEquals(HttpStatusCode.NoContent, abandon(cast, stranger).status)
+        assertEquals(cast, profile().getValue("activeFishingCastId").jsonPrimitive.content)
+        assertEquals(HttpStatusCode.NoContent, abandon(cast).status)
+        assertEquals(HttpStatusCode.NoContent, abandon(cast).status)
+        assertTrue(profile()["activeFishingCastId"].let { it == null || it.toString() == "null" })
+        assertEquals(quantity, fishing.listLures(userId).sumOf { it.qty })
+
+        val next = start()
+        assertEquals(HttpStatusCode.NoContent, abandon(cast).status)
+        assertEquals(next, profile().getValue("activeFishingCastId").jsonPrimitive.content)
+        transaction { Users.update({ Users.id eq userId }) { it[autoFishUntil] = Instant.now().plusSeconds(60) } }
+        val hook = client.post("/api/fishing/v2/$next/hook") {
+            header(HttpHeaders.Cookie, cookie)
+            header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+            setBody("""{"wait":10,"reaction":0.2}""")
+        }
+        assertEquals(true, json.parseToJsonElement(hook.bodyAsText()).jsonObject.getValue("success").jsonPrimitive.boolean)
+        assertEquals(HttpStatusCode.NoContent, abandon(next).status)
+        assertEquals(quantity - 1, fishing.listLures(userId).sumOf { it.qty })
+        val finish = client.post("/api/fishing/v2/$next/finish") {
+            header(HttpHeaders.Cookie, cookie)
+            header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+            setBody("""{"wait":10,"reaction":0.2,"success":true}""")
+        }
+        assertEquals(HttpStatusCode.Conflict, finish.status)
+        start()
     }
 
     @Test

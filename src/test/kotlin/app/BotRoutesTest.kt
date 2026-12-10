@@ -45,6 +45,7 @@ class BotRoutesTest {
             "/api/fishing/v2/one" to "/api/fishing/v2/{castId}",
             "/api/fishing/v2/two/hook" to "/api/fishing/v2/{castId}/hook",
             "/api/fishing/v2/three/finish" to "/api/fishing/v2/{castId}/finish",
+            "/api/fishing/v2/four/abandon" to "/api/fishing/v2/{castId}/abandon",
             "/api/fishing/v2/four/unrecognized" to "/api/fishing/v2/{other}",
             "/bot" to "/bot",
         )

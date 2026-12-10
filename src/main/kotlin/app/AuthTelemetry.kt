@@ -49,6 +49,7 @@ internal fun authSafeTelemetryPath(rawPath: String): String {
             segments.size == 1 -> "$FISHING_ROOT/{castId}"
             segments.size == 2 && segments[1] == "hook" -> "$FISHING_ROOT/{castId}/hook"
             segments.size == 2 && segments[1] == "finish" -> "$FISHING_ROOT/{castId}/finish"
+            segments.size == 2 && segments[1] == "abandon" -> "$FISHING_ROOT/{castId}/abandon"
             else -> "$FISHING_ROOT/{other}"
         }
     }

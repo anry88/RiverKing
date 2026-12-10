@@ -141,6 +141,7 @@ data class MeResp(
     val telegramUsername: String? = null,
     val authProviders: List<String> = emptyList(),
     val capabilities: MeCapabilitiesDTO,
+    val activeFishingCastId: String? = null,
 )
 
 fun Application.apiRoutes(
@@ -856,8 +857,11 @@ fun Application.apiRoutes(
                 }
             }
         }
-        val currentLureId = onDbTransaction {
-            Users.select { Users.id eq uid }.single()[Users.currentLureId]?.value
+        val (currentLureId, activeFishingCastId) = onDbTransaction {
+            val userRow = Users.select { Users.id eq uid }.single()
+            val activeCastId = userRow[Users.activeFishingCastId]
+                ?.takeIf { authContext.channel != AuthChannel.BEARER && userRow[Users.isCasting] }
+            userRow[Users.currentLureId]?.value to activeCastId?.toString()
         }
         val currentRodId = onDbTransaction {
             Users.select { Users.id eq uid }.single()[Users.currentRodId]?.value
@@ -939,6 +943,7 @@ fun Application.apiRoutes(
             telegramUsername,
             authProviders,
             capabilities,
+            activeFishingCastId,
         )
     }
 
@@ -1014,6 +1019,13 @@ fun Application.apiRoutes(
                     val request = call.receive<CastReq>()
                     val result = onDb { durableFishing.finish(uid, id, request.wait, request.reaction, request.success) }
                     call.respond(localizedDurableResult(result, fishingLanguage(uid)))
+                }
+            }
+            post("/{id}/abandon") {
+                call.durableFishingCall { uid ->
+                    val id = parseFishingId(call.parameters["id"])
+                    onDb { fishing.abandonCast(uid, id) }
+                    call.respond(HttpStatusCode.NoContent)
                 }
             }
             get("/{id}") {
