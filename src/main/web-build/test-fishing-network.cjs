@@ -24,6 +24,11 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
   const durable = recoveryMode>0 || hookLoss>0 || startLoss>0;
   const layoutCheck = !durable && !autoCast && recoveryMode === 0;
   const profile = profileFor(autoCast || (layoutCheck && mini));
+  if(layoutCheck){
+    profile.lures = [profile.lures[1], {id:3,name:'Empty bait',displayName:'Empty bait',qty:0}, profile.lures[0]];
+    profile.rods = [{id:2,name:'Locked rod',unlocked:false,unlockKg:50},
+      {id:3,name:'Reserve rod',unlocked:true,unlockKg:10}, ...profile.rods];
+  }
   if(switchBait) profile.lures = profile.lures.map(lure=>lure.id===1 ? {...lure,qty:1} : lure);
   let prizes = layoutCheck ? [
     {id:41,packageId:'bundle_whale',displayName:'Whale Crate',qty:1},
@@ -128,6 +133,25 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
         return chips.length === 6 && oneRow && canReachLast;
       });
       assert.ok(statsScroll,'all six cards are reachable in a single scrollable row');
+      for(const [picker, chip, expected] of [
+        ['bait',/Baits.*Fixture Worm/i,['Fixture Worm','Fixture Maggot','Empty bait']],
+        ['rod',/Rod.*Test rod/i,['Test rod','Locked rod','Reserve rod']]
+      ]){
+        const opener = page.getByRole('button',{name:chip});
+        const list = page.locator(`[data-tackle-picker="${picker}"]`);
+        const close = list.locator('..').getByRole('button',{name:'✕'});
+        await opener.click();
+        const cards = await list.locator(':scope > *').allTextContents();
+        assert.equal(cards.length,expected.length);
+        expected.forEach((title,index)=>assert.ok(cards[index].includes(title),`${title} is card ${index+1}`));
+        await list.evaluate(node=>{node.style.maxHeight='60px'; node.scrollTop=node.scrollHeight;});
+        assert.ok(await list.evaluate(node=>node.scrollTop>0));
+        await close.click();
+        await opener.click();
+        assert.equal(await list.evaluate(node=>node.scrollTop),0,'reopening shows the current tackle at the top');
+        await close.click();
+        await list.evaluate(node=>{node.style.maxHeight='';});
+      }
       if(mini){
         const bobber=page.locator(stage).locator('img[alt="bobber"]');
         const placeholder=await bobber.evaluate(img=>({

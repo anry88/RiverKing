@@ -259,7 +259,23 @@ function QuestsDrawer({open, onClose, quests, loading, error, onReload}){
   );
 }
 
+function reorderWithCurrentFirst(items,currentId){
+  const index = items.findIndex(item=>item.id===currentId);
+  if(index<=0) return items;
+  return [items[index], ...items.slice(0,index), ...items.slice(index+1)];
+}
+
+function usePickerScroll(open){
+  const ref = React.useRef(null);
+  React.useLayoutEffect(()=>{
+    if(open) ref.current.scrollTop = 0;
+  },[open]);
+  return ref;
+}
+
 function BaitsDrawer({open,onClose,me,onSelect}){
+  const listRef = usePickerScroll(open);
+  const lures = reorderWithCurrentFirst(me.lures,me.currentLureId);
   return (
     <div className={`fixed inset-0 z-50 ${open?'' :'pointer-events-none'}`}>
       <div onClick={onClose} className={`absolute inset-0 transition-opacity ${open? 'opacity-100':'opacity-0'} bg-black/60`}></div>
@@ -270,8 +286,8 @@ function BaitsDrawer({open,onClose,me,onSelect}){
           <div className="text-lg font-semibold">{t('baits')}</div>
           <button onClick={onClose} className="px-3 py-1 rounded-xl hover:bg-white/10 leading-none">✕</button>
         </div>
-        <div className="space-y-2 overflow-y-auto pr-1">
-          {me.lures.map(l=> {
+        <div ref={listRef} data-tackle-picker="bait" className="space-y-2 overflow-y-auto pr-1">
+          {lures.map(l=> {
             const displayName = l.displayName || translateLure(l.name);
             const desc = l.description || lureDescriptionText(l);
             return (
@@ -305,7 +321,8 @@ function rodBonusText(rod){
 }
 
 function RodsDrawer({open,onClose,me,onSelect,onUnlock,canBuyStars=true}){
-  const rods = me.rods || [];
+  const listRef = usePickerScroll(open);
+  const rods = reorderWithCurrentFirst(me.rods || [],me.currentRodId);
   return (
     <div className={`fixed inset-0 z-50 ${open?'' :'pointer-events-none'}`}>
       <div onClick={onClose} className={`absolute inset-0 transition-opacity ${open? 'opacity-100':'opacity-0'} bg-black/60`}></div>
@@ -316,7 +333,7 @@ function RodsDrawer({open,onClose,me,onSelect,onUnlock,canBuyStars=true}){
           <div className="text-lg font-semibold">{t('rods')}</div>
           <button onClick={onClose} className="px-3 py-1 rounded-xl hover:bg-white/10 leading-none">✕</button>
         </div>
-        <div className="space-y-2 overflow-y-auto pr-1">
+        <div ref={listRef} data-tackle-picker="rod" className="space-y-2 overflow-y-auto pr-1">
           {rods.map(rod=>{
             const locked = !rod.unlocked;
             const isCurrent = me.currentRodId===rod.id;
