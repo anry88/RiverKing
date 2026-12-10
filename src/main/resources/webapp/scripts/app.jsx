@@ -4,7 +4,6 @@ const APP_CONFIG = window.APP_CONFIG || {};
 const APP_DEV_MODE = APP_CONFIG.devMode === true;
 const DURABLE_FISHING = APP_CONFIG.durableFishingV2 === true && typeof globalThis.crypto?.randomUUID === 'function';
 const PENDING_FINISH_KEY = 'rk.pending.finish.v2';
-const ACTIVE_CAST_KEY = 'rk.active.cast.v2';
 const FINISH_STORES = ['localStorage','sessionStorage'];
 
 function forgetPendingFinish(owner, castId){
@@ -590,9 +589,6 @@ function App(){
   const durableCastIdRef = React.useRef(null);
   const fishingRequestRef = React.useRef(null);
   const [fishingRecovery,setFishingRecovery] = React.useState(false);
-  const [restoringFinish,setRestoringFinish] = React.useState(false);
-  const [abandoningCastId,setAbandoningCastId] = React.useState(null);
-  const abandoningCastRef = React.useRef(null);
   const resumeScopeRef = React.useRef(null);
 
   React.useEffect(()=>{
@@ -805,9 +801,7 @@ function App(){
     try{
       const meResp = await fetch(`/api/me`,{credentials:'include'});
       if(meResp.ok){
-        const profile = await meResp.json();
-        setMe(profile);
-        return profile;
+        setMe(await meResp.json());
       }
     }catch(e){}
   }, []);
@@ -1092,25 +1086,17 @@ function App(){
     return ()=>{ cancelled = true; controller.abort(); };
   },[]);
 
-  // A submitted finish takes precedence. A reload of the casting tab can
-  // discard its own unfinished cast. Other tabs can offer an explicit reset.
+  // A submitted finish takes precedence over discarding an unfinished cast.
   React.useEffect(()=>{
     const owner = me?.id;
-    if(!DURABLE_FISHING || owner==null || authRequired || resumeScopeRef.current===owner) return;
+    if(owner==null || authRequired || resumeScopeRef.current===owner) return;
     resumeScopeRef.current = owner;
-    const pending = readPendingFinish(owner);
-    if(!pending){
-      const id = me.activeFishingCastId;
-      try{
-        const reloaded = performance.getEntriesByType('navigation')[0]?.type==='reload';
-        if(reloaded && id && sessionStorage.getItem(ACTIVE_CAST_KEY)===`${owner}:${id}`) abandonInterruptedCast(id);
-      }catch(e){}
-      return ()=>{ resumeScopeRef.current=null; };
-    }
+    const interruptedCastId = me.activeFishingCastId;
+    let pending = DURABLE_FISHING ? readPendingFinish(owner) : null;
+    if(!pending && !interruptedCastId) return ()=>{ resumeScopeRef.current=null; };
     const controller = new AbortController();
     const {signal} = controller;
     firstCastPendingRef.current = true;
-    setRestoringFinish(true);
     const show = result => {
       if(signal.aborted || !result || typeof result.caught!=='boolean') return;
       if(result.caught && result.catch?.id!=null){
@@ -1124,21 +1110,35 @@ function App(){
     (async()=>{
       let failures = 0;
       try{
-        while(!signal.aborted){
+        while(!signal.aborted && (pending || interruptedCastId)){
           const attempt = new AbortController();
           const abort = ()=>attempt.abort();
           const cancel = setTimeout(abort,15000);
           signal.addEventListener('abort',abort,{once:true});
           let observed;
           try{
-            const r = await fetch('/api/fishing/v2/'+encodeURIComponent(pending.castId),{
-              credentials:'include',cache:'no-store',signal:attempt.signal
-            });
-            if(r.ok) observed=await r.json();
-            else if(r.status===404){
-              forgetPendingFinish(owner,pending.castId);
-              return;
-            }else if(r.status===401 || r.status===403) return;
+            const path = '/api/fishing/v2/'+encodeURIComponent(pending?.castId ?? interruptedCastId);
+            const options = {credentials:'include',cache:'no-store',signal:attempt.signal};
+            if(pending){
+              const r = await fetch(path,options);
+              if(r.ok) observed=await r.json();
+              else if(r.status===404){
+                forgetPendingFinish(owner,pending.castId);
+                pending=null;
+                continue;
+              }else if(r.status===401 || r.status===403) return;
+            }else{
+              const r = await fetch(path+'/abandon',{...options,method:'POST'});
+              if(r.status===401 || r.status===403) return;
+              if(r.ok){
+                const profileResponse = await fetch('/api/me',options);
+                if(profileResponse.ok){
+                  const profile = await profileResponse.json();
+                  if(!signal.aborted) setMe(profile);
+                  return;
+                }
+              }
+            }
           }catch(e){}finally{
             clearTimeout(cancel);
             signal.removeEventListener('abort',abort);
@@ -1159,7 +1159,8 @@ function App(){
             if(['waiting','expired','escaped'].includes(observed.phase)){
               forgetPendingFinish(owner,pending.castId);
               if(observed.phase==='escaped') show({caught:false});
-              return;
+              pending=null;
+              continue;
             }
           }
           failures++;
@@ -1170,14 +1171,12 @@ function App(){
         if(!signal.aborted){
           firstCastPendingRef.current=false;
           setFishingRecovery(false);
-          setRestoringFinish(false);
         }
       }
     })();
     return ()=>{
       controller.abort();
       firstCastPendingRef.current=false;
-      setRestoringFinish(false);
       resumeScopeRef.current=null;
     };
   },[me?.id,authRequired]);
@@ -1666,30 +1665,6 @@ function App(){
     });
   }
 
-  async function abandonInterruptedCast(castId){
-    if(abandoningCastRef.current || firstCastPendingRef.current || castingRef.current) return;
-    abandoningCastRef.current = castId;
-    setAbandoningCastId(castId);
-    setError(null);
-    const controller = new AbortController();
-    const timeout = setTimeout(()=>controller.abort(),15000);
-    try{
-      const response = await fetch(`/api/fishing/v2/${encodeURIComponent(castId)}/abandon`, {
-        method:'POST',credentials:'include',signal:controller.signal
-      });
-      if(!response.ok || !await reloadProfile()) throw new Error('cast_reset_failed');
-      try{
-        if(sessionStorage.getItem(ACTIVE_CAST_KEY)===`${me.id}:${castId}`) sessionStorage.removeItem(ACTIVE_CAST_KEY);
-      }catch(e){}
-    }catch(e){
-      setError(t('resetCastFailed'));
-    }finally{
-      clearTimeout(timeout);
-      abandoningCastRef.current = null;
-      setAbandoningCastId(null);
-    }
-  }
-
   // Legacy writes are never replayed. An opt-in write may be replayed only
   // with the original cast ID (or start operation ID) and identical body.
   async function sendFishingAction(path, body){
@@ -1749,7 +1724,6 @@ function App(){
           const {r,data} = reply;
           if(stable && r.ok && starting){
             durableCastIdRef.current = data.castId;
-            try{ sessionStorage.setItem(ACTIVE_CAST_KEY,`${me.id}:${data.castId}`); }catch(e){}
             return {r,data:data.result};
           }
           if(finishId && (r.ok || [400,404,409].includes(r.status))) forgetPendingFinish(me?.id,finishId);
@@ -2232,16 +2206,7 @@ function App(){
           </div>
         )}
 
-        <div className="rk-game-surface relative flex-1 flex flex-col">
-          {tab === 'fish' && !casting && !restoringFinish && me.activeFishingCastId && (
-            <div className="absolute top-14 left-1/2 z-50 w-[min(90%,320px)] -translate-x-1/2 rounded-xl glass p-3 text-center">
-              <p role="status" className="mb-2 text-sm">{t('unfinishedCast')}</p>
-              <button type="button" disabled={abandoningCastId!==null} onClick={()=>abandonInterruptedCast(me.activeFishingCastId)}
-                className="rounded-lg bg-emerald-700 px-3 py-2 text-sm font-medium text-white hover:bg-emerald-600 disabled:opacity-60">
-                {t('resetCast')}
-              </button>
-            </div>
-          )}
+        <div className="rk-game-surface flex-1 flex flex-col">
           {tab === 'fish' && fishingRecovery && (
             <div data-fishing-recovery="" role="status" aria-label={me.language==='ru'?'Подождите':'Please wait'}
               className="pointer-events-none fixed right-3 top-[calc(var(--safe-top-ui)+6px)] z-30">

@@ -372,6 +372,7 @@ async function resetInterruptedCast(browser, reload) {
   let lure = 1;
   let starts = 0;
   let resets = 0;
+  let resetAttempts = 0;
   const openPage = async ()=>{
     const page = await ctx.newPage();
     await page.route('**/*',async route=>{
@@ -383,6 +384,7 @@ async function resetInterruptedCast(browser, reload) {
       if(p==='/app/config.js') return route.fulfill({contentType:'application/javascript',
         body:'window.APP_CONFIG={devMode:false,durableFishingV2:true};'});
       if(p==='/api/me'||p==='/api/auth/telegram') return route.fulfill({json:{...profileFor(false),
+        lures:profileBase.lures.map(item=>active && item.id===lure ? {...item,qty:item.qty-1} : item),
         currentLureId:lure,activeFishingCastId:active}});
       if(p==='/api/fishing/v2/start'){
         assert.equal(active,null,'never start over an occupied server slot');
@@ -392,6 +394,8 @@ async function resetInterruptedCast(browser, reload) {
       }
       if(p===`/api/fishing/v2/${id}/abandon`){
         assert.equal(route.request().method(),'POST');
+        resetAttempts++;
+        if(!reload && resetAttempts===1) return route.fulfill({status:503});
         resets++;
         active=null;
         return route.fulfill({status:204});
@@ -418,7 +422,7 @@ async function resetInterruptedCast(browser, reload) {
     await page.mouse.move(box.x+box.width*0.56,box.y+box.height*0.36,{steps:7});
     await page.mouse.up();
     await started;
-    await page.waitForFunction(()=>sessionStorage.getItem('rk.active.cast.v2'));
+    await page.getByRole('button',{name:/Baits.*\(29\)/i}).waitFor();
   };
   try{
     let page = await openPage();
@@ -428,16 +432,15 @@ async function resetInterruptedCast(browser, reload) {
     }else{
       await page.close();
       page = await openPage();
-      assert.equal(resets,0,'the fresh Mini App offers a reset');
-      await page.getByRole('button',{name:'Reset cast'}).click();
     }
-    await page.getByRole('button',{name:'Reset cast'}).waitFor({state:'hidden'});
-    await page.getByRole('button',{name:/Baits.*Fixture Worm/i}).click();
+    await page.getByRole('button',{name:/Baits.*Fixture Worm.*\(30\)/i}).click();
+    assert.equal(await page.getByRole('button',{name:'Reset cast'}).count(),0);
     await page.getByRole('button',{name:/Fixture Maggot/i}).click();
     await page.getByRole('button',{name:/Baits.*Fixture Maggot/i}).waitFor();
     await page.keyboard.press('Escape');
     await cast(page);
     assert.equal(resets,1);
+    assert.equal(resetAttempts,reload?1:2);
     assert.equal(starts,2);
     console.log((reload?'Reload':'Mini App reopen')+': abandoned cast released gear selection and the next cast');
   }finally{ await ctx.close(); }
@@ -451,6 +454,8 @@ async function reloadPendingFinish(browser, phase, reopen = false) {
     catch:{id:99,fishId:10,fish:'Окунь',rarity:'COMMON',weight:1,location:'Pond'}};
   const statePath = '/api/fishing/v2/'+id;
   const query = [];
+  let activeFishingCastId = phase==='hooked' ? id : null;
+  const profile = ()=>({...profileFor(false),activeFishingCastId});
   if(reopen){
     const previousPage = await ctx.newPage();
     await previousPage.route(origin+'/reopen-fixture',route=>route.fulfill({contentType:'text/html',body:''}));
@@ -473,12 +478,15 @@ async function reloadPendingFinish(browser, phase, reopen = false) {
     if(u.origin!==origin) return route.fulfill({status:204});
     if(p==='/app/config.js') return route.fulfill({contentType:'application/javascript',
       body:'window.APP_CONFIG={devMode:false,durableFishingV2:true};'});
-    if(p==='/api/browser/session') return route.fulfill({json:{authenticated:true,csrfToken:'fixture-only',profile:profileFor(false)}});
-    if(p==='/api/me') return route.fulfill({json:profileFor(false)});
+    if(p==='/api/browser/session') return route.fulfill({json:{authenticated:true,csrfToken:'fixture-only',profile:profile()}});
+    if(p==='/api/me') return route.fulfill({json:profile()});
     if(p.startsWith('/api/fishing/')){
       query.push({path:p,method:route.request().method(),data:route.request().postData()});
       if(p===statePath) return route.fulfill({json:{castId:id,phase,result:phase==='finalized'?receipt:undefined}});
-      if(p===statePath+'/finish') return route.fulfill({json:receipt});
+      if(p===statePath+'/finish'){
+        activeFishingCastId = null;
+        return route.fulfill({json:receipt});
+      }
       return route.fulfill({status:500});
     }
     if(p.startsWith('/api/')&&!p.startsWith('/api/assets/')) return route.fulfill({json:[]});
