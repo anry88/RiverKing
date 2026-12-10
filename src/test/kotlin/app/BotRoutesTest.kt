@@ -33,7 +33,7 @@ class BotRoutesTest {
     }
 
     @Test
-    fun `path labels are stable across browser and mobile auth while gameplay is unchanged`() {
+    fun `path labels group auth tokens and fishing recovery by route`() {
         val cases = mapOf(
             "/api/auth/telegram/mobile/status/SYNTHETIC" to "/api/auth/telegram/mobile/status/{token}",
             "/api/auth/telegram/link/status/SYNTHETIC" to "/api/auth/telegram/link/status/{token}",
@@ -41,6 +41,11 @@ class BotRoutesTest {
             "/api/browser/auth/future/SYNTHETIC" to "/api/browser/auth/{other}",
             "/api/browser/auth/telegram/callback?state=SYNTHETIC" to "/api/browser/auth/telegram/callback",
             "/api/cast?unused=SYNTHETIC" to "/api/cast",
+            "/api/fishing/v2/start" to "/api/fishing/v2/start",
+            "/api/fishing/v2/one" to "/api/fishing/v2/{castId}",
+            "/api/fishing/v2/two/hook" to "/api/fishing/v2/{castId}/hook",
+            "/api/fishing/v2/three/finish" to "/api/fishing/v2/{castId}/finish",
+            "/api/fishing/v2/four/unrecognized" to "/api/fishing/v2/{other}",
             "/bot" to "/bot",
         )
         for ((request, label) in cases) assertEquals(label, authSafeTelemetryPath(request))
