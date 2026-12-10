@@ -178,6 +178,10 @@
             try {
                 if (initInProgress || analyticsReady) return;
                 initInProgress = true;
+                // A slow analytics SDK must not hold the document's load event.
+                if (document.readyState !== 'complete') {
+                    await new Promise(resolve => window.addEventListener('load', resolve, { once: true }));
+                }
                 await loadScript();
                 if (!getAnalytics()) {
                     console.error('TG Analytics SDK loaded, but global object missing');
