@@ -103,4 +103,7 @@ val verifyWebBuild by tasks.registering {
         }
     }
 }
-tasks.named("processResources") { dependsOn(verifyWebBuild) }
+tasks.processResources {
+    dependsOn(verifyWebBuild)
+    exclude("webapp/assets/originals/**")
+}

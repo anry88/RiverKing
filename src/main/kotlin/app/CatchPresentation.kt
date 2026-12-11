@@ -289,20 +289,20 @@ private val FISH_IMAGE_PATHS = mapOf(
 
 private val LOCATION_BACKGROUNDS = run {
     val base = mapOf(
-        "Пруд" to "webapp/assets/originals/backgrounds/pond.png",
-        "Река" to "webapp/assets/originals/backgrounds/river.png",
-        "Озеро" to "webapp/assets/originals/backgrounds/lake.png",
-        "Болото" to "webapp/assets/originals/backgrounds/swamp.png",
-        "Горная река" to "webapp/assets/originals/backgrounds/mountain_river.png",
-        "Водохранилище" to "webapp/assets/originals/backgrounds/reservoir.png",
-        "Дельта реки" to "webapp/assets/originals/backgrounds/river_delta.png",
-        "Прибрежье моря" to "webapp/assets/originals/backgrounds/sea_coast.png",
-        "Фьорд" to "webapp/assets/originals/backgrounds/fjord.png",
-        "Открытый океан" to "webapp/assets/originals/backgrounds/open_ocean.png",
-        "Русло Амазонки" to "webapp/assets/originals/backgrounds/amazon_riverbed.png",
-        "Игапо, затопленный лес" to "webapp/assets/originals/backgrounds/flooded_forest.png",
-        "Мангровые заросли" to "webapp/assets/originals/backgrounds/mangroves.png",
-        "Коралловые отмели" to "webapp/assets/originals/backgrounds/coral_flats.png",
+        "Пруд" to "webapp/assets/backgrounds/pond.png",
+        "Река" to "webapp/assets/backgrounds/river.png",
+        "Озеро" to "webapp/assets/backgrounds/lake.png",
+        "Болото" to "webapp/assets/backgrounds/swamp.png",
+        "Горная река" to "webapp/assets/backgrounds/mountain_river.png",
+        "Водохранилище" to "webapp/assets/backgrounds/reservoir.png",
+        "Дельта реки" to "webapp/assets/backgrounds/river_delta.png",
+        "Прибрежье моря" to "webapp/assets/backgrounds/sea_coast.png",
+        "Фьорд" to "webapp/assets/backgrounds/fjord.png",
+        "Открытый океан" to "webapp/assets/backgrounds/open_ocean.png",
+        "Русло Амазонки" to "webapp/assets/backgrounds/amazon_riverbed.png",
+        "Игапо, затопленный лес" to "webapp/assets/backgrounds/flooded_forest.png",
+        "Мангровые заросли" to "webapp/assets/backgrounds/mangroves.png",
+        "Коралловые отмели" to "webapp/assets/backgrounds/coral_flats.png",
         "Реки Южной Америки" to "webapp/assets/backgrounds/south_american_rivers.png",
         "Порту-Амолар" to "webapp/assets/backgrounds/porto_amolar.png",
         "Тасаки-Каннон" to "webapp/assets/backgrounds/tasaki_kannon.png",
@@ -471,12 +471,7 @@ fun generateCatchImage(
 ): ByteArray? {
     val path = FISH_IMAGE_PATHS[fishInternalName] ?: return null
     val classLoader = Thread.currentThread().contextClassLoader
-    val originalPath = path.replace("webapp/assets/fish/", "webapp/assets/originals/fish/")
-    // Fall back to the regular fish asset when a catch-card original was not shipped,
-    // so a missing source never silently degrades a catch to a text-only reply.
-    val fishStream = classLoader.getResourceAsStream(originalPath)
-        ?: classLoader.getResourceAsStream(path)
-        ?: return null
+    val fishStream = classLoader.getResourceAsStream(path) ?: return null
     fishStream.use { stream ->
         val fishImage = ImageIO.read(stream) ?: return null
         val size = 1024
