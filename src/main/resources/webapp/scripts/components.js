@@ -40,9 +40,10 @@ function Header({me,castLureId,lang,onEditNickname,onOpenLocations,onOpenBaits,o
     {code:'ru', label:'🇷🇺 RU'},
     {code:'en', label:'🇺🇸 EN'},
   ];
-  const telegramLinked = me?.capabilities
-    ? (me.capabilities.telegramNotifications === true || me.capabilities.shareCatchToTelegram === true)
-    : false;
+  const telegramLinked = me.telegramLinked === true ||
+    me.capabilities?.telegramNotifications === true || me.capabilities?.shareCatchToTelegram === true;
+  const showTelegram = telegramLinked || me.capabilities?.linkTelegram === true;
+  const accountLabel = showTelegram ? 'Telegram' : t('accountProfile');
   return (
       <div className="-mx-4 shrink-0">
       <div className="app-header backdrop-blur bg-black/30 border-b border-white/10 flex items-center justify-between gap-2">
@@ -71,15 +72,19 @@ function Header({me,castLureId,lang,onEditNickname,onOpenLocations,onOpenBaits,o
             type="button"
             onClick={onOpenAccount}
             className={`flex items-center gap-1.5 shrink-0 rounded-xl border px-2.5 py-2 text-[13px] font-semibold shadow-lg transition-colors ${telegramLinked ? 'bg-emerald-500/25 border-emerald-300/50 text-white' : 'bg-black/40 border-white/15 text-white/80 hover:text-white hover:bg-white/10'}`}
-            aria-label={t('accountTitle')}
-            title={t('accountTitle')}
+            aria-label={accountLabel}
+            title={accountLabel}
           >
-            <svg viewBox="0 0 24 24" className="w-4 h-4" aria-hidden="true" fill="currentColor">
-              <path d="M21.9 4.3 18.9 19c-.2 1-.8 1.2-1.7.8l-4.6-3.4-2.2 2.1c-.24.24-.44.44-.9.44l.32-4.6 8.4-7.6c.36-.32-.08-.5-.56-.18L7.3 12.9l-4.4-1.4c-.96-.3-.98-.96.2-1.4l17-6.6c.8-.3 1.5.2 1.8 1.4z"/>
-            </svg>
-            <span className="hidden sm:inline">Telegram</span>
-            <span className="sm:hidden">TG</span>
-            <span className={`w-2 h-2 rounded-full ${telegramLinked ? 'bg-emerald-400' : 'bg-white/35'}`} aria-hidden="true"></span>
+            {showTelegram ? (
+              <>
+                <svg viewBox="0 0 24 24" className="w-4 h-4" aria-hidden="true" fill="currentColor">
+                  <path d="M21.9 4.3 18.9 19c-.2 1-.8 1.2-1.7.8l-4.6-3.4-2.2 2.1c-.24.24-.44.44-.9.44l.32-4.6 8.4-7.6c.36-.32-.08-.5-.56-.18L7.3 12.9l-4.4-1.4c-.96-.3-.98-.96.2-1.4l17-6.6c.8-.3 1.5.2 1.8 1.4z"/>
+                </svg>
+                <span className="hidden sm:inline">{accountLabel}</span>
+                <span className="sm:hidden">TG</span>
+                <span className={`w-2 h-2 rounded-full ${telegramLinked ? 'bg-emerald-400' : 'bg-white/35'}`} aria-hidden="true"></span>
+              </>
+            ) : accountLabel}
           </button>
         )}
       </div>

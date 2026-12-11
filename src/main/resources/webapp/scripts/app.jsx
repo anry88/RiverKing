@@ -405,7 +405,8 @@ function BrowserAuthScreen({ onAuthenticated }){
 
 function AccountMenu({ me, onClose, onRefresh }){
   const capabilities = me?.capabilities || {};
-  const linked = capabilities.telegramNotifications === true || capabilities.shareCatchToTelegram === true;
+  const linked = me?.telegramLinked === true ||
+    capabilities.telegramNotifications === true || capabilities.shareCatchToTelegram === true;
   const canLink = capabilities.linkTelegram === true;
   const [link,setLink] = React.useState(null);
   const [status,setStatus] = React.useState(null);
