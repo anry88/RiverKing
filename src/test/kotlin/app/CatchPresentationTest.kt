@@ -80,7 +80,7 @@ class CatchPresentationTest {
         assertNull(classLoader.getResource("webapp/assets/originals/fish/karas.png"))
         assertNull(classLoader.getResource("webapp/assets/originals/backgrounds/pond.png"))
 
-        listOf("Карась", "Щука", "Сиган золотистый").forEach { name ->
+        listOf("Карась", "Щука", "Сиган золотистый", "Сиган коричневопятнистый").forEach { name ->
             val bytes = generateCatchImage(
                 fishInternalName = name,
                 locationInternalName = "Пруд",

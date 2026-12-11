@@ -1,5 +1,5 @@
 {
-  "revision": "484cdf995d99",
+  "revision": "5b620b65fbb5",
   "entries": {
     "fish/akula_mako.png": {
       "source_sha256": "0074b9070dd83bf99c34c122ea847d5690ed98e74f3743cf69b02eff8f95886a",
@@ -3197,17 +3197,17 @@
       }
     },
     "fish/sigan_korichnevopyatnistiy.png": {
-      "source_sha256": "e5e55947a7117ab7326c9a1c56f4b2c679754812ced599a09e73ebb1e5f1fa93",
+      "source_sha256": "0ebe44863f43b4d491b199440ec044a30555a5ce0c4d790e6e5f6abf9d4923b0",
       "variants": {
         "thumb": {
           "path": "thumb/fish/sigan_korichnevopyatnistiy.webp",
-          "bytes": 8242,
-          "sha256": "abb1f77fa636d1082e2f78845af8454702b2fed54efd2206e27d4a034a46cc3e"
+          "bytes": 7282,
+          "sha256": "b2708be1bd67505d6e28cf83a4d467177001fa966c4f45498885399e2957c42f"
         },
         "full": {
           "path": "full/fish/sigan_korichnevopyatnistiy.webp",
-          "bytes": 49100,
-          "sha256": "525d42bf8dc4954fc6fb3ac8e5e604cd8d0deddec50585f998a5da0830fcf8c6"
+          "bytes": 36946,
+          "sha256": "0334e9cb58beb1a862cd64ec05b3a7879c5862e401046c51010937014f8d0766"
         }
       }
     },
@@ -3962,17 +3962,17 @@
       }
     },
     "fish/zolotistiy_shiponog.png": {
-      "source_sha256": "587c2b1d1605e502714313c1cac44608b0ec837362b04c3035c2d042a432722b",
+      "source_sha256": "0c54aa90630770bd8afd0c6dd8b48f97ca4e66a026164b98838d4f5b6921bf0f",
       "variants": {
         "thumb": {
           "path": "thumb/fish/zolotistiy_shiponog.webp",
-          "bytes": 5816,
-          "sha256": "6ed6d5b7724b3c6822fa65ca4485c40155c551e506dc35b1987116c047330e06"
+          "bytes": 6306,
+          "sha256": "f5c013647f001180c17e58297d0aba42287e5f5e3e0b7969a6821184e1cfca9a"
         },
         "full": {
           "path": "full/fish/zolotistiy_shiponog.webp",
-          "bytes": 29482,
-          "sha256": "a74b8c79b12444ddc4bf0e3a173b92fd2f437a3b8fbeb879bd70f70817209058"
+          "bytes": 34100,
+          "sha256": "3443b323f6ca7ec556ab58c21208f47c688bc1398854afb86f44b2e0f4a82a9c"
         }
       }
     },
