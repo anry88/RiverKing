@@ -819,10 +819,10 @@ function App(){
     return ()=>document.removeEventListener('visibilitychange', onVisible);
   }, [reloadProfile]);
 
-  const loadAchievements = React.useCallback(({signal} = {})=>{
+  const loadAchievements = React.useCallback(({signal, afterClaim = false} = {})=>{
     const scope = `${me?.id}:${me?.language}`;
     const active = achievementFlightRef.current;
-    if(active?.scope === scope && !active.signal?.aborted) return active.promise;
+    if(!afterClaim && active?.scope === scope && !active.signal?.aborted) return active.promise;
     const flight = {scope, signal};
     achievementFlightRef.current = flight;
     setAchievementsLoading(true);
@@ -914,7 +914,7 @@ function App(){
       const data = await r.json();
       const rewards = Array.isArray(data?.rewards) ? data.rewards : [];
       setAchievementReward({ code, rewards, name: achievementNameByCode(code) });
-      await loadAchievements();
+      await loadAchievements({afterClaim:true});
       await reloadProfile();
     }catch(e){
       setError(e.message==='unauthorized' ? t('authRequired') : t('achievementsUnavailable'));

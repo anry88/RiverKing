@@ -333,9 +333,10 @@ function AchievementsSection({achievements, loading, error, onReload, onClaim, c
     </div>
   );
   if(!achievements || achievements.length===0) return <div className="mt-6 text-center opacity-80">{t('achievementsEmpty')}</div>;
+  const ordered = [...achievements].sort((a,b) => Number(Boolean(b.claimable)) - Number(Boolean(a.claimable)));
   return (
     <div className="space-y-4">
-      {achievements.map(a=>{
+      {ordered.map(a=>{
         const statusText = a.levelIndex > 0 ? t('achievementInProgress') : t('achievementLocked');
         return (
           <div key={a.code} className="p-4 glass rounded-xl flex gap-3 items-start">
