@@ -13,6 +13,7 @@ import org.jetbrains.exposed.sql.SqlExpressionBuilder.lessEq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.neq
 import org.jetbrains.exposed.sql.transactions.transaction
 import util.sanitizeName
+import java.time.Clock
 import java.time.Instant
 
 const val EVENT_PRIZE_ID_OFFSET: Long = -9_000_000_000_000L
@@ -96,7 +97,7 @@ data class SpecialEventLeaderboard(
     val clubMembers: SpecialEventClubMemberLeaderboard?,
 )
 
-class SpecialEventService {
+class SpecialEventService(private val clock: Clock = Clock.systemUTC()) {
     enum class Category(val id: String) {
         TOTAL_WEIGHT("total_weight"),
         TOTAL_COUNT("total_count"),
@@ -245,10 +246,10 @@ class SpecialEventService {
 
     fun getEvent(id: Long): SpecialEvent? = transaction { getEventTx(id) }
 
-    fun currentEvent(now: Instant = Instant.now()): SpecialEvent? = transaction { currentEventTx(now) }
+    fun currentEvent(now: Instant = clock.instant()): SpecialEvent? = transaction { currentEventTx(now) }
 
-    fun previousEvent(now: Instant = Instant.now()): SpecialEvent? = transaction {
-        SpecialEvents.select { SpecialEvents.endTime less now }
+    fun previousEvent(now: Instant = clock.instant()): SpecialEvent? = transaction {
+        SpecialEvents.select { SpecialEvents.endTime lessEq now }
             .orderBy(SpecialEvents.endTime to SortOrder.DESC, SpecialEvents.id to SortOrder.DESC)
             .limit(1)
             .firstOrNull()
@@ -257,15 +258,8 @@ class SpecialEventService {
 
     fun eventLocationId(eventId: Long): Long? = transaction { eventLocationIdTx(eventId) }
 
-    fun activeEventForLocation(locationId: Long, now: Instant = Instant.now()): SpecialEvent? = transaction {
-        val eventId = Locations
-            .slice(Locations.specialEventId)
-            .select { (Locations.id eq locationId) and Locations.specialEventId.isNotNull() }
-            .singleOrNull()
-            ?.get(Locations.specialEventId)
-            ?: return@transaction null
-        val event = getEventTx(eventId) ?: return@transaction null
-        if (event.startTime <= now && event.endTime >= now) event else null
+    fun activeEventForLocation(locationId: Long, now: Instant = clock.instant()): SpecialEvent? = transaction {
+        isActiveEventLocationTx(locationId, now)
     }
 
     fun fishSpecs(eventId: Long): List<SpecialEventFishSpec> = transaction {
@@ -279,7 +273,7 @@ class SpecialEventService {
             ?.get(ClubMembers.clubId)
             ?.value
 
-    fun isActiveEventLocationTx(locationId: Long, now: Instant = Instant.now()): SpecialEvent? {
+    fun isActiveEventLocationTx(locationId: Long, now: Instant = clock.instant()): SpecialEvent? {
         val eventId = Locations
             .slice(Locations.specialEventId)
             .select { (Locations.id eq locationId) and Locations.specialEventId.isNotNull() }
@@ -287,10 +281,10 @@ class SpecialEventService {
             ?.get(Locations.specialEventId)
             ?: return null
         val event = getEventTx(eventId) ?: return null
-        return if (event.startTime <= now && event.endTime >= now) event else null
+        return if (event.startTime <= now && now < event.endTime) event else null
     }
 
-    fun validateCanUseEventLocationTx(userId: Long, locationId: Long, now: Instant = Instant.now()): SpecialEvent? {
+    fun validateCanUseEventLocationTx(userId: Long, locationId: Long, now: Instant = clock.instant()): SpecialEvent? {
         val event = isActiveEventLocationTx(locationId, now) ?: return null
         if (userClubIdTx(userId) == null) throw SpecialEventException("event_requires_club")
         return event
@@ -372,10 +366,10 @@ class SpecialEventService {
         }
     }
 
-    fun deactivateActiveProgressForUserTx(userId: Long, now: Instant = Instant.now()) {
+    fun deactivateActiveProgressForUserTx(userId: Long, now: Instant = clock.instant()) {
         val eventIds = SpecialEvents
             .slice(SpecialEvents.id)
-            .select { (SpecialEvents.startTime lessEq now) and (SpecialEvents.endTime greaterEq now) }
+            .select { (SpecialEvents.startTime lessEq now) and (SpecialEvents.endTime greater now) }
             .map { it[SpecialEvents.id].value }
         if (eventIds.isEmpty()) return
         val rows = SpecialEventUserProgress.select {
@@ -474,7 +468,7 @@ class SpecialEventService {
         return res ?: Pair(emptyList(), null)
     }
 
-    fun distributePrizes(now: Instant = Instant.now()) {
+    fun distributePrizes(now: Instant = clock.instant()) {
         val ended = transaction {
             SpecialEvents.select { SpecialEvents.endTime lessEq now }.map { it.toSpecialEvent() }
         }
@@ -591,8 +585,8 @@ class SpecialEventService {
     private fun getEventTx(id: Long): SpecialEvent? =
         SpecialEvents.select { SpecialEvents.id eq id }.singleOrNull()?.toSpecialEvent()
 
-    private fun currentEventTx(now: Instant = Instant.now()): SpecialEvent? =
-        SpecialEvents.select { (SpecialEvents.startTime lessEq now) and (SpecialEvents.endTime greaterEq now) }
+    private fun currentEventTx(now: Instant = clock.instant()): SpecialEvent? =
+        SpecialEvents.select { (SpecialEvents.startTime lessEq now) and (SpecialEvents.endTime greater now) }
             .orderBy(SpecialEvents.startTime to SortOrder.DESC, SpecialEvents.id to SortOrder.DESC)
             .limit(1)
             .firstOrNull()

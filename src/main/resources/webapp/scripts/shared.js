@@ -10,6 +10,7 @@
     "backgrounds/coral_flats.png": "web-startup/backgrounds/coral_flats-39be1aa574a7.webp",
     "backgrounds/fjord.png": "web-startup/backgrounds/fjord-838f9f099818.webp",
     "backgrounds/flooded_forest.png": "web-startup/backgrounds/flooded_forest-d6f4590c4aa7.webp",
+    "backgrounds/heron_island.png": "web-startup/backgrounds/heron_island-b0a572844090.webp",
     "backgrounds/lake.png": "web-startup/backgrounds/lake-cdccdc85d463.webp",
     "backgrounds/mangroves.png": "web-startup/backgrounds/mangroves-7d6f41561aee.webp",
     "backgrounds/mountain_river.png": "web-startup/backgrounds/mountain_river-f206c60a1a38.webp",
@@ -44,7 +45,7 @@
     "baits/squid_rings.png": "web-startup/baits/squid_rings-046a656bd316.webp",
   });
   // End generated startup art.
-  const CONTENT_ART_VERSION = '6ab2eb57749b';
+  const CONTENT_ART_VERSION = '2838af66fcbd';
   let startupWebpSupport;
   function canDecodeStartupWebp() {
     if (!startupWebpSupport) {
@@ -651,6 +652,8 @@
   LOCATION_BG_BY_NAME[normalizeLocationName('Porto Amolar')] = '/app/assets/backgrounds/porto_amolar.png';
   LOCATION_BG_BY_NAME[normalizeLocationName('Тасаки-Каннон')] = '/app/assets/backgrounds/tasaki_kannon.png';
   LOCATION_BG_BY_NAME[normalizeLocationName('Tasaki Kannon')] = '/app/assets/backgrounds/tasaki_kannon.png';
+  LOCATION_BG_BY_NAME[normalizeLocationName('Остров Херон')] = '/app/assets/backgrounds/heron_island.png';
+  LOCATION_BG_BY_NAME[normalizeLocationName('Heron Island')] = '/app/assets/backgrounds/heron_island.png';
 
   const getLocationBackground = (id, name) => {
     if (name) {
@@ -821,6 +824,13 @@
     'Жёлтохвостая лакедра': { en: 'Japanese Amberjack', asset: '/app/assets/fish/japanese_amberjack.png' },
     'Длиннозубый групер': { en: 'Longtooth Grouper', asset: '/app/assets/fish/longtooth_grouper.png' },
     'Японский латес': { en: 'Japanese Lates', asset: '/app/assets/fish/japanese_lates.png' },
+    'Талассома лунная': { en: 'Moon Wrasse', asset: '/app/assets/fish/moon_wrasse.png' },
+    'Рыба-носорог однорогая': { en: 'Bluespine Unicornfish', asset: '/app/assets/fish/bluespine_unicornfish.png' },
+    'Рыба-ёж длинноиглая': { en: 'Longspine Porcupinefish', asset: '/app/assets/fish/longspine_porcupinefish.png' },
+    'Летрин звёздчатый': { en: 'Spangled Emperor', asset: '/app/assets/fish/spangled_emperor.png' },
+    'Луциан трёхполосый': { en: 'Red Emperor', asset: '/app/assets/fish/red_emperor_snapper.png' },
+    'Групер гигантский': { en: 'Queensland Grouper', asset: '/app/assets/fish/queensland_grouper.png' },
+    'Акула-молот гигантская': { en: 'Great Hammerhead', asset: '/app/assets/fish/great_hammerhead.png' },
     'Тетра неоновая': { en: 'Neon Tetra', asset: '/app/assets/fish/tetra_neonovaya.png' },
     'Тернеция чёрная': { en: 'Black Skirt Tetra', asset: '/app/assets/fish/tetra_chernaya.png' },
     'Рыба-лист амазонская': { en: 'Amazon Leaf Fish', asset: '/app/assets/fish/ryba_list_amazonskaya.png' },
@@ -991,6 +1001,7 @@
     }
   });
   FISH_IMG['Скумбрия японская'] = FISH_IMG['Японская скумбрия'];
+  FISH_TRANSLATIONS['Скумбрия японская'] = FISH_TRANSLATIONS['Японская скумбрия'];
   const translateLure = (n, lang = document.documentElement.lang) => {
     const info = getLureInfo(n);
     if (!info) return n;

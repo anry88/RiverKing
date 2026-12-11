@@ -10,12 +10,15 @@ import kotlin.test.assertTrue
 class CatchPresentationTest {
     @Test
     fun `fish display labels preserve catalog and catch card lookups`() {
-        val storedName = "Скумбрия японская"
+        val storedName = "Японская скумбрия"
         val label = service.I18n.fishDisplayName(storedName, "ru")
-        assertEquals("Японская скумбрия", label)
+        assertEquals("Скумбрия японская", label)
         assertEquals("Chub Mackerel", service.I18n.fishDisplayName(storedName, "en"))
+        assertEquals("Chub Mackerel", service.I18n.fishDisplayName(label, "en"))
         assertEquals(storedName, service.I18n.fish(storedName, "ru"))
-        assertEquals("Атлантический лосось", service.I18n.fishDisplayName("Лосось атлантический", "ru"))
+        assertEquals("Лосось атлантический", service.I18n.fishDisplayName("Атлантический лосось", "ru"))
+        assertEquals("Лосось атлантический", service.I18n.fishDisplayName("Лосось атлантический", "ru"))
+        assertEquals("Морской конёк", service.I18n.fishDisplayName("Морской конёк", "ru"))
         assertEquals("Тетра чёрный неон", service.I18n.fishDisplayName("Тетра чёрный неон", "ru"))
         assertNotNull(generateCatchImage(storedName, "Тасаки-Каннон", label, weightKg = 1.0, rarity = "common", lang = "ru"))
     }

@@ -8784,6 +8784,7 @@ private fun locationBackgroundAsset(location: String?): String? {
         "Коралловые отмели", "Coral Flats" -> "backgrounds/coral_flats.webp"
         "Порту-Амолар", "Porto Amolar" -> "backgrounds/porto_amolar.webp"
         "Тасаки-Каннон", "Tasaki Kannon" -> "backgrounds/tasaki_kannon.webp"
+        "Остров Херон", "Heron Island" -> "backgrounds/heron_island.webp"
         "Ущелье реки Колумбия", "Columbia River Gorge" -> "backgrounds/columbia_river_gorge_bonneville_dam.webp"
         else -> null
     }
@@ -9022,6 +9023,20 @@ private val FISH_ASSET_MAP = mapOf(
     "Longtooth Grouper" to "fish/longtooth_grouper.webp",
     "Японский латес" to "fish/japanese_lates.webp",
     "Japanese Lates" to "fish/japanese_lates.webp",
+    "Талассома лунная" to "fish/moon_wrasse.webp",
+    "Moon Wrasse" to "fish/moon_wrasse.webp",
+    "Рыба-носорог однорогая" to "fish/bluespine_unicornfish.webp",
+    "Bluespine Unicornfish" to "fish/bluespine_unicornfish.webp",
+    "Рыба-ёж длинноиглая" to "fish/longspine_porcupinefish.webp",
+    "Longspine Porcupinefish" to "fish/longspine_porcupinefish.webp",
+    "Летрин звёздчатый" to "fish/spangled_emperor.webp",
+    "Spangled Emperor" to "fish/spangled_emperor.webp",
+    "Луциан трёхполосый" to "fish/red_emperor_snapper.webp",
+    "Red Emperor" to "fish/red_emperor_snapper.webp",
+    "Групер гигантский" to "fish/queensland_grouper.webp",
+    "Queensland Grouper" to "fish/queensland_grouper.webp",
+    "Акула-молот гигантская" to "fish/great_hammerhead.webp",
+    "Great Hammerhead" to "fish/great_hammerhead.webp",
     "Тетра неоновая" to "fish/tetra_neonovaya.webp",
     "Neon Tetra" to "fish/tetra_neonovaya.webp",
     "Тернеция чёрная" to "fish/tetra_chernaya.webp",

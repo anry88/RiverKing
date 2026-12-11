@@ -35,6 +35,12 @@
     "webp_sha256": "d6f4590c4aa779e09b6ed9432309d240573a72be30270d69ec1ce6108fc2c81e",
     "bytes": 45322
   },
+  "backgrounds/heron_island.png": {
+    "webp": "web-startup/backgrounds/heron_island-b0a572844090.webp",
+    "png_sha256": "6a2aaaa30c7f3a1efa879a765eeb707a7ad09854f1d6dd376bf6c0f2bba494fd",
+    "webp_sha256": "b0a572844090ed30486ed6e5c4a4270f2cc322d8281ec3fe810b5a77017c19e6",
+    "bytes": 80610
+  },
   "backgrounds/lake.png": {
     "webp": "web-startup/backgrounds/lake-cdccdc85d463.webp",
     "png_sha256": "99c9ac5b953e3dc015170e78881268785402313fb613be49e08a70840ac9cd9c",

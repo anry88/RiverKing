@@ -1,0 +1,342 @@
+{
+  "nameRu": "Остров Херон",
+  "nameEn": "Heron Island",
+  "start": "2027-01-01T00:00:00Z",
+  "end": "2027-02-01T00:00:00Z",
+  "imagePath": "heron_island.png",
+  "castZone": {
+    "points": [
+      {
+        "x": 0.18,
+        "y": 0.49
+      },
+      {
+        "x": 0.82,
+        "y": 0.49
+      },
+      {
+        "x": 0.82,
+        "y": 0.75
+      },
+      {
+        "x": 0.18,
+        "y": 0.75
+      }
+    ]
+  },
+  "fish": [
+    {
+      "name": "Кефаль пятнистая",
+      "rarity": "common",
+      "weight": 0.6574285714
+    },
+    {
+      "name": "Кефаль мангровая",
+      "rarity": "common",
+      "weight": 0.6574285714
+    },
+    {
+      "name": "Анчоус тропический",
+      "rarity": "common",
+      "weight": 0.6574285714
+    },
+    {
+      "name": "Фузилёр жёлтохвостый",
+      "rarity": "common",
+      "weight": 0.6574285714
+    },
+    {
+      "name": "Хромис рифовый",
+      "rarity": "common",
+      "weight": 0.6574285714
+    },
+    {
+      "name": "Рыба-клоун",
+      "rarity": "common",
+      "weight": 0.6574285714
+    },
+    {
+      "name": "Хризиптера синяя",
+      "rarity": "common",
+      "weight": 0.6574285716
+    },
+    {
+      "name": "Луциан серебристо-пятнистый",
+      "rarity": "common",
+      "weight": 0.662
+    },
+    {
+      "name": "Талассома лунная",
+      "rarity": "common",
+      "weight": 0.662
+    },
+    {
+      "name": "Барракуда полосатая",
+      "rarity": "common",
+      "weight": 0.662
+    },
+    {
+      "name": "Каранкс шестиполосый",
+      "rarity": "common",
+      "weight": 0.662
+    },
+    {
+      "name": "Рыба-попугай",
+      "rarity": "uncommon",
+      "weight": 0.1151666666
+    },
+    {
+      "name": "Бабочка нитеносная",
+      "rarity": "uncommon",
+      "weight": 0.1151666666
+    },
+    {
+      "name": "Барабулька тропическая",
+      "rarity": "uncommon",
+      "weight": 0.1151666666
+    },
+    {
+      "name": "Идол мавританский",
+      "rarity": "uncommon",
+      "weight": 0.1151666666
+    },
+    {
+      "name": "Рыба-носорог однорогая",
+      "rarity": "uncommon",
+      "weight": 0.1151666666
+    },
+    {
+      "name": "Губан-чистильщик",
+      "rarity": "uncommon",
+      "weight": 0.1151666669
+    },
+    {
+      "name": "Группер леопардовый коралловый",
+      "rarity": "uncommon",
+      "weight": 0.5666666666
+    },
+    {
+      "name": "Акула рифовая чёрнопёрая",
+      "rarity": "uncommon",
+      "weight": 0.5666666666
+    },
+    {
+      "name": "Рыба-ёж длинноиглая",
+      "rarity": "uncommon",
+      "weight": 0.5666666668
+    },
+    {
+      "name": "Хирург голубой",
+      "rarity": "rare",
+      "weight": 0.381
+    },
+    {
+      "name": "Хирург полосатый",
+      "rarity": "rare",
+      "weight": 0.381
+    },
+    {
+      "name": "Летрин звёздчатый",
+      "rarity": "rare",
+      "weight": 0.3444583333
+    },
+    {
+      "name": "Скумбрия испанская",
+      "rarity": "rare",
+      "weight": 0.3444583333
+    },
+    {
+      "name": "Спинорог-титан",
+      "rarity": "rare",
+      "weight": 0.3444583333
+    },
+    {
+      "name": "Крылатка зебровая",
+      "rarity": "rare",
+      "weight": 0.3444583333
+    },
+    {
+      "name": "Рыба-флейта",
+      "rarity": "rare",
+      "weight": 0.3444583333
+    },
+    {
+      "name": "Мурена звёздчатая",
+      "rarity": "rare",
+      "weight": 0.3444583335
+    },
+    {
+      "name": "Каранкс голубой",
+      "rarity": "epic",
+      "weight": 0.05
+    },
+    {
+      "name": "Барракуда большая",
+      "rarity": "epic",
+      "weight": 0.05
+    },
+    {
+      "name": "Луциан трёхполосый",
+      "rarity": "epic",
+      "weight": 0.05
+    },
+    {
+      "name": "Парусник",
+      "rarity": "epic",
+      "weight": 0.05
+    },
+    {
+      "name": "Групер гигантский",
+      "rarity": "mythic",
+      "weight": 0.0603333333
+    },
+    {
+      "name": "Рыба-наполеон",
+      "rarity": "mythic",
+      "weight": 0.0603333333
+    },
+    {
+      "name": "Мурена гигантская",
+      "rarity": "mythic",
+      "weight": 0.0603333335
+    },
+    {
+      "name": "Каранкс гигантский",
+      "rarity": "legendary",
+      "weight": 0.00711
+    },
+    {
+      "name": "Акула-молот гигантская",
+      "rarity": "legendary",
+      "weight": 0.0071100001
+    }
+  ],
+  "requiredFishAssets": [
+    "kefal_pyatnistaya",
+    "kefal_mangrovaya",
+    "anchous_tropicheskiy",
+    "fuziler_zheltohvostiy",
+    "hromis_rifoviy",
+    "ryba_kloun",
+    "damsel_siniy",
+    "lucian_serebristo-pyatnistiy",
+    "moon_wrasse",
+    "barrakuda_polosataya",
+    "karanks_polosatiy",
+    "ryba_popugay",
+    "babochka_klinopolosaya",
+    "barabulka_tropicheskaya",
+    "idol_mavritanskiy",
+    "bluespine_unicornfish",
+    "guban-chistilschik",
+    "grupper_leopardoviy_koralloviy",
+    "akula_rifovaya_chernoperaya",
+    "longspine_porcupinefish",
+    "hirurg_goluboy",
+    "hirurg_polosatiy",
+    "spangled_emperor",
+    "ispanskaya_makrel",
+    "spinorog_titan",
+    "krylaka_zebrovaya",
+    "ryba-fleita",
+    "murena_zvezdchataya",
+    "goluboy_trevalli",
+    "barrakuda_bolschaya",
+    "red_emperor_snapper",
+    "parusnik",
+    "queensland_grouper",
+    "ryba_napoleon",
+    "murena_gigantskaya",
+    "gigantskiy_karanks",
+    "great_hammerhead"
+  ],
+  "weightPrizes": {
+    "prizePlaces": 3,
+    "prizes": [
+      {
+        "pack": "autofish",
+        "qty": 1
+      },
+      {
+        "pack": "autofish_week",
+        "qty": 2
+      },
+      {
+        "pack": "autofish_week",
+        "qty": 1
+      }
+    ]
+  },
+  "countPrizes": {
+    "prizePlaces": 3,
+    "prizes": [
+      {
+        "pack": "bundle_whale",
+        "qty": 3
+      },
+      {
+        "pack": "bundle_whale",
+        "qty": 2
+      },
+      {
+        "pack": "bundle_whale",
+        "qty": 1
+      }
+    ]
+  },
+  "fishPrizes": {
+    "prizePlaces": 10,
+    "prizes": [
+      {
+        "pack": "coins",
+        "qty": 10000,
+        "coins": 10000
+      },
+      {
+        "pack": "coins",
+        "qty": 9000,
+        "coins": 9000
+      },
+      {
+        "pack": "coins",
+        "qty": 8000,
+        "coins": 8000
+      },
+      {
+        "pack": "coins",
+        "qty": 7000,
+        "coins": 7000
+      },
+      {
+        "pack": "coins",
+        "qty": 6000,
+        "coins": 6000
+      },
+      {
+        "pack": "coins",
+        "qty": 5000,
+        "coins": 5000
+      },
+      {
+        "pack": "coins",
+        "qty": 4000,
+        "coins": 4000
+      },
+      {
+        "pack": "coins",
+        "qty": 3000,
+        "coins": 3000
+      },
+      {
+        "pack": "coins",
+        "qty": 2000,
+        "coins": 2000
+      },
+      {
+        "pack": "coins",
+        "qty": 1000,
+        "coins": 1000
+      }
+    ]
+  }
+}

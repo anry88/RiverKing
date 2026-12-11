@@ -56,6 +56,7 @@ import util.FishingNetworkMetrics
 import util.Metrics
 import java.io.File
 import java.security.MessageDigest
+import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -148,8 +149,9 @@ fun Application.apiRoutes(
     env: Env,
     playPurchaseVerifier: PlayPurchaseVerifier? = null,
     botCasts: service.BotCastService = service.BotCastService(),
+    clock: Clock = Clock.systemUTC(),
 ) {
-    val fishing = FishingService()
+    val fishing = FishingService(clock)
     val durableFishing = DurableFishingService(fishing)
     val auth = AuthService(env, fishing)
     val browserSessions = BrowserSessionService(env)
@@ -164,7 +166,7 @@ fun Application.apiRoutes(
     val ratingPrizes = RatingPrizeService()
     val clubs = ClubService()
     val clubQuests = ClubQuestService()
-    val events = SpecialEventService()
+    val events = SpecialEventService(clock)
     val prizeService = PrizeService(tournaments, ratingPrizes, clubs, events)
     val bot = TelegramBot(env.botToken)
     val accountDeletion = AccountDeletionService(clubs)

@@ -115,7 +115,7 @@ class FishingService(private val clock: Clock = Clock.systemUTC()) {
     private val ratingZone: ZoneId = ZoneId.of("Europe/Belgrade")
     private val clubs = ClubService()
     private val clubQuests = ClubQuestService()
-    private val specialEvents = SpecialEventService()
+    private val specialEvents = SpecialEventService(clock)
 
     @Serializable
     data class StartCastResult(
@@ -2253,7 +2253,7 @@ class FishingService(private val clock: Clock = Clock.systemUTC()) {
         ensureRodInventory(userId, totalAfter)
         ensureCurrentRod(userId, totalAfter)
 
-        val caughtAt = Instant.now()
+        val caughtAt = clock.instant()
         val zone = ratingZone
         val catchDate = caughtAt.atZone(zone).toLocalDate()
         val coinsEarnedBefore = coinsEarnedOnDate(userId, catchDate, zone)

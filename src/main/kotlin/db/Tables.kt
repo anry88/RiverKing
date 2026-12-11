@@ -982,6 +982,15 @@ object DB {
         upsertFish("Длиннозубый групер", "mythic", 13.0, 5.0, true, "salt")
         upsertFish("Японский латес", "legendary", 16.0, 7.0, true, "salt")
 
+        // January Great Barrier Reef event fish.
+        upsertFish("Талассома лунная", "common", 0.35, 0.15, true, "salt")
+        upsertFish("Рыба-носорог однорогая", "uncommon", 1.1, 0.5, false, "salt")
+        upsertFish("Рыба-ёж длинноиглая", "uncommon", 0.8, 0.35, true, "salt")
+        upsertFish("Летрин звёздчатый", "rare", 3.2, 1.4, true, "salt")
+        upsertFish("Луциан трёхполосый", "epic", 6.2, 2.5, true, "salt")
+        upsertFish("Групер гигантский", "mythic", 45.0, 20.0, true, "salt")
+        upsertFish("Акула-молот гигантская", "legendary", 155.0, 65.0, true, "salt")
+
 
         // --- Rods ---
         upsertRod("spark", "Искра", 0.0, null, null)
