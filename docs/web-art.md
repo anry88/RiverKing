@@ -20,9 +20,17 @@ operator-provided event images are separate.
 - Use [Pond](../src/main/resources/webapp/assets/backgrounds/pond.png) for warm
   light, [River](../src/main/resources/webapp/assets/backgrounds/river.png) for
   neutral greens, and [Fjord](../src/main/resources/webapp/assets/backgrounds/fjord.png)
-  for cool shadows. Paint broad ripples and soften distant detail. Keep the
-  geography, waterline and open water in the existing cast zone recognizable
-  in landscape and in the center crop on phones.
+  for cool shadows. RiverKing location backgrounds are hand-painted 2D
+  illustrations with broad ripples, soft atmospheric perspective, and detail
+  concentrated around recognizable landmarks. Use real-place photos for
+  geography and the RiverKing images for visual style. Exclude photographic
+  textures, sharp HDR lighting, and photorealistic rendering. Keep the
+  waterline and open casting water clear in both the landscape composition and
+  the center crop on phones.
+- Attach at least one RiverKing reference to generated location art. Before
+  approval, compare the candidate next to that reference at phone size. Check
+  that the palette, brushwork and contrast fit the reference, the landmark
+  remains recognizable, and the cast zone falls on water in the actual scene.
 - Use the [red and ivory bobber](../src/main/resources/webapp/assets/menu/bobber.png)
   as the reference. Its dark contour and light belly help it read on pale and dark
   water. Check the sprite at 32 CSS pixels in the Mini App and when clipped at

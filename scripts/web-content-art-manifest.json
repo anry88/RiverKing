@@ -1,5 +1,5 @@
 {
-  "revision": "4f7ae990974e",
+  "revision": "6ab2eb57749b",
   "entries": {
     "fish/akula_mako.png": {
       "source_sha256": "0074b9070dd83bf99c34c122ea847d5690ed98e74f3743cf69b02eff8f95886a",
@@ -5948,16 +5948,6 @@
           "path": "thumb/backgrounds/sea_coast.webp",
           "bytes": 9378,
           "sha256": "434b60eb59b1d8390b024a2d4d95dc00d7e23d476879105e5b859935377dc8fa"
-        }
-      }
-    },
-    "backgrounds/south_american_rivers.png": {
-      "source_sha256": "80fe444f6424693801ef2fa1006af7856b69767030f95183747ad5e81714dc1b",
-      "variants": {
-        "thumb": {
-          "path": "thumb/backgrounds/south_american_rivers.webp",
-          "bytes": 31066,
-          "sha256": "c43a50b88185253a57118b43f2dd553229c28a0f2974d708e039dd4bd0b35f5d"
         }
       }
     },

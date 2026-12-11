@@ -8782,7 +8782,6 @@ private fun locationBackgroundAsset(location: String?): String? {
         "Игапо, затопленный лес", "Igapo Flooded Forest", "Flooded Forest" -> "backgrounds/flooded_forest.webp"
         "Мангровые заросли", "Mangroves" -> "backgrounds/mangroves.webp"
         "Коралловые отмели", "Coral Flats" -> "backgrounds/coral_flats.webp"
-        "Реки Южной Америки", "South American Rivers" -> "backgrounds/south_american_rivers.webp"
         "Порту-Амолар", "Porto Amolar" -> "backgrounds/porto_amolar.webp"
         "Тасаки-Каннон", "Tasaki Kannon" -> "backgrounds/tasaki_kannon.webp"
         "Ущелье реки Колумбия", "Columbia River Gorge" -> "backgrounds/columbia_river_gorge_bonneville_dam.webp"

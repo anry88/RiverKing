@@ -101,12 +101,6 @@
     "webp_sha256": "a3e52a857e23d0fcbd49c6633f666dd2562c2ec316f3d678b662a4103823d09b",
     "bytes": 38468
   },
-  "backgrounds/south_american_rivers.png": {
-    "webp": "web-startup/backgrounds/south_american_rivers-dc44834693d7.webp",
-    "png_sha256": "80fe444f6424693801ef2fa1006af7856b69767030f95183747ad5e81714dc1b",
-    "webp_sha256": "dc44834693d7392a78071b9dd31858c88966e8b80ecf3b850c4918967a620e0d",
-    "bytes": 128326
-  },
   "backgrounds/swamp.png": {
     "webp": "web-startup/backgrounds/swamp-ce37a7eae3ab.webp",
     "png_sha256": "57d4021b84732d1f56ea1e331aacc52a7ac2e5eba0721a0187e0e06454ccfdc4",

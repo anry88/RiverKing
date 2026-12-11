@@ -303,7 +303,6 @@ private val LOCATION_BACKGROUNDS = run {
         "Игапо, затопленный лес" to "webapp/assets/backgrounds/flooded_forest.png",
         "Мангровые заросли" to "webapp/assets/backgrounds/mangroves.png",
         "Коралловые отмели" to "webapp/assets/backgrounds/coral_flats.png",
-        "Реки Южной Америки" to "webapp/assets/backgrounds/south_american_rivers.png",
         "Порту-Амолар" to "webapp/assets/backgrounds/porto_amolar.png",
         "Тасаки-Каннон" to "webapp/assets/backgrounds/tasaki_kannon.png",
         "Ущелье реки Колумбия" to "webapp/assets/backgrounds/columbia_river_gorge_bonneville_dam.png",

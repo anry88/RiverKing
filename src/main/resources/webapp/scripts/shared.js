@@ -21,7 +21,6 @@
     "backgrounds/river.png": "web-startup/backgrounds/river-d51be6caa4f7.webp",
     "backgrounds/river_delta.png": "web-startup/backgrounds/river_delta-d74d887f82be.webp",
     "backgrounds/sea_coast.png": "web-startup/backgrounds/sea_coast-a3e52a857e23.webp",
-    "backgrounds/south_american_rivers.png": "web-startup/backgrounds/south_american_rivers-dc44834693d7.webp",
     "backgrounds/swamp.png": "web-startup/backgrounds/swamp-ce37a7eae3ab.webp",
     "backgrounds/tasaki_kannon.png": "web-startup/backgrounds/tasaki_kannon-4a26060ee12c.webp",
     "rods/black_rod.png": "web-startup/rods/black_rod-374e345952eb.webp",
@@ -45,7 +44,7 @@
     "baits/squid_rings.png": "web-startup/baits/squid_rings-046a656bd316.webp",
   });
   // End generated startup art.
-  const CONTENT_ART_VERSION = '4f7ae990974e';
+  const CONTENT_ART_VERSION = '6ab2eb57749b';
   let startupWebpSupport;
   function canDecodeStartupWebp() {
     if (!startupWebpSupport) {
@@ -648,8 +647,6 @@
   });
   LOCATION_BG_BY_NAME[normalizeLocationName('Ущелье реки Колумбия')] = '/app/assets/backgrounds/columbia_river_gorge_bonneville_dam.png';
   LOCATION_BG_BY_NAME[normalizeLocationName('Columbia River Gorge')] = '/app/assets/backgrounds/columbia_river_gorge_bonneville_dam.png';
-  LOCATION_BG_BY_NAME[normalizeLocationName('Реки Южной Америки')] = '/app/assets/backgrounds/south_american_rivers.png';
-  LOCATION_BG_BY_NAME[normalizeLocationName('South American Rivers')] = '/app/assets/backgrounds/south_american_rivers.png';
   LOCATION_BG_BY_NAME[normalizeLocationName('Порту-Амолар')] = '/app/assets/backgrounds/porto_amolar.png';
   LOCATION_BG_BY_NAME[normalizeLocationName('Porto Amolar')] = '/app/assets/backgrounds/porto_amolar.png';
   LOCATION_BG_BY_NAME[normalizeLocationName('Тасаки-Каннон')] = '/app/assets/backgrounds/tasaki_kannon.png';
