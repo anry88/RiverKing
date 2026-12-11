@@ -798,7 +798,7 @@ fun Application.botRoutes(env: Env) {
                             )
                             return@launch
                         }
-                        val fishName = I18n.fish(catch.fish, lang)
+                        val fishName = I18n.fishDisplayName(catch.fish, lang)
                         val location = fishing.catchLocationPresentation(catch.id, catch.location, lang)
                         val locationName = location.name
                         val isNew = catch.fishId?.let { it !in knownFish } == true
@@ -2281,7 +2281,7 @@ fun Application.botRoutes(env: Env) {
 
             fun formatEventPersonalEntry(entry: SpecialEventPersonalEntry, lang: String, fallbackName: String): String {
                 val userName = "\u2066${entry.user ?: fallbackName}\u2069"
-                val fishName = I18n.fish(entry.fish, lang)
+                val fishName = I18n.fishDisplayName(entry.fish, lang)
                 val rarity = RARITY_LABELS[lang]?.get(entry.rarity) ?: entry.rarity
                 val unit = if (lang == "ru") "кг" else "kg"
                 val weight = "%.2f".format(Locale.US, entry.weight)
@@ -2593,7 +2593,7 @@ Available commands:
                             } else {
                                 "Time left: ${days}d ${hours}h ${minutes}m"
                             }
-                            val fishName = t.fish?.takeIf { it.isNotBlank() }?.let { I18n.fish(it, lang) }
+                            val fishName = t.fish?.takeIf { it.isNotBlank() }?.let { I18n.fishDisplayName(it, lang) }
                                 ?: if (lang == "ru") "любая" else "any"
                             val locationName = t.location?.takeIf { it.isNotBlank() }
                                 ?.let { I18n.location(it, lang) }
@@ -2620,7 +2620,7 @@ Available commands:
                                         "%.2f".format(Locale.US, e.value)
                                     }
                                     val info = if (includeFishName) {
-                                        val fishName = e.fish?.let { I18n.fish(it, lang) } ?: "-"
+                                        val fishName = e.fish?.let { I18n.fishDisplayName(it, lang) } ?: "-"
                                         "$fishName $valueText"
                                     } else {
                                         valueText
@@ -2638,7 +2638,7 @@ Available commands:
                                 val line = if (lang == "ru") {
                                     when {
                                         includeFishName -> {
-                                            val fishName = mine.fish?.let { I18n.fish(it, lang) } ?: "-"
+                                            val fishName = mine.fish?.let { I18n.fishDisplayName(it, lang) } ?: "-"
                                             "Твоя позиция: ${mine.rank}. Рыба: $fishName $valueText"
                                         }
                                         isAggregate -> {
@@ -2653,7 +2653,7 @@ Available commands:
                                 } else {
                                     when {
                                         includeFishName -> {
-                                            val fishName = mine.fish?.let { I18n.fish(it, lang) } ?: "-"
+                                            val fishName = mine.fish?.let { I18n.fishDisplayName(it, lang) } ?: "-"
                                             "Your position: ${mine.rank}. Fish: $fishName $valueText"
                                         }
                                         isAggregate -> {
@@ -2808,7 +2808,7 @@ Available commands:
                             }
                             val body = positions.joinToString("\n") { pos ->
                                 val locationName = fishing.localizedLocationName(pos.location, lang)
-                                val fishName = I18n.fish(pos.bestFish, lang)
+                                val fishName = I18n.fishDisplayName(pos.bestFish, lang)
                                 val rarityName = RARITY_LABELS[lang]?.get(pos.bestRarity)
                                     ?: RARITY_LABELS["en"]?.get(pos.bestRarity)
                                     ?: pos.bestRarity

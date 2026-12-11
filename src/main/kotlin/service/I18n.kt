@@ -1,6 +1,12 @@
 package service
 
+import kotlinx.serialization.json.Json
+
 object I18n {
+    private val fishNamesRu by lazy {
+        checkNotNull(I18n::class.java.getResourceAsStream("/fish-names-ru.json"))
+            .bufferedReader().use { Json.decodeFromString<Map<String, String>>(it.readText()) }
+    }
     private val fish = mapOf(
         "Плотва" to "Roach",
         "Окунь" to "Perch",
@@ -443,6 +449,10 @@ object I18n {
     )
 
     fun fish(name: String, lang: String) = if (lang == "en") fish[name] ?: name else name
+
+    fun fishDisplayName(name: String, lang: String): String =
+        if (lang == "en") fish[name] ?: fishNamesRu[name]?.let(fish::get) ?: name else fishNamesRu[name] ?: name
+
     fun location(name: String, lang: String) = if (lang == "en") locations[name] ?: name else name
     fun tournamentMetric(metric: String, lang: String): String {
         val normalized = metric.lowercase()

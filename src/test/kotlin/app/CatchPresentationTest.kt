@@ -9,6 +9,18 @@ import kotlin.test.assertTrue
 
 class CatchPresentationTest {
     @Test
+    fun `fish display labels preserve catalog and catch card lookups`() {
+        val storedName = "Скумбрия японская"
+        val label = service.I18n.fishDisplayName(storedName, "ru")
+        assertEquals("Японская скумбрия", label)
+        assertEquals("Chub Mackerel", service.I18n.fishDisplayName(storedName, "en"))
+        assertEquals(storedName, service.I18n.fish(storedName, "ru"))
+        assertEquals("Атлантический лосось", service.I18n.fishDisplayName("Лосось атлантический", "ru"))
+        assertEquals("Тетра чёрный неон", service.I18n.fishDisplayName("Тетра чёрный неон", "ru"))
+        assertNotNull(generateCatchImage(storedName, "Тасаки-Каннон", label, weightKg = 1.0, rarity = "common", lang = "ru"))
+    }
+
+    @Test
     fun `webp event backgrounds are readable by imageio`() {
         assertTrue(
             ImageIO.getImageReadersByFormatName("webp").hasNext(),

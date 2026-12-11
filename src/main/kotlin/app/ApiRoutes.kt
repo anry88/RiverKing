@@ -2425,7 +2425,7 @@ fun Application.apiRoutes(
             val catch = onDb { fishing.catchById(uid, catchId) }
                 ?: return@get call.respond(HttpStatusCode.NotFound)
             val language = onDbTransaction { Users.select { Users.id eq uid }.single()[Users.language] }
-            val fishName = I18n.fish(catch.fish, language)
+            val fishName = I18n.fishDisplayName(catch.fish, language)
             val location = onDb { fishing.catchLocationPresentation(catch.id, catch.location, language) }
             val locationName = location.name
             val caughtAt = catch.at?.let { runCatching { java.time.Instant.parse(it) }.getOrNull() }
@@ -2456,7 +2456,7 @@ fun Application.apiRoutes(
             val catch = onDb { fishing.catchById(uid, catchId) }
                 ?: return@post call.respond(HttpStatusCode.NotFound)
             val language = onDbTransaction { Users.select { Users.id eq uid }.single()[Users.language] }
-            val fishName = I18n.fish(catch.fish, language)
+            val fishName = I18n.fishDisplayName(catch.fish, language)
             val location = onDb { fishing.catchLocationPresentation(catch.id, catch.location, language) }
             val locationName = location.name
             val caughtAt = catch.at?.let { runCatching { java.time.Instant.parse(it) }.getOrNull() }

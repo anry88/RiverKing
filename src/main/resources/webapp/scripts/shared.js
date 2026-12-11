@@ -990,6 +990,7 @@
       if (en) FISH_IMG[en] = asset;
     }
   });
+  FISH_IMG['Скумбрия японская'] = FISH_IMG['Японская скумбрия'];
   const translateLure = (n, lang = document.documentElement.lang) => {
     const info = getLureInfo(n);
     if (!info) return n;
@@ -997,8 +998,11 @@
   };
   const translateFish = (name, lang = document.documentElement.lang) => {
     if (!name) return name;
-    if (lang === 'en') return FISH_TRANSLATIONS[name] || name;
-    return name;
+    const russianName = typeof fishNamesRu !== 'undefined' && Object.prototype.hasOwnProperty.call(fishNamesRu, name)
+      ? fishNamesRu[name]
+      : name;
+    if (lang === 'en') return FISH_TRANSLATIONS[name] || FISH_TRANSLATIONS[russianName] || name;
+    return russianName;
   };
   const translateLocation = (name, lang = document.documentElement.lang) => {
     if (!name) return name;
@@ -1953,6 +1957,7 @@
   window.TAP_CHALLENGE_DURATION_MS = TAP_CHALLENGE_DURATION_MS;
   window.CAST_READY_DELAY_MS = CAST_READY_DELAY_MS;
   window.FISH_IMG = FISH_IMG;
+  window.translateFish = translateFish;
   window.translateLure = translateLure;
   window.lureDescriptionText = lureDescriptionText;
   window.makeT = makeT;

@@ -120,6 +120,7 @@ private val FISH_IMAGE_PATHS = mapOf(
     "Пати" to "webapp/assets/fish/pati.png",
     "Жау" to "webapp/assets/fish/jau.png",
     "Японская скумбрия" to "webapp/assets/fish/chub_mackerel.png",
+    "Скумбрия японская" to "webapp/assets/fish/chub_mackerel.png",
     "Красный пагр" to "webapp/assets/fish/red_seabream.png",
     "Японская сабля-рыба" to "webapp/assets/fish/japanese_cutlassfish.png",
     "Полосатый ножезуб" to "webapp/assets/fish/barred_knifejaw.png",

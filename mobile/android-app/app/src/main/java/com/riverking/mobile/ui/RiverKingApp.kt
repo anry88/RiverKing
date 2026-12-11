@@ -666,7 +666,7 @@ private suspend fun shareCatchCard(
         file.writeBytes(bytes)
         val uri = FileProvider.getUriForFile(activity, "${activity.packageName}.provider", file)
         val text = buildString {
-            append(catch.fish)
+            append(fishDisplayName(catch.fish))
             append(" • ")
             append(String.format(java.util.Locale.US, "%.2f kg", catch.weight))
             append(" • ")

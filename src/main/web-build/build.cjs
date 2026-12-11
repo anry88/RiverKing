@@ -12,6 +12,7 @@ const web = path.join(root, 'src/main/resources/webapp');
 const generated = path.join(web, 'bundles');
 const template = path.join(__dirname, 'index.template.html');
 const manifest = path.join(__dirname, 'artifact-checksums.txt');
+const fishLabels = path.join(root, 'shared/fish-catalog/fish-names-ru.json');
 const checkOnly = process.argv.includes('--check');
 const entries = [
     'browser.js', 'shared.js', 'components.js', 'tabs/fishing.js',
@@ -42,7 +43,8 @@ async function compileGame(sources) {
 
 async function main() {
     const files = entries.map(n => path.join(web, 'scripts', n));
-    const compiled = await compileGame(files);
+    const labels = JSON.parse(fs.readFileSync(fishLabels, 'utf8'));
+    const compiled = `const fishNamesRu = Object.freeze(${JSON.stringify(labels)});\n${await compileGame(files)}`;
     const vendor = ['react', 'react-dom'].map(name => {
         const dir = path.dirname(require.resolve(name + '/package.json'));
         return fs.readFileSync(path.join(dir, 'umd', name + '.production.min.js'), 'utf8');
@@ -53,7 +55,7 @@ async function main() {
     const compactCss = css.css
         .split('\n').map(line => line.trim()).filter(Boolean).join('\n');
     const inputs = [template, __filename, path.join(__dirname, 'package.json'),
-        path.join(__dirname, 'package-lock.json'), ...files];
+        path.join(__dirname, 'package-lock.json'), fishLabels, ...files];
     const outputs = [];
     function outputFile(label, suffix, content) {
         const body = Buffer.from(content);

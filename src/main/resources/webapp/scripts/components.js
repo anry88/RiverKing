@@ -510,14 +510,14 @@ function CatchDetailsModal({catchData, me, onClose}){
           )}
           <div className="relative">
             <div className="flex items-start justify-between mb-3">
-              <div className={`text-lg font-semibold ${rarityClass}`}>{catchData.fish || '-'}</div>
+              <div className={`text-lg font-semibold ${rarityClass}`}>{translateFish(catchData.fish) || '-'}</div>
               <button onClick={onClose} className="px-3 py-1 rounded-xl hover:bg-white/10 leading-none">✕</button>
             </div>
             <div className="mt-3 relative w-full pb-24">
               <div className="flex justify-center">
                 {fishUnlocked ? (
                   fishImg ? (
-                    <AssetImage src={fishImg} alt={catchData.fish} className="w-32 h-32 object-contain" onError={e=>{ if(e?.currentTarget) e.currentTarget.style.display='none'; }} />
+                    <AssetImage src={fishImg} alt={translateFish(catchData.fish)} className="w-32 h-32 object-contain" onError={e=>{ if(e?.currentTarget) e.currentTarget.style.display='none'; }} />
                   ) : (
                     <div className="w-32 h-32 bg-gray-800 rounded-xl flex items-center justify-center text-4xl">🐟</div>
                   )
@@ -1072,7 +1072,7 @@ function ClubScreen({active,onClose,me,onReloadProfile,shop=[],prizePanel}){
               <div className="text-xs opacity-70 truncate">{roleLabel(row.role)}</div>
               {isTopFish && (
                 <div className="text-xs opacity-70 truncate">
-                  {hasFish ? `${discovered ? row.fish : '???'} · ${Number(row.weight || 0).toFixed(2)} ${t('kg')}` : t('noData')}
+                  {hasFish ? `${discovered ? translateFish(row.fish) : '???'} · ${Number(row.weight || 0).toFixed(2)} ${t('kg')}` : t('noData')}
                 </div>
               )}
             </div>
@@ -1284,7 +1284,7 @@ function ClubScreen({active,onClose,me,onReloadProfile,shop=[],prizePanel}){
       const className = rarityColorMap[rarityKey] || '';
       return (
         <span>
-          {prefix}{rarityLabel} рыбу: <span className={className}>{fishName}</span>
+          {prefix}{rarityLabel} рыбу: <span className={className}>{translateFish(fishName)}</span>
           {locationName ? ` на ${locationName}, ${weightLabel} кг` : ''}{suffix}
         </span>
       );
@@ -1296,7 +1296,7 @@ function ClubScreen({active,onClose,me,onReloadProfile,shop=[],prizePanel}){
       const className = rarityColorMap[rarityKey] || '';
       return (
         <span>
-          {prefix}{rarityLabel} fish: <span className={className}>{fishName}</span>
+          {prefix}{rarityLabel} fish: <span className={className}>{translateFish(fishName)}</span>
           {locationName ? ` at ${locationName}, ${weightLabel} kg` : ''}{suffix}
         </span>
       );

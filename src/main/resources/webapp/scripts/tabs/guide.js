@@ -176,7 +176,7 @@ function Guide({
                     <div className="text-sm mb-2 text-left">
                       {loc.fish.map((f,i)=>(
                         <span key={f.name} className={rarityColors[f.rarity]||''}>
-                          {f.name}{i<loc.fish.length-1?', ':''}
+                          {translateFish(f.name)}{i<loc.fish.length-1?', ':''}
                         </span>
                       ))}
                     </div>
@@ -234,14 +234,14 @@ function Guide({
             return (
               <div key={f.id} className="p-4 glass rounded-xl text-center">
                 {caught ? (
-                  <AssetImage loading="lazy" artSize="thumb" src={FISH_IMG[f.name]} alt={f.name} className="w-24 h-24 object-contain mb-2 mx-auto" onError={e=>{ if(e?.currentTarget) e.currentTarget.style.display='none'; }} />
+                  <AssetImage loading="lazy" artSize="thumb" src={FISH_IMG[f.name]} alt={translateFish(f.name)} className="w-24 h-24 object-contain mb-2 mx-auto" onError={e=>{ if(e?.currentTarget) e.currentTarget.style.display='none'; }} />
                 ) : (
                   <div className="w-24 h-24 bg-gray-800 rounded mb-2 mx-auto flex items-center justify-center relative">
                     <span className="text-4xl opacity-20">🐟</span>
                     <span className="absolute text-2xl">?</span>
                   </div>
                 )}
-                <div className={`font-semibold ${caught?(rarityColors[f.rarity]||''):''}`}>{caught ? f.name : '???'}</div>
+                <div className={`font-semibold ${caught?(rarityColors[f.rarity]||''):''}`}>{caught ? translateFish(f.name) : '???'}</div>
                 {caught ? (
                   <>
                     <div className="text-xs mt-1">{t('locationsLabel')} {f.locations.join(', ')}</div>
@@ -264,7 +264,7 @@ function Guide({
               <div className="text-xs mb-1">
                 {l.fish.map((f,i)=>(
                   <span key={f.name} className={rarityColors[f.rarity]||''}>
-                    {f.name}{i<l.fish.length-1?', ':''}
+                    {translateFish(f.name)}{i<l.fish.length-1?', ':''}
                   </span>
                 ))}
               </div>

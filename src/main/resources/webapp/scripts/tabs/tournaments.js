@@ -1,7 +1,7 @@
 function tournamentFish(name, rarity){
   if(!rarity) return t('anyFish');
   const cls = rarityColors[rarity]||'';
-  if(name) return <span className={cls}>{name}</span>;
+  if(name) return <span className={cls}>{translateFish(name)}</span>;
   const lang = document.documentElement.lang;
   const rn = rarityNames[lang] || rarityNames.ru;
   return <span className={cls}>{(rn[rarity]||rarity)} {t('fishWord')}</span>;
@@ -166,7 +166,7 @@ function TournamentsTab({
             </div>
             {isPersonal && (
               row.fish && (me.caughtFishIds||[]).includes(row.fishId) ? (
-                <AssetImage loading="lazy" artSize="thumb" src={FISH_IMG[row.fish]} alt={row.fish} className="w-8 h-8 object-contain shrink-0" onError={ev=>{ if(ev?.currentTarget) ev.currentTarget.style.display='none'; }} />
+                <AssetImage loading="lazy" artSize="thumb" src={FISH_IMG[row.fish]} alt={translateFish(row.fish)} className="w-8 h-8 object-contain shrink-0" onError={ev=>{ if(ev?.currentTarget) ev.currentTarget.style.display='none'; }} />
               ) : (
                 <div className="w-8 h-8 bg-gray-800 rounded flex items-center justify-center relative shrink-0">
                   <span className="text-lg opacity-20">🐟</span>
@@ -178,7 +178,7 @@ function TournamentsTab({
               <div className="text-sm font-semibold truncate">{isPersonal ? (row.user || t('you')) : row.club}</div>
               {isPersonal && (
                 <div className="text-xs opacity-70 truncate">
-                  {row.fish} — {Number(row.weight || 0).toFixed(2)} {t('kg')} — {row.at ? new Date(row.at*1000).toLocaleString() : ''}
+                  {translateFish(row.fish)} — {Number(row.weight || 0).toFixed(2)} {t('kg')} — {row.at ? new Date(row.at*1000).toLocaleString() : ''}
                 </div>
               )}
               {prizeLabel && (
@@ -326,7 +326,7 @@ function TournamentsTab({
                       {!isAggregateMetric(currentTournament.tournament.metric) && (
                         e.fish ? (
                           (me.caughtFishIds||[]).includes(e.fishId) ? (
-                            <AssetImage loading="lazy" artSize="thumb" src={FISH_IMG[e.fish]} alt={e.fish} className="w-8 h-8 object-contain shrink-0" onError={ev=>{ if(ev?.currentTarget) ev.currentTarget.style.display='none'; }} />
+                            <AssetImage loading="lazy" artSize="thumb" src={FISH_IMG[e.fish]} alt={translateFish(e.fish)} className="w-8 h-8 object-contain shrink-0" onError={ev=>{ if(ev?.currentTarget) ev.currentTarget.style.display='none'; }} />
                           ) : (
                             <div className="w-8 h-8 bg-gray-800 rounded flex items-center justify-center relative shrink-0">
                               <span className="text-lg opacity-20">🐟</span>
@@ -345,7 +345,7 @@ function TournamentsTab({
                         </div>
                         {!isAggregateMetric(currentTournament.tournament.metric) && (
                           e.fish ? (
-                            <div className="text-xs opacity-70 truncate">{e.fish} — {e.location} — {new Date(e.at*1000).toLocaleString()}</div>
+                            <div className="text-xs opacity-70 truncate">{translateFish(e.fish)} — {e.location} — {new Date(e.at*1000).toLocaleString()}</div>
                           ) : (
                             <div className="text-xs opacity-70 truncate">{t('anyFish')}</div>
                           )
@@ -395,7 +395,7 @@ function TournamentsTab({
                       {!isAggregateMetric(currentTournament.tournament.metric) && (
                         currentTournament.mine.fish ? (
                           (me.caughtFishIds||[]).includes(currentTournament.mine.fishId) ? (
-                            <AssetImage loading="lazy" artSize="thumb" src={FISH_IMG[currentTournament.mine.fish]} alt={currentTournament.mine.fish} className="w-8 h-8 object-contain shrink-0" onError={ev=>{ if(ev?.currentTarget) ev.currentTarget.style.display='none'; }} />
+                            <AssetImage loading="lazy" artSize="thumb" src={FISH_IMG[currentTournament.mine.fish]} alt={translateFish(currentTournament.mine.fish)} className="w-8 h-8 object-contain shrink-0" onError={ev=>{ if(ev?.currentTarget) ev.currentTarget.style.display='none'; }} />
                           ) : (
                             <div className="w-8 h-8 bg-gray-800 rounded flex items-center justify-center relative shrink-0">
                               <span className="text-lg opacity-20">🐟</span>
@@ -414,7 +414,7 @@ function TournamentsTab({
                         </div>
                         {!isAggregateMetric(currentTournament.tournament.metric) && (
                           currentTournament.mine.fish ? (
-                            <div className="text-xs opacity-70 truncate">{currentTournament.mine.fish} — {currentTournament.mine.location} — {new Date(currentTournament.mine.at*1000).toLocaleString()}</div>
+                            <div className="text-xs opacity-70 truncate">{translateFish(currentTournament.mine.fish)} — {currentTournament.mine.location} — {new Date(currentTournament.mine.at*1000).toLocaleString()}</div>
                           ) : (
                             <div className="text-xs opacity-70 truncate">{t('anyFish')}</div>
                           )
@@ -502,7 +502,7 @@ function TournamentsTab({
                     {!isAggregateMetric(pastResult.tournament.metric) && (
                       e.fish ? (
                         (me.caughtFishIds||[]).includes(e.fishId) ? (
-                          <AssetImage loading="lazy" artSize="thumb" src={FISH_IMG[e.fish]} alt={e.fish} className="w-8 h-8 object-contain shrink-0" onError={ev=>{ if(ev?.currentTarget) ev.currentTarget.style.display='none'; }} />
+                          <AssetImage loading="lazy" artSize="thumb" src={FISH_IMG[e.fish]} alt={translateFish(e.fish)} className="w-8 h-8 object-contain shrink-0" onError={ev=>{ if(ev?.currentTarget) ev.currentTarget.style.display='none'; }} />
                         ) : (
                           <div className="w-8 h-8 bg-gray-800 rounded flex items-center justify-center relative shrink-0">
                             <span className="text-lg opacity-20">🐟</span>
@@ -521,7 +521,7 @@ function TournamentsTab({
                       </div>
                       {!isAggregateMetric(pastResult.tournament.metric) && (
                         e.fish ? (
-                          <div className="text-xs opacity-70 truncate">{e.fish} — {e.location} — {new Date(e.at*1000).toLocaleString()}</div>
+                          <div className="text-xs opacity-70 truncate">{translateFish(e.fish)} — {e.location} — {new Date(e.at*1000).toLocaleString()}</div>
                         ) : (
                           <div className="text-xs opacity-70 truncate">{t('anyFish')}</div>
                         )
@@ -571,7 +571,7 @@ function TournamentsTab({
                     {!isAggregateMetric(pastResult.tournament.metric) && (
                       pastResult.mine.fish ? (
                         (me.caughtFishIds||[]).includes(pastResult.mine.fishId) ? (
-                          <AssetImage loading="lazy" artSize="thumb" src={FISH_IMG[pastResult.mine.fish]} alt={pastResult.mine.fish} className="w-8 h-8 object-contain shrink-0" onError={ev=>{ if(ev?.currentTarget) ev.currentTarget.style.display='none'; }} />
+                          <AssetImage loading="lazy" artSize="thumb" src={FISH_IMG[pastResult.mine.fish]} alt={translateFish(pastResult.mine.fish)} className="w-8 h-8 object-contain shrink-0" onError={ev=>{ if(ev?.currentTarget) ev.currentTarget.style.display='none'; }} />
                         ) : (
                           <div className="w-8 h-8 bg-gray-800 rounded flex items-center justify-center relative shrink-0">
                             <span className="text-lg opacity-20">🐟</span>
@@ -590,7 +590,7 @@ function TournamentsTab({
                       </div>
                       {!isAggregateMetric(pastResult.tournament.metric) && (
                         pastResult.mine.fish ? (
-                          <div className="text-xs opacity-70 truncate">{pastResult.mine.fish} — {pastResult.mine.location} — {new Date(pastResult.mine.at*1000).toLocaleString()}</div>
+                          <div className="text-xs opacity-70 truncate">{translateFish(pastResult.mine.fish)} — {pastResult.mine.location} — {new Date(pastResult.mine.at*1000).toLocaleString()}</div>
                         ) : (
                           <div className="text-xs opacity-70 truncate">{t('anyFish')}</div>
                         )

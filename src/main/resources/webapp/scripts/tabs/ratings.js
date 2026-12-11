@@ -62,8 +62,8 @@ function Ratings({me, setMe, onCatchClick, prizePanel}){
           }
           return false;
         });
-    return [...byLocation].sort((a,b)=>a.name.localeCompare(b.name, fishLocale));
-  },[fishList, locId, locationName, fishLocale, locationId]);
+    return [...byLocation].sort((a,b)=>translateFish(a.name, me.language).localeCompare(translateFish(b.name, me.language), fishLocale));
+  },[fishList, locId, locationName, fishLocale, locationId, me.language]);
 
   React.useEffect(()=>{
     if(fishId !== 'all' && !filteredFishList.some(f=>String(f.id)===String(fishId))){
@@ -104,7 +104,7 @@ function Ratings({me, setMe, onCatchClick, prizePanel}){
         </select>
         <select value={fishId} onChange={e=>setFishId(e.target.value)} className="flex-1 min-w-[150px] p-2 rounded-lg bg-black/20 border border-white/10">
           <option value="all">{t('allFish')}</option>
-          {filteredFishList.map(f=> <option key={f.id} value={String(f.id)}>{f.name}</option>)}
+          {filteredFishList.map(f=> <option key={f.id} value={String(f.id)}>{translateFish(f.name)}</option>)}
         </select>
       </div>
 
@@ -127,7 +127,7 @@ function Ratings({me, setMe, onCatchClick, prizePanel}){
             <div className="flex flex-1 min-w-0 items-center gap-3">
               <div className="flex items-center gap-2 shrink-0">
                 {(me.caughtFishIds||[]).includes(c.fishId) ? (
-                  <AssetImage loading="lazy" artSize="thumb" src={FISH_IMG[c.fish]} alt={c.fish} className="w-10 h-10 object-contain" onError={e=>{ if(e?.currentTarget) e.currentTarget.style.display='none'; }} />
+                  <AssetImage loading="lazy" artSize="thumb" src={FISH_IMG[c.fish]} alt={translateFish(c.fish)} className="w-10 h-10 object-contain" onError={e=>{ if(e?.currentTarget) e.currentTarget.style.display='none'; }} />
                 ) : (
                   <div className="w-10 h-10 bg-gray-800 rounded flex items-center justify-center relative">
                     <span className="text-xl opacity-20">🐟</span>
@@ -156,7 +156,7 @@ function Ratings({me, setMe, onCatchClick, prizePanel}){
                 )}
               </div>
               <div className="flex-1 min-w-0">
-                <div className={`font-medium ${rarityColors[c.rarity]||''}`}>{c.fish}</div>
+                <div className={`font-medium ${rarityColors[c.rarity]||''}`}>{translateFish(c.fish)}</div>
                 <div className="text-xs opacity-70 leading-tight break-words">
                   <bdi className="text-[13px] leading-tight break-words">{c.user}</bdi>
                   {usingSpecies || locId==='all' ? (

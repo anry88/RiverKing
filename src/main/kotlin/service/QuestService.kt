@@ -536,7 +536,7 @@ object QuestService {
     }
 
     private fun fishQuestDescriptionRu(fishNames: Set<String>, target: Int): String {
-        val names = fishNames.joinToString(", ")
+        val names = fishNames.joinToString(", ") { I18n.fishDisplayName(it, "ru") }
         val fishWord = if (target == 1) "рыбу" else "рыб"
         return "Поймайте $target $fishWord: $names."
     }

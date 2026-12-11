@@ -47,6 +47,7 @@ AI-oriented repository guide for coding assistants and code-review tools.
 - Bot club management: `/club` lets Telegram users create or find clubs, leave with confirmation, and lets presidents/heirs manage members and club settings through inline bot callbacks.
 - Android Assets: the mobile project bundles core gameplay assets locally as **WebP** files (converted from PNGs via `mobile/android-app/convert_assets.py`) to reduce traffic.
 - Fish artwork: keep source files under `src/main/resources/webapp/assets/originals/fish/` and export one square, transparent gameplay PNG per species to `src/main/resources/webapp/assets/fish/`. Only the gameplay export is packaged. Add the species to `FISH_IMAGE_PATHS` in `CatchPresentation.kt`, regenerate the web and Android derivatives, and verify the Mini App, Android catalog, and Telegram `/cast` card all render the same species.
+- Fish names: use the [Russian catalog naming rules](docs/fish-names.md) for player-facing labels, and keep each existing fish ID and artwork key stable when changing its label.
 - Observability: `/metrics` exposes Prometheus-style output from `Metrics.kt` and `UserMetrics.kt`.
 - Analytics: TG Analytics can be enabled through `TG_ANALYTICS_*` config values.
 - GitHub release automation creates or updates a draft `develop -> main` Android release PR after pushes to `develop`, validates the Android update policy, and GitHub Release notes are label-driven through `.github/release.yml`; use `android-force-update` when a release raises `minSupportedVersionCode`.
