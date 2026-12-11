@@ -114,34 +114,34 @@
     "bytes": 140260
   },
   "rods/black_rod.png": {
-    "webp": "web-startup/rods/black_rod-374e345952eb.webp",
-    "png_sha256": "f578cd7768744e348c9b8cae14d670ea93316e14b6f3fdfbb48cebaa1a4db7a9",
-    "webp_sha256": "374e345952ebf9bd680b245baeaf23156193b9bba9c8b9ee754b3f978376e323",
-    "bytes": 56046
+    "webp": "web-startup/rods/black_rod-d36afe1ce506.webp",
+    "png_sha256": "d4f064aa1714ca6328ef3d12bd1896860ef044f295c7608e4893537ca2e7f1a0",
+    "webp_sha256": "d36afe1ce506ab8c79487deb40069bf685c3fd18e6d87f26f61d7ff9a5b9f22f",
+    "bytes": 54816
   },
   "rods/blue_rod.png": {
-    "webp": "web-startup/rods/blue_rod-5dd772d176b6.webp",
-    "png_sha256": "0802bb2cd87579e28754c1adc61aa7e17f63ee7f8fa690236089f8e2c006b4ab",
-    "webp_sha256": "5dd772d176b63b8c7c37a651c235f355ef74a92aaaf13e6fb197c0738684f64e",
-    "bytes": 76336
+    "webp": "web-startup/rods/blue_rod-aaefa88d3c3b.webp",
+    "png_sha256": "d6b2a966ec6323aab8c4ffb2e92e12cb39d4790c052730877b3e2581f5f8b47e",
+    "webp_sha256": "aaefa88d3c3b36e6137833df20585e7c9d4751cbebba8741c2750c2e5b1bca6f",
+    "bytes": 73934
   },
   "rods/green_rod.png": {
-    "webp": "web-startup/rods/green_rod-02b8aac8b078.webp",
-    "png_sha256": "e7c228dcb79e7b4a273e779963af9e2b76192c022042342a943c397376ef864c",
-    "webp_sha256": "02b8aac8b07869e468c7dad888e027229fdb1f9e9c1c558f0e7182e38e1b8075",
-    "bytes": 56014
+    "webp": "web-startup/rods/green_rod-d3eb2fcad340.webp",
+    "png_sha256": "a91e3273b5bba597a83f2dfa28f2df6b8aac895ec984e41539d2c8f3d645b310",
+    "webp_sha256": "d3eb2fcad340f06164598bad22e93eead1924b02e2ed88e80fb213905bc1023e",
+    "bytes": 56494
   },
   "rods/silver_rod.png": {
-    "webp": "web-startup/rods/silver_rod-5e001994924e.webp",
-    "png_sha256": "3726786be25c7247241d5029eccb23bf846e1bfc1949b4e675c08fe5670cf27a",
-    "webp_sha256": "5e001994924e36dca6e4f698f71cc0effc28a610fe7781730a14e62708bf464d",
-    "bytes": 56030
+    "webp": "web-startup/rods/silver_rod-4c1850aa1c21.webp",
+    "png_sha256": "a7e64a9df2e1eebb2c908d8ea8faf780f290206b1c63a969cd9c50796a286403",
+    "webp_sha256": "4c1850aa1c218c9fd0638059528c82e01e6cf4b963c0e4ce68830337ad726c66",
+    "bytes": 60456
   },
   "rods/yellow_rod.png": {
-    "webp": "web-startup/rods/yellow_rod-e1154fdc89cc.webp",
-    "png_sha256": "dbcc8cd6fca39eb7972726913e1a2959b90243b32a99bdfdb9a9d362dc06c57b",
-    "webp_sha256": "e1154fdc89cc76fb857329051d0a38f4d171e8934f6ef3bc6ae601767da9d27a",
-    "bytes": 100914
+    "webp": "web-startup/rods/yellow_rod-f6e24cb7a1e3.webp",
+    "png_sha256": "de8965acde676382bde002a87b836c96bf3232fc92e2a486833e7a3d8b0d2e5c",
+    "webp_sha256": "f6e24cb7a1e3afde9994cf5a855356cc9e1c420cab6880f47646475599cfd902",
+    "bytes": 99458
   },
   "menu/bobber.png": {
     "webp": "web-startup/menu/bobber-c5b32940fe19.webp",

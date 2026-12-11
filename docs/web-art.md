@@ -36,6 +36,14 @@ operator-provided event images are separate.
   water. Check the sprite at 32 CSS pixels in the Mini App and when clipped at
   the waterline. Keep the square transparent canvas and center of the sprite so
   it aligns with the line and rig.
+- Match rod materials to that same painted finish. Use
+  [Spark](../src/main/resources/webapp/assets/rods/yellow_rod.png) as the
+  reference for broad cork texture, muted metal and a readable shaft accent.
+  For a repaint, retain the 1536 × 1024 canvas and the existing alpha
+  silhouette. The reel spool, guide openings, tip and butt align with the
+  shared rod coordinates in the web and Android scenes. Export the painted
+  PNG to `assets/rods/`, record its source under `assets/originals/rods/`,
+  and confirm that the line passes through the guides in the scene.
 - Save working images in `assets/originals/backgrounds/` or
   `assets/originals/menu/`. Export an opaque RGB PNG with the location's
   existing aspect ratio to `assets/backgrounds/` and a 1024 × 1024 RGBA PNG
