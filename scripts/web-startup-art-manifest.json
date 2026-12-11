@@ -1,9 +1,9 @@
 {
   "backgrounds/afsluitdijk_fish_migration_river.png": {
-    "webp": "web-startup/backgrounds/afsluitdijk_fish_migration_river-7b30245d010d.webp",
-    "png_sha256": "f502380ebfb4344d653c0348a5acf35cadfe6c9fdde23136d2522fe26f49d1e2",
-    "webp_sha256": "7b30245d010dea3e224efce11e34fa66a7712f4bd8e9fadf2d3b573627ac3080",
-    "bytes": 205672
+    "webp": "web-startup/backgrounds/afsluitdijk_fish_migration_river-1a271a692441.webp",
+    "png_sha256": "9e05568b8ba5f1e3991c8ca437b8d805a4ab641579a42de5904bb858bb63b9ea",
+    "webp_sha256": "1a271a692441754780b4049e8d2c22f1f48e728fbe25b4e13267f83f265c96dd",
+    "bytes": 90562
   },
   "backgrounds/amazon_riverbed.png": {
     "webp": "web-startup/backgrounds/amazon_riverbed-41e3ff619371.webp",
@@ -12,10 +12,10 @@
     "bytes": 59464
   },
   "backgrounds/columbia_river_gorge_bonneville_dam.png": {
-    "webp": "web-startup/backgrounds/columbia_river_gorge_bonneville_dam-d7a9dcf3eca4.webp",
-    "png_sha256": "faa11f29aca79bc5e00d4a9c83931f684ee532dd0f42f1eb156768ced5c99eb9",
-    "webp_sha256": "d7a9dcf3eca4edb488828ad7994323ed1e4f760f7ff64322778fcaf55f4109c6",
-    "bytes": 240726
+    "webp": "web-startup/backgrounds/columbia_river_gorge_bonneville_dam-80fbe3cfef78.webp",
+    "png_sha256": "52b9323becd71b70ac1e6ea9d9a64d12fb342602294361e8d567d60d540067e5",
+    "webp_sha256": "80fbe3cfef78ea05a9defa2884a9b4d2da17209151b2ad8f5cd277604fa3e936",
+    "bytes": 153598
   },
   "backgrounds/coral_flats.png": {
     "webp": "web-startup/backgrounds/coral_flats-39be1aa574a7.webp",
@@ -66,16 +66,16 @@
     "bytes": 177888
   },
   "backgrounds/porto_amolar.png": {
-    "webp": "web-startup/backgrounds/porto_amolar-62c87d68f547.webp",
-    "png_sha256": "f273096def4968bcf7a86c19ea7604c3cb81a07bdd10611b234bd1c6a74dae07",
-    "webp_sha256": "62c87d68f547bf1b77ab9decf04911632be285959fc52cae7d06c14a468a36dd",
-    "bytes": 225046
+    "webp": "web-startup/backgrounds/porto_amolar-212c6107b8fc.webp",
+    "png_sha256": "5e635718370775d40acb9df0358b09ace723b1413977cf4928b5f8369075b675",
+    "webp_sha256": "212c6107b8fcd5599dac35eae05d7e29176e0c9f1bc8ca04a6d879d94734d92b",
+    "bytes": 128242
   },
   "backgrounds/poyang_lake_wetlands.png": {
-    "webp": "web-startup/backgrounds/poyang_lake_wetlands-c3f3057dfabd.webp",
-    "png_sha256": "2f519b5a761584b7866b2a96ed389271492dbb9906f5abde88f848dec71b8205",
-    "webp_sha256": "c3f3057dfabda8e48462ea4bc4a83137494d9a656fb08d45a810e57b82aa1955",
-    "bytes": 126608
+    "webp": "web-startup/backgrounds/poyang_lake_wetlands-fad892ec2b65.webp",
+    "png_sha256": "aa775efd0cbdfa18a288e883fc6ab696583e648b70f05dc039494b624cc8b46c",
+    "webp_sha256": "fad892ec2b65fde3dfd301ae1299009795822da0b8c2a79d563bca8cca9b3d53",
+    "bytes": 97494
   },
   "backgrounds/reservoir.png": {
     "webp": "web-startup/backgrounds/reservoir-3734d827929f.webp",
@@ -102,10 +102,10 @@
     "bytes": 38468
   },
   "backgrounds/south_american_rivers.png": {
-    "webp": "web-startup/backgrounds/south_american_rivers-5c4261c82854.webp",
-    "png_sha256": "37a6ff9ccf3a8cd406dd9b9e0f2b2fa6ba39093e4926ce50a1af0649b6f56cfc",
-    "webp_sha256": "5c4261c82854047270856d1af591208110607b9c680f88f6c1da4c124d88c143",
-    "bytes": 198058
+    "webp": "web-startup/backgrounds/south_american_rivers-dc44834693d7.webp",
+    "png_sha256": "80fe444f6424693801ef2fa1006af7856b69767030f95183747ad5e81714dc1b",
+    "webp_sha256": "dc44834693d7392a78071b9dd31858c88966e8b80ecf3b850c4918967a620e0d",
+    "bytes": 128326
   },
   "backgrounds/swamp.png": {
     "webp": "web-startup/backgrounds/swamp-ce37a7eae3ab.webp",
@@ -114,10 +114,10 @@
     "bytes": 93974
   },
   "backgrounds/tasaki_kannon.png": {
-    "webp": "web-startup/backgrounds/tasaki_kannon-56dbaf67878c.webp",
-    "png_sha256": "4ecc3e19c4949bf1b67b09f976e6744e78fe619f569f78bec60e76fec8307e76",
-    "webp_sha256": "56dbaf67878cc89ccc9e15de5d96c367e3c0e14dd65c1d27ba8e200ef8b50617",
-    "bytes": 214682
+    "webp": "web-startup/backgrounds/tasaki_kannon-4a26060ee12c.webp",
+    "png_sha256": "e2c9a72403773448ce3b78e8ff2b7388e584cc446c1ff569f5871dafe60ad836",
+    "webp_sha256": "4a26060ee12c083c6e25107234ff26b4be155259940fdff35e619a33c10b1aba",
+    "bytes": 140260
   },
   "rods/black_rod.png": {
     "webp": "web-startup/rods/black_rod-374e345952eb.webp",
@@ -150,10 +150,10 @@
     "bytes": 100914
   },
   "menu/bobber.png": {
-    "webp": "web-startup/menu/bobber-1e523bd1f114.webp",
-    "png_sha256": "4d0a46dfec622538a249175e17e3d220002a1b9f478e1d618a229466afd61785",
-    "webp_sha256": "1e523bd1f1149e1ac795667996aa2bf01e7ecb3b8d0ca98180505f4492576c7b",
-    "bytes": 2854
+    "webp": "web-startup/menu/bobber-c5b32940fe19.webp",
+    "png_sha256": "fcd819bde53a0c8940fe34a9f3d6d37180e4bfeca12759f22c7de338aa179914",
+    "webp_sha256": "c5b32940fe19c837e3d85a6f10c8614c78801ed02c9c7150061c0d388c566130",
+    "bytes": 2830
   },
   "menu/fishing.png": {
     "webp": "web-startup/menu/fishing-90830b6962c4.webp",

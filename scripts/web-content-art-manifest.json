@@ -1,5 +1,5 @@
 {
-  "revision": "5b620b65fbb5",
+  "revision": "4f7ae990974e",
   "entries": {
     "fish/akula_mako.png": {
       "source_sha256": "0074b9070dd83bf99c34c122ea847d5690ed98e74f3743cf69b02eff8f95886a",
@@ -5782,12 +5782,12 @@
       }
     },
     "backgrounds/afsluitdijk_fish_migration_river.png": {
-      "source_sha256": "f502380ebfb4344d653c0348a5acf35cadfe6c9fdde23136d2522fe26f49d1e2",
+      "source_sha256": "9e05568b8ba5f1e3991c8ca437b8d805a4ab641579a42de5904bb858bb63b9ea",
       "variants": {
         "thumb": {
           "path": "thumb/backgrounds/afsluitdijk_fish_migration_river.webp",
-          "bytes": 42634,
-          "sha256": "c228c3e355b9f1cfba491a7fed91f54162807594f53db1e4209d9239df18993d"
+          "bytes": 19516,
+          "sha256": "bd67822db504cf679f6d74c4e81102637eb1aaeaa2abbc8137fbbd97bbb6a94b"
         }
       }
     },
@@ -5802,12 +5802,12 @@
       }
     },
     "backgrounds/columbia_river_gorge_bonneville_dam.png": {
-      "source_sha256": "faa11f29aca79bc5e00d4a9c83931f684ee532dd0f42f1eb156768ced5c99eb9",
+      "source_sha256": "52b9323becd71b70ac1e6ea9d9a64d12fb342602294361e8d567d60d540067e5",
       "variants": {
         "thumb": {
           "path": "thumb/backgrounds/columbia_river_gorge_bonneville_dam.webp",
-          "bytes": 46916,
-          "sha256": "c7f0f946b1227c43351c56c0b0024d2fc8134fb844ed3d4e808de491c749f49a"
+          "bytes": 33400,
+          "sha256": "0757d89b723692629d181788badc5ec5379768ee9d2ad2339a92aee6d94c679f"
         }
       }
     },
@@ -5892,22 +5892,22 @@
       }
     },
     "backgrounds/porto_amolar.png": {
-      "source_sha256": "f273096def4968bcf7a86c19ea7604c3cb81a07bdd10611b234bd1c6a74dae07",
+      "source_sha256": "5e635718370775d40acb9df0358b09ace723b1413977cf4928b5f8369075b675",
       "variants": {
         "thumb": {
           "path": "thumb/backgrounds/porto_amolar.webp",
-          "bytes": 51378,
-          "sha256": "4d1fb92635ee56a622575bb565bd520e63d7aeb386af300f9c9afdecd77eb9c3"
+          "bytes": 30362,
+          "sha256": "4efc6aa1bdc9f207f808a1ace6d352ffc3df679fb8b0cd6b5d26051303e5be47"
         }
       }
     },
     "backgrounds/poyang_lake_wetlands.png": {
-      "source_sha256": "2f519b5a761584b7866b2a96ed389271492dbb9906f5abde88f848dec71b8205",
+      "source_sha256": "aa775efd0cbdfa18a288e883fc6ab696583e648b70f05dc039494b624cc8b46c",
       "variants": {
         "thumb": {
           "path": "thumb/backgrounds/poyang_lake_wetlands.webp",
-          "bytes": 27066,
-          "sha256": "f80e51b17ad57fbf629fbc54eac074308fe256a5da4196f582175d79a3e27ac6"
+          "bytes": 22258,
+          "sha256": "4bc1d69993a1188fcd9a67d3606a64ffd04ad27b2ad4a07c24c1d34e5689086f"
         }
       }
     },
@@ -5952,12 +5952,12 @@
       }
     },
     "backgrounds/south_american_rivers.png": {
-      "source_sha256": "37a6ff9ccf3a8cd406dd9b9e0f2b2fa6ba39093e4926ce50a1af0649b6f56cfc",
+      "source_sha256": "80fe444f6424693801ef2fa1006af7856b69767030f95183747ad5e81714dc1b",
       "variants": {
         "thumb": {
           "path": "thumb/backgrounds/south_american_rivers.webp",
-          "bytes": 46628,
-          "sha256": "f757d2d8089d15468789fe48f4df6f699e72f07002daacbf681ca97211af6381"
+          "bytes": 31066,
+          "sha256": "c43a50b88185253a57118b43f2dd553229c28a0f2974d708e039dd4bd0b35f5d"
         }
       }
     },
@@ -5972,12 +5972,12 @@
       }
     },
     "backgrounds/tasaki_kannon.png": {
-      "source_sha256": "4ecc3e19c4949bf1b67b09f976e6744e78fe619f569f78bec60e76fec8307e76",
+      "source_sha256": "e2c9a72403773448ce3b78e8ff2b7388e584cc446c1ff569f5871dafe60ad836",
       "variants": {
         "thumb": {
           "path": "thumb/backgrounds/tasaki_kannon.webp",
-          "bytes": 51984,
-          "sha256": "23f50f67c3a6132efdb897d50139c10b812023ff70ea3e8aae18454cd7ed2f66"
+          "bytes": 36054,
+          "sha256": "6d9ea99e2782c51876e1e95d6a706c37f14c8ebb03957f1b641d87dbabaa3419"
         }
       }
     }
