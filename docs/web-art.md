@@ -17,20 +17,21 @@ operator-provided event images are separate.
 
 ## Fishing scenes
 
-- Use [Pond](../src/main/resources/webapp/assets/backgrounds/pond.png) for warm
-  light, [River](../src/main/resources/webapp/assets/backgrounds/river.png) for
-  neutral greens, and [Fjord](../src/main/resources/webapp/assets/backgrounds/fjord.png)
-  for cool shadows. RiverKing location backgrounds are hand-painted 2D
-  illustrations with broad ripples, soft atmospheric perspective, and detail
-  concentrated around recognizable landmarks. Use real-place photos for
-  geography and the RiverKing images for visual style. Exclude photographic
-  textures, sharp HDR lighting, and photorealistic rendering. Keep the
-  waterline and open casting water clear in both the landscape composition and
-  the center crop on phones.
-- Attach at least one RiverKing reference to generated location art. Before
-  approval, compare the candidate next to that reference at phone size. Check
-  that the palette, brushwork and contrast fit the reference, the landmark
-  remains recognizable, and the cast zone falls on water in the actual scene.
+- Use [Heron Island](../src/main/resources/webapp/assets/backgrounds/heron_island.png)
+  as the style reference for every standard and event location. Attach that
+  image to every generation request. Match its hand-painted 2D finish, broad
+  ripples, soft light, simplified distant shapes and detail concentrated around
+  recognizable landmarks. Use images of the actual location to establish its
+  geography, vegetation and landmarks. For local light and color, also refer
+  to [Pond](../src/main/resources/webapp/assets/backgrounds/pond.png),
+  [River](../src/main/resources/webapp/assets/backgrounds/river.png) or
+  [Fjord](../src/main/resources/webapp/assets/backgrounds/fjord.png).
+- In generation prompts, exclude photorealism, photographic textures, harsh
+  HDR light and 3D rendering. Give the waterline and casting zone clear space
+  in the landscape and the phone crop. Compare the candidate with Heron Island
+  at phone size before approval. Check that the brushwork and contrast match,
+  the landmarks remain recognizable and the full cast zone lies on open water.
+  See the [Heron Island generation prompt](events/2027-01-heron-island/background-prompt.txt).
 - Use the [red and ivory bobber](../src/main/resources/webapp/assets/menu/bobber.png)
   as the reference. Its dark contour and light belly help it read on pale and dark
   water. Check the sprite at 32 CSS pixels in the Mini App and when clipped at
@@ -51,3 +52,27 @@ operator-provided event images are separate.
   WebP files in `mobile/android-app/app/src/main/assets/`. Check event
   locations with their configured images because an uploaded event image
   takes precedence over the bundled background.
+
+## Fish illustrations
+
+- Use the Heron Island fish set as the style reference for the whole catalog.
+  Attach one or more references to each generation request. Use the
+  [moon wrasse](../src/main/resources/webapp/assets/fish/moon_wrasse.png) for
+  a long silhouette and bright markings, the
+  [porcupinefish](../src/main/resources/webapp/assets/fish/longspine_porcupinefish.png)
+  for a rounded body and spines, the
+  [red emperor](../src/main/resources/webapp/assets/fish/red_emperor_snapper.png)
+  for scales and fins, and the
+  [hammerhead](../src/main/resources/webapp/assets/fish/great_hammerhead.png)
+  for shapes that need a slight turn to read clearly. See the
+  [fish generation prompts](events/2027-01-heron-island/fish-prompts.txt).
+- Paint the full fish facing left on a transparent square canvas. Use a clean
+  dark contour, soft painted shading and a few well-placed scale or fin
+  details. Keep each species recognizable by its proportions, fins and
+  markings. Exclude photographic textures, 3D rendering, scenery and cast
+  shadows. Keep one illustration per species and preserve fish IDs and asset
+  keys when repainting existing artwork.
+- Compare each repaint with the reference at catalog thumbnail size and on a
+  full catch card. Export a 1024 × 1024 RGBA gameplay PNG, keep the working
+  original, and regenerate the web and Android WebP variants. Verify the same
+  species appears in the Mini App, Android catalog and Telegram catch card.
