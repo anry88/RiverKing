@@ -1,14 +1,14 @@
 {
-  "latestVersionCode": 19,
-  "latestVersionName": "0.4.15",
-  "minSupportedVersionCode": 19,
+  "latestVersionCode": 20,
+  "latestVersionName": "0.4.16",
+  "minSupportedVersionCode": 20,
   "requireVersionHeaders": true,
   "releaseNotes": {
     "en": [
-      "Update the RiverKing Android app to continue playing."
+      "Update RiverKing to keep playing. This version includes the Heron Island club event with 37 fish species."
     ],
     "ru": [
-      "Чтобы продолжить играть, обновите Android-приложение RiverKing."
+      "Обновите RiverKing, чтобы продолжить игру. В новой версии вас ждёт клубное событие «Остров Херон» с 37 видами рыб."
     ]
   },
   "internalMinSupportedVersionCode": 4
