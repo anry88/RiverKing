@@ -1,3 +1,13 @@
+# Учёт задач — 13 ноября 2026
+
+По прямому решению владельца текущий трекер — Agent Tasklog, проект **RIV**
+(`27872dee-2005-4b09-86aa-aae35c3c8537`). Для проектов и задач по умолчанию применять
+`agent-tasklog-workflow`; Linear доступен только как архив по явному запросу.
+Прежние указания ниже или в документах вести текущий учёт в Linear заменены этим
+решением. Старый AND-ID искать по пометке происхождения в Tasklog. Месячные проекты
+не создавать; самостоятельная работа получает отдельную задачу, а не запись в
+комментарии. Чтение/оформление бэклога не означает начать все задачи в работу.
+
 # RiverKing Agent Guide
 
 AI-oriented repository guide for coding assistants and code-review tools.
@@ -37,7 +47,7 @@ AI-oriented repository guide for coding assistants and code-review tools.
 - Fishing contract: `/api/hook` reveals the hooked fish and returns `challenge.tapGoal`, `challenge.durationMs`, and `challenge.struggleIntensity`; Telegram Mini App and Android both use the always-on immersive fishing scene rather than a user-selectable Pro mode.
 - Admin API: `mobile/admin-app` calls protected `/api/admin/*` endpoints with `ADMIN_API_TOKEN`; `/api/admin/catalog` supplies selectable metrics, fish, event fish, locations, tournament/event prizes, and discountable shop items for admin forms, while `/api/admin/cast-zones` and `/api/admin/locations/{id}/cast-zone` manage polygon cast zones for regular and event locations.
 - Special events: `/api/events/current`, `/api/events/previous`, and `/api/events/{id}` expose club events with temporary event locations, club total-weight/count leaderboards, personal top-fish leaderboards, and `EVENT` prizes for Mini App/Android clients; the bot also exposes the active event standings through `/event`.
-- Event creation: follow [docs/events/README.md](docs/events/README.md). Choose a specific real place, a short interface-friendly name, a background based on its landscape, and a regionally plausible game fish pool; exact taxonomy and co-occurrence are not required. Reuse catalog fish with their own names and artwork: **one species, one dedicated image**; never relabel another species' image for a new card. Obtain approval for new content before publication. Both dates use **00:00 UTC**, with explicit `Z` in manifests; convert to the user's time zone only for display. Never copy timezone-less historical database timestamps as the schedule for a new event.
+- Event creation: follow [docs/events/README.md](docs/events/README.md). Choose a specific real place, a short interface-friendly name, and a regionally plausible game fish pool. Exact taxonomy and co-occurrence are optional. Generate each location background as a hand-painted 2D illustration using [RiverKing's visual references](docs/web-art.md#fishing-scenes) and the real site's geography. Exclude photorealistic rendering and compare the result with a game reference at phone size before approval. Reuse catalog fish with their own names and artwork. Each species has one dedicated image. Obtain approval for new content before publication. Both dates use **00:00 UTC**, with explicit `Z` in manifests. Convert to the user's time zone only for display. Use explicit UTC times for new events.
 - Android distribution contract: `direct` and `play` share one canonical `applicationId`, one monotonic `versionCode` line, and should be signed with the same release key so users can move from itch.io APK installs to Google Play without reinstalling.
 - Unified mobile versioning: both `mobile/android-app/version.properties` and `mobile/admin-app/version.properties` track the same `RIVERKING_VERSION_CODE` / `RIVERKING_VERSION_NAME` pair. The backend version guard (`426 Upgrade Required` via `minSupportedVersionCode` and `requireVersionHeaders`) applies to both player and admin API routes, so both apps must stay in sync with the update policy.
 - Android update policy: the backend serves `GET /api/mobile/update` from `src/main/resources/android-update-policy.json`, and all Android API calls — both player and admin — receive `426 Upgrade Required` when `minSupportedVersionCode` or `requireVersionHeaders` makes the installed build unusable.
@@ -46,6 +56,9 @@ AI-oriented repository guide for coding assistants and code-review tools.
 - Club chat: `/api/club/chat` stores messages and system events in `ClubChatMessages` and is rendered by the Mini App and Android club screens.
 - Bot club management: `/club` lets Telegram users create or find clubs, leave with confirmation, and lets presidents/heirs manage members and club settings through inline bot callbacks.
 - Android Assets: the mobile project bundles core gameplay assets locally as **WebP** files (converted from PNGs via `mobile/android-app/convert_assets.py`) to reduce traffic.
+- Artwork style: use [Heron Island for locations](docs/web-art.md#fishing-scenes) and [its fish illustrations for the catalog](docs/web-art.md#fish-illustrations). Attach those references to every new generation and compare the result in game at phone size. The same hand-painted 2D style applies to standard and event locations, new fish and catalog repaints.
+- Fish artwork: keep source files under `src/main/resources/webapp/assets/originals/fish/` and export one square, transparent gameplay PNG per species to `src/main/resources/webapp/assets/fish/`. Only the gameplay export is packaged. Add the species to `FISH_IMAGE_PATHS` in `CatchPresentation.kt`, regenerate the web and Android derivatives, and verify the Mini App, Android catalog, and Telegram `/cast` card all render the same species.
+- Fish names: put the Russian noun first and the descriptive adjective after it in every new catalog entry and player-facing label, for example «Лосось атлантический» and «Скумбрия японская». Preserve established names such as «Морской конёк» and «Скат Фалькнера». Correct existing labels through the [shared fish dictionary](docs/fish-names.md), preserving fish IDs, catalog keys and image paths.
 - Observability: `/metrics` exposes Prometheus-style output from `Metrics.kt` and `UserMetrics.kt`.
 - Analytics: TG Analytics can be enabled through `TG_ANALYTICS_*` config values.
 - GitHub release automation creates or updates a draft `develop -> main` Android release PR after pushes to `develop`, validates the Android update policy, and GitHub Release notes are label-driven through `.github/release.yml`; use `android-force-update` when a release raises `minSupportedVersionCode`.

@@ -1536,7 +1536,7 @@ private fun TournamentsScreen(
                                 if (index > 0) HorizontalDivider(color = DividerDefaults.color.copy(alpha = 0.25f))
                                 CatchRow(
                                     title = "${entry.rank} ${entry.user ?: "Unknown"}",
-                                    subtitle = listOfNotNull(entry.fish, entry.location).joinToString(" • "),
+                                    subtitle = listOfNotNull(entry.fish?.let(::fishDisplayName), entry.location).joinToString(" • "),
                                     value = entry.value.asKgCompact(strings),
                                     fishName = entry.fish,
                                     fishDiscovered = me?.let {
@@ -1840,7 +1840,7 @@ private fun SpecialEventClubMemberRow(
                 Text(
                     text = when {
                         row.fish == null || row.weight == null -> strings.noData
-                        discovered -> "${row.fish} • ${row.weight.asKgCompact(strings)}"
+                        discovered -> "${fishDisplayName(row.fish)} • ${row.weight.asKgCompact(strings)}"
                         else -> "??? • ${row.weight.asKgCompact(strings)}"
                     },
                     style = MaterialTheme.typography.bodySmall,
@@ -2017,7 +2017,7 @@ private fun SpecialEventPersonalRow(
         ) {
             Text("${row.rank} ${row.user ?: youLabel(strings)}", maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
-                text = if (discovered) "${row.fish} • ${row.weight.asKgCompact(strings)}" else "??? • ${row.weight.asKgCompact(strings)}",
+                text = if (discovered) "${fishDisplayName(row.fish)} • ${row.weight.asKgCompact(strings)}" else "??? • ${row.weight.asKgCompact(strings)}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -2080,7 +2080,7 @@ private fun RatingsScreen(
             .filter { fish ->
                 ratings.locationId == "all" || fish.locationIds.contains(ratings.locationId.toLongOrNull())
             }
-            .sortedBy { it.name.lowercase(Locale.ROOT) }
+            .sortedBy { fishDisplayName(it.name).lowercase(Locale.ROOT) }
     }
     val showPrizePreview = ratings.mode == RatingsMode.GLOBAL &&
         ratings.fishId == "all" &&
@@ -2159,10 +2159,10 @@ private fun RatingsScreen(
                 Spacer(modifier = Modifier.height(10.dp))
                 SelectionDropdown(
                     title = if (strings.login == "Логин") "Рыба" else "Fish",
-                    selectedLabel = filteredFishOptions.firstOrNull { it.id.toString() == ratings.fishId }?.name ?: strings.allFish,
+                    selectedLabel = filteredFishOptions.firstOrNull { it.id.toString() == ratings.fishId }?.name?.let(::fishDisplayName) ?: strings.allFish,
                     options = buildList {
                         add("all" to strings.allFish)
-                        addAll(filteredFishOptions.map { it.id.toString() to it.name })
+                        addAll(filteredFishOptions.map { it.id.toString() to fishDisplayName(it.name) })
                     },
                     selectedKey = ratings.fishId,
                     onSelect = onSetFish,
@@ -4652,7 +4652,7 @@ private fun FishingOutcomeCard(
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Text(
-                        catch.fish,
+                        fishDisplayName(catch.fish),
                         color = rarityColor(catch.rarity),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
@@ -4726,7 +4726,7 @@ private fun fishingOutcomeNoticeText(
     val cast = fishing.lastCast ?: return null
     val catch = cast.catch ?: return null
     val lines = mutableListOf(
-        "${strings.catchResultTitle()}: ${catch.fish} • ${catch.weight.asKgCompact(strings)}"
+        "${strings.catchResultTitle()}: ${fishDisplayName(catch.fish)} • ${catch.weight.asKgCompact(strings)}"
     )
     if (fishing.lastCatchWasNewFish) {
         lines += strings.newFishLabel()
@@ -5813,7 +5813,7 @@ private fun GuideLocationRow(
                     ) {
                         location.fish.forEach { fish ->
                             GuideBadge(
-                                label = fish.name,
+                                label = fishDisplayName(fish.name),
                                 accent = rarityColor(fish.rarity),
                             )
                         }
@@ -5886,7 +5886,7 @@ private fun GuideFishRow(
                 ) {
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
-                            if (discovered) fish.name else "?????",
+                            if (discovered) fishDisplayName(fish.name) else "?????",
                             fontWeight = FontWeight.Bold,
                             color = if (discovered) accent else MaterialTheme.colorScheme.onSurface,
                         )
@@ -6112,7 +6112,7 @@ private fun GuideLureRow(
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 location.fish.forEach { fish ->
-                                    GuideBadge(label = fish.name, accent = rarityColor(fish.rarity))
+                                    GuideBadge(label = fishDisplayName(fish.name), accent = rarityColor(fish.rarity))
                                 }
                             }
                         }
@@ -7179,7 +7179,7 @@ private fun RatingsEntryCard(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
-                    catch.fish,
+                    fishDisplayName(catch.fish),
                     fontWeight = FontWeight.SemiBold,
                     color = rarityColor(catch.rarity),
                 )
@@ -7407,7 +7407,7 @@ private fun CatchDetailsDialog(
                     if (fishAsset != null) {
                         AsyncImage(
                             model = fishAsset,
-                            contentDescription = if (fishDiscovered) catch.fish else null,
+                            contentDescription = if (fishDiscovered) fishDisplayName(catch.fish) else null,
                             contentScale = ContentScale.Fit,
                             modifier = Modifier
                                 .padding(bottom = 50.dp)
@@ -7475,7 +7475,7 @@ private fun CatchDetailsDialog(
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         Text(
-                            if (fishDiscovered) catch.fish else "???",
+                            if (fishDiscovered) fishDisplayName(catch.fish) else "???",
                             color = Color.White,
                             style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Bold,
@@ -8051,7 +8051,7 @@ private fun FishThumbnail(
             if (fishAsset != null) {
                 AsyncImage(
                     model = fishAsset,
-                    contentDescription = if (discovered) fishName else null,
+                    contentDescription = if (discovered) fishName?.let(::fishDisplayName) else null,
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
                         .fillMaxSize()
@@ -8105,7 +8105,7 @@ private fun chipColors(selected: Boolean) = AssistChipDefaults.assistChipColors(
 )
 
 private fun tournamentFishLabel(strings: RiverStrings, tournament: TournamentDto): String = when {
-    !tournament.fish.isNullOrBlank() -> tournament.fish
+    !tournament.fish.isNullOrBlank() -> fishDisplayName(tournament.fish)
     !tournament.fishRarity.isNullOrBlank() ->
         if (strings.login == "Логин") "${strings.rarityLabel(tournament.fishRarity)} рыба" else "${strings.rarityLabel(tournament.fishRarity)} fish"
     else -> anyFishLabel(strings)
@@ -8149,7 +8149,7 @@ private fun tournamentEntrySubtitle(strings: RiverStrings, tournament: Tournamen
         tournament.metric == "count" || tournament.metric == "total_weight" ->
             tournamentMetricLabel(strings, tournament.metric)
         else -> listOfNotNull(
-            entry.fish ?: tournamentFishLabel(strings, tournament),
+            entry.fish?.let(::fishDisplayName) ?: tournamentFishLabel(strings, tournament),
             entry.location,
             entry.at?.let { formatEpoch(it) },
         ).joinToString(" • ").ifBlank { unknownUserLabel(strings) }
@@ -8651,7 +8651,7 @@ private fun highlightPlainClubChatMessage(raw: String, strings: RiverStrings): A
             append(action)
             append(rarityLabel)
             append(" рыбу: ")
-            appendHighlighted(fishName, rarityColor(rarity))
+            appendHighlighted(fishDisplayName(fishName), rarityColor(rarity))
             append(suffix)
         }
     }
@@ -8782,9 +8782,9 @@ private fun locationBackgroundAsset(location: String?): String? {
         "Игапо, затопленный лес", "Igapo Flooded Forest", "Flooded Forest" -> "backgrounds/flooded_forest.webp"
         "Мангровые заросли", "Mangroves" -> "backgrounds/mangroves.webp"
         "Коралловые отмели", "Coral Flats" -> "backgrounds/coral_flats.webp"
-        "Реки Южной Америки", "South American Rivers" -> "backgrounds/south_american_rivers.webp"
         "Порту-Амолар", "Porto Amolar" -> "backgrounds/porto_amolar.webp"
         "Тасаки-Каннон", "Tasaki Kannon" -> "backgrounds/tasaki_kannon.webp"
+        "Остров Херон", "Heron Island" -> "backgrounds/heron_island.webp"
         "Ущелье реки Колумбия", "Columbia River Gorge" -> "backgrounds/columbia_river_gorge_bonneville_dam.webp"
         else -> null
     }
@@ -9009,6 +9009,7 @@ private val FISH_ASSET_MAP = mapOf(
     "Жау" to "fish/jau.webp",
     "Jau" to "fish/jau.webp",
     "Японская скумбрия" to "fish/chub_mackerel.webp",
+    "Скумбрия японская" to "fish/chub_mackerel.webp",
     "Chub Mackerel" to "fish/chub_mackerel.webp",
     "Красный пагр" to "fish/red_seabream.webp",
     "Red Seabream" to "fish/red_seabream.webp",
@@ -9022,6 +9023,20 @@ private val FISH_ASSET_MAP = mapOf(
     "Longtooth Grouper" to "fish/longtooth_grouper.webp",
     "Японский латес" to "fish/japanese_lates.webp",
     "Japanese Lates" to "fish/japanese_lates.webp",
+    "Талассома лунная" to "fish/moon_wrasse.webp",
+    "Moon Wrasse" to "fish/moon_wrasse.webp",
+    "Рыба-носорог однорогая" to "fish/bluespine_unicornfish.webp",
+    "Bluespine Unicornfish" to "fish/bluespine_unicornfish.webp",
+    "Рыба-ёж длинноиглая" to "fish/longspine_porcupinefish.webp",
+    "Longspine Porcupinefish" to "fish/longspine_porcupinefish.webp",
+    "Летрин звёздчатый" to "fish/spangled_emperor.webp",
+    "Spangled Emperor" to "fish/spangled_emperor.webp",
+    "Луциан трёхполосый" to "fish/red_emperor_snapper.webp",
+    "Red Emperor" to "fish/red_emperor_snapper.webp",
+    "Групер гигантский" to "fish/queensland_grouper.webp",
+    "Queensland Grouper" to "fish/queensland_grouper.webp",
+    "Акула-молот гигантская" to "fish/great_hammerhead.webp",
+    "Great Hammerhead" to "fish/great_hammerhead.webp",
     "Тетра неоновая" to "fish/tetra_neonovaya.webp",
     "Neon Tetra" to "fish/tetra_neonovaya.webp",
     "Тернеция чёрная" to "fish/tetra_chernaya.webp",

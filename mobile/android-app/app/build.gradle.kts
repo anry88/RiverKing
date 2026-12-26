@@ -74,6 +74,7 @@ check(!useCanonicalApplicationId || hasReleaseSigning) {
 android {
     namespace = canonicalApplicationId
     compileSdk = 35
+    sourceSets.getByName("main").resources.srcDir(rootProject.file("../../shared/fish-catalog"))
 
     defaultConfig {
         applicationId = canonicalApplicationId

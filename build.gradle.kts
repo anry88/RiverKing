@@ -103,4 +103,8 @@ val verifyWebBuild by tasks.registering {
         }
     }
 }
-tasks.named("processResources") { dependsOn(verifyWebBuild) }
+tasks.processResources {
+    dependsOn(verifyWebBuild)
+    from(layout.projectDirectory.file("shared/fish-catalog/fish-names-ru.json"))
+    exclude("webapp/assets/originals/**")
+}

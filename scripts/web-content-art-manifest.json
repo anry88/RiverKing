@@ -1,5 +1,5 @@
 {
-  "revision": "484cdf995d99",
+  "revision": "2838af66fcbd",
   "entries": {
     "fish/akula_mako.png": {
       "source_sha256": "0074b9070dd83bf99c34c122ea847d5690ed98e74f3743cf69b02eff8f95886a",
@@ -418,6 +418,21 @@
           "path": "full/fish/black_phantom_tetra.webp",
           "bytes": 43180,
           "sha256": "cd9fb19baef48178ba3d529da6c36294cf24a301e7fd0ee1dc87f4aee7610fdd"
+        }
+      }
+    },
+    "fish/bluespine_unicornfish.png": {
+      "source_sha256": "466829515e5bcf293b8b1fb0fe9253899397c13173d6b131740496a9a5c23e9d",
+      "variants": {
+        "thumb": {
+          "path": "thumb/fish/bluespine_unicornfish.webp",
+          "bytes": 5682,
+          "sha256": "6bf4999723e684c3ed1b6db98516765d8c1b0b953f3f3c843fe98d6887f52012"
+        },
+        "full": {
+          "path": "full/fish/bluespine_unicornfish.webp",
+          "bytes": 24458,
+          "sha256": "33d3b31c358293ac6e76f3e86dfae3d0cad73c167932fa4f0b1e81cbb216bbaa"
         }
       }
     },
@@ -988,6 +1003,21 @@
           "path": "full/fish/gramma_korolevskaya.webp",
           "bytes": 35270,
           "sha256": "6bc5c01975b9a32ad202f19bfcd467b2507ac74af1732acaecc91ae83d99f7ca"
+        }
+      }
+    },
+    "fish/great_hammerhead.png": {
+      "source_sha256": "7c8a5bb6e1112ffb972039c00827667327fe952859a7ff4d1906c54d4bb661be",
+      "variants": {
+        "thumb": {
+          "path": "thumb/fish/great_hammerhead.webp",
+          "bytes": 4172,
+          "sha256": "eb61240627dfbdff4bb68c9704443890b6e317ff6e6dadf1f6340cf805f9c384"
+        },
+        "full": {
+          "path": "full/fish/great_hammerhead.webp",
+          "bytes": 17990,
+          "sha256": "b43515486eb33bfea576ed561ee588d1c21977f2c50147a7f7e3b709da1ff9a6"
         }
       }
     },
@@ -1966,6 +1996,21 @@
         }
       }
     },
+    "fish/longspine_porcupinefish.png": {
+      "source_sha256": "765ae36cba17506e08627a67211e9f382d2782284d6ab1d10bab2f32d73961bf",
+      "variants": {
+        "thumb": {
+          "path": "thumb/fish/longspine_porcupinefish.webp",
+          "bytes": 5482,
+          "sha256": "4ef5e7548e98ad5f55e024fb2d54ee6fb4b1e2ba6b3e695d760347916ad26f7f"
+        },
+        "full": {
+          "path": "full/fish/longspine_porcupinefish.webp",
+          "bytes": 23724,
+          "sha256": "43ed60b5abcc2f663bf63ec1ce5e1aa2865b14a8604dd96596cc81921953ba76"
+        }
+      }
+    },
     "fish/longtooth_grouper.png": {
       "source_sha256": "7e5977a76c8585ee046fa0d8138280829ed8f98770b05249b2995d71b3c34784",
       "variants": {
@@ -2158,6 +2203,21 @@
           "path": "full/fish/molochnaya_ryba.webp",
           "bytes": 18012,
           "sha256": "56f8b889d3cf89f6285ebc99001b54f7cce96609077d6457377367265a7fb20c"
+        }
+      }
+    },
+    "fish/moon_wrasse.png": {
+      "source_sha256": "ea0f5d76d676d6f803e0b646530c2c0c786f71cfc23690d339c7e669e5757140",
+      "variants": {
+        "thumb": {
+          "path": "thumb/fish/moon_wrasse.webp",
+          "bytes": 5640,
+          "sha256": "384700d83396a25697416ace19be629447a7f1d025b170ecab6ec0d9e6ea88f4"
+        },
+        "full": {
+          "path": "full/fish/moon_wrasse.webp",
+          "bytes": 25718,
+          "sha256": "ecd6ce1fc850dbf310db6f7eadfa96f4ebf790e5132a4a130a7627226d6cf9a7"
         }
       }
     },
@@ -2836,6 +2896,21 @@
         }
       }
     },
+    "fish/queensland_grouper.png": {
+      "source_sha256": "a8565ef357a94dc4384e9c8e3f86fa208ffe75dc2a82bfafca385318cc216cdc",
+      "variants": {
+        "thumb": {
+          "path": "thumb/fish/queensland_grouper.webp",
+          "bytes": 5846,
+          "sha256": "8a49f9e8d1da6033bb33e8024334afc9f7ca94ccde8473baa8b6603de9532460"
+        },
+        "full": {
+          "path": "full/fish/queensland_grouper.webp",
+          "bytes": 27974,
+          "sha256": "e14ccdff00434177f3823ad0a5f4f6a411c5e9c3283607f02a08d24ba5f0ecf8"
+        }
+      }
+    },
     "fish/ramirezi.png": {
       "source_sha256": "32b049dd952083447c3844d97483d2820b6ac49515f2aeef3e6c34f634650e47",
       "variants": {
@@ -2863,6 +2938,21 @@
           "path": "full/fish/rechnaya_minoga.webp",
           "bytes": 11322,
           "sha256": "a893acb69b1c7c29308477f6e6f510b71d87a446e1382bbb992091f3b11a3cac"
+        }
+      }
+    },
+    "fish/red_emperor_snapper.png": {
+      "source_sha256": "fd12dbdaa2eccf1cd87085f6629a65c364a44d7dc0060af7fb26df9de39706fa",
+      "variants": {
+        "thumb": {
+          "path": "thumb/fish/red_emperor_snapper.webp",
+          "bytes": 6306,
+          "sha256": "ec390648a6f5bceae6883cd9758d28d8a1677a1582e9d598d3ca5a4d895b8301"
+        },
+        "full": {
+          "path": "full/fish/red_emperor_snapper.webp",
+          "bytes": 29370,
+          "sha256": "dbf49185b4ef586b6d9f6a3a4d5886e6d145abc82dab4318a0714a67440d15cf"
         }
       }
     },
@@ -3197,17 +3287,17 @@
       }
     },
     "fish/sigan_korichnevopyatnistiy.png": {
-      "source_sha256": "e5e55947a7117ab7326c9a1c56f4b2c679754812ced599a09e73ebb1e5f1fa93",
+      "source_sha256": "0ebe44863f43b4d491b199440ec044a30555a5ce0c4d790e6e5f6abf9d4923b0",
       "variants": {
         "thumb": {
           "path": "thumb/fish/sigan_korichnevopyatnistiy.webp",
-          "bytes": 8242,
-          "sha256": "abb1f77fa636d1082e2f78845af8454702b2fed54efd2206e27d4a034a46cc3e"
+          "bytes": 7282,
+          "sha256": "b2708be1bd67505d6e28cf83a4d467177001fa966c4f45498885399e2957c42f"
         },
         "full": {
           "path": "full/fish/sigan_korichnevopyatnistiy.webp",
-          "bytes": 49100,
-          "sha256": "525d42bf8dc4954fc6fb3ac8e5e604cd8d0deddec50585f998a5da0830fcf8c6"
+          "bytes": 36946,
+          "sha256": "0334e9cb58beb1a862cd64ec05b3a7879c5862e401046c51010937014f8d0766"
         }
       }
     },
@@ -3343,6 +3433,21 @@
           "path": "full/fish/somik_kanalniy.webp",
           "bytes": 17136,
           "sha256": "a805c502143cc77a0d0f933e70975c76862ab17a99b5376a319ba5f4ccb3914c"
+        }
+      }
+    },
+    "fish/spangled_emperor.png": {
+      "source_sha256": "befa4e5afb47ed2a49956e481e5dc288db60339e23cd578599a0e2cfd582fc68",
+      "variants": {
+        "thumb": {
+          "path": "thumb/fish/spangled_emperor.webp",
+          "bytes": 5756,
+          "sha256": "1f2ec8070f6a9c4193511338bdc872e3103a726be19a311a190885b5939a0a71"
+        },
+        "full": {
+          "path": "full/fish/spangled_emperor.webp",
+          "bytes": 28256,
+          "sha256": "12fbd01918891c4172c24592fafa7303ce124be11c9a771664853abea9f910de"
         }
       }
     },
@@ -3962,17 +4067,17 @@
       }
     },
     "fish/zolotistiy_shiponog.png": {
-      "source_sha256": "587c2b1d1605e502714313c1cac44608b0ec837362b04c3035c2d042a432722b",
+      "source_sha256": "0c54aa90630770bd8afd0c6dd8b48f97ca4e66a026164b98838d4f5b6921bf0f",
       "variants": {
         "thumb": {
           "path": "thumb/fish/zolotistiy_shiponog.webp",
-          "bytes": 5816,
-          "sha256": "6ed6d5b7724b3c6822fa65ca4485c40155c551e506dc35b1987116c047330e06"
+          "bytes": 6306,
+          "sha256": "f5c013647f001180c17e58297d0aba42287e5f5e3e0b7969a6821184e1cfca9a"
         },
         "full": {
           "path": "full/fish/zolotistiy_shiponog.webp",
-          "bytes": 29482,
-          "sha256": "a74b8c79b12444ddc4bf0e3a173b92fd2f437a3b8fbeb879bd70f70817209058"
+          "bytes": 34100,
+          "sha256": "3443b323f6ca7ec556ab58c21208f47c688bc1398854afb86f44b2e0f4a82a9c"
         }
       }
     },
@@ -5782,12 +5887,12 @@
       }
     },
     "backgrounds/afsluitdijk_fish_migration_river.png": {
-      "source_sha256": "f502380ebfb4344d653c0348a5acf35cadfe6c9fdde23136d2522fe26f49d1e2",
+      "source_sha256": "9e05568b8ba5f1e3991c8ca437b8d805a4ab641579a42de5904bb858bb63b9ea",
       "variants": {
         "thumb": {
           "path": "thumb/backgrounds/afsluitdijk_fish_migration_river.webp",
-          "bytes": 42634,
-          "sha256": "c228c3e355b9f1cfba491a7fed91f54162807594f53db1e4209d9239df18993d"
+          "bytes": 19516,
+          "sha256": "bd67822db504cf679f6d74c4e81102637eb1aaeaa2abbc8137fbbd97bbb6a94b"
         }
       }
     },
@@ -5802,12 +5907,12 @@
       }
     },
     "backgrounds/columbia_river_gorge_bonneville_dam.png": {
-      "source_sha256": "faa11f29aca79bc5e00d4a9c83931f684ee532dd0f42f1eb156768ced5c99eb9",
+      "source_sha256": "52b9323becd71b70ac1e6ea9d9a64d12fb342602294361e8d567d60d540067e5",
       "variants": {
         "thumb": {
           "path": "thumb/backgrounds/columbia_river_gorge_bonneville_dam.webp",
-          "bytes": 46916,
-          "sha256": "c7f0f946b1227c43351c56c0b0024d2fc8134fb844ed3d4e808de491c749f49a"
+          "bytes": 33400,
+          "sha256": "0757d89b723692629d181788badc5ec5379768ee9d2ad2339a92aee6d94c679f"
         }
       }
     },
@@ -5838,6 +5943,16 @@
           "path": "thumb/backgrounds/flooded_forest.webp",
           "bytes": 15638,
           "sha256": "442998b8d2083ccbae6e8f365d5a71d25126e6c68f2130d5a4ceaec5ae735071"
+        }
+      }
+    },
+    "backgrounds/heron_island.png": {
+      "source_sha256": "6a2aaaa30c7f3a1efa879a765eeb707a7ad09854f1d6dd376bf6c0f2bba494fd",
+      "variants": {
+        "thumb": {
+          "path": "thumb/backgrounds/heron_island.webp",
+          "bytes": 21648,
+          "sha256": "abbfbc5aa41abb8279180b4a3933788c39750ccbf8c75ae5556631df8cc587c1"
         }
       }
     },
@@ -5892,22 +6007,22 @@
       }
     },
     "backgrounds/porto_amolar.png": {
-      "source_sha256": "f273096def4968bcf7a86c19ea7604c3cb81a07bdd10611b234bd1c6a74dae07",
+      "source_sha256": "5e635718370775d40acb9df0358b09ace723b1413977cf4928b5f8369075b675",
       "variants": {
         "thumb": {
           "path": "thumb/backgrounds/porto_amolar.webp",
-          "bytes": 51378,
-          "sha256": "4d1fb92635ee56a622575bb565bd520e63d7aeb386af300f9c9afdecd77eb9c3"
+          "bytes": 30362,
+          "sha256": "4efc6aa1bdc9f207f808a1ace6d352ffc3df679fb8b0cd6b5d26051303e5be47"
         }
       }
     },
     "backgrounds/poyang_lake_wetlands.png": {
-      "source_sha256": "2f519b5a761584b7866b2a96ed389271492dbb9906f5abde88f848dec71b8205",
+      "source_sha256": "aa775efd0cbdfa18a288e883fc6ab696583e648b70f05dc039494b624cc8b46c",
       "variants": {
         "thumb": {
           "path": "thumb/backgrounds/poyang_lake_wetlands.webp",
-          "bytes": 27066,
-          "sha256": "f80e51b17ad57fbf629fbc54eac074308fe256a5da4196f582175d79a3e27ac6"
+          "bytes": 22258,
+          "sha256": "4bc1d69993a1188fcd9a67d3606a64ffd04ad27b2ad4a07c24c1d34e5689086f"
         }
       }
     },
@@ -5951,16 +6066,6 @@
         }
       }
     },
-    "backgrounds/south_american_rivers.png": {
-      "source_sha256": "37a6ff9ccf3a8cd406dd9b9e0f2b2fa6ba39093e4926ce50a1af0649b6f56cfc",
-      "variants": {
-        "thumb": {
-          "path": "thumb/backgrounds/south_american_rivers.webp",
-          "bytes": 46628,
-          "sha256": "f757d2d8089d15468789fe48f4df6f699e72f07002daacbf681ca97211af6381"
-        }
-      }
-    },
     "backgrounds/swamp.png": {
       "source_sha256": "57d4021b84732d1f56ea1e331aacc52a7ac2e5eba0721a0187e0e06454ccfdc4",
       "variants": {
@@ -5972,12 +6077,12 @@
       }
     },
     "backgrounds/tasaki_kannon.png": {
-      "source_sha256": "4ecc3e19c4949bf1b67b09f976e6744e78fe619f569f78bec60e76fec8307e76",
+      "source_sha256": "e2c9a72403773448ce3b78e8ff2b7388e584cc446c1ff569f5871dafe60ad836",
       "variants": {
         "thumb": {
           "path": "thumb/backgrounds/tasaki_kannon.webp",
-          "bytes": 51984,
-          "sha256": "23f50f67c3a6132efdb897d50139c10b812023ff70ea3e8aae18454cd7ed2f66"
+          "bytes": 36054,
+          "sha256": "6d9ea99e2782c51876e1e95d6a706c37f14c8ebb03957f1b641d87dbabaa3419"
         }
       }
     }

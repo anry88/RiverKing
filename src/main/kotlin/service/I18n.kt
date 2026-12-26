@@ -1,6 +1,12 @@
 package service
 
+import kotlinx.serialization.json.Json
+
 object I18n {
+    private val fishNamesRu by lazy {
+        checkNotNull(I18n::class.java.getResourceAsStream("/fish-names-ru.json"))
+            .bufferedReader().use { Json.decodeFromString<Map<String, String>>(it.readText()) }
+    }
     private val fish = mapOf(
         "Плотва" to "Roach",
         "Окунь" to "Perch",
@@ -104,12 +110,20 @@ object I18n {
         "Пати" to "Pati",
         "Жау" to "Jau",
         "Японская скумбрия" to "Chub Mackerel",
+        "Скумбрия японская" to "Chub Mackerel",
         "Красный пагр" to "Red Seabream",
         "Японская сабля-рыба" to "Japanese Cutlassfish",
         "Полосатый ножезуб" to "Barred Knifejaw",
         "Жёлтохвостая лакедра" to "Japanese Amberjack",
         "Длиннозубый групер" to "Longtooth Grouper",
         "Японский латес" to "Japanese Lates",
+        "Талассома лунная" to "Moon Wrasse",
+        "Рыба-носорог однорогая" to "Bluespine Unicornfish",
+        "Рыба-ёж длинноиглая" to "Longspine Porcupinefish",
+        "Летрин звёздчатый" to "Spangled Emperor",
+        "Луциан трёхполосый" to "Red Emperor",
+        "Групер гигантский" to "Queensland Grouper",
+        "Акула-молот гигантская" to "Great Hammerhead",
         "Тетра неоновая" to "Neon Tetra",
         "Тернеция чёрная" to "Black Skirt Tetra",
         "Рыба-лист амазонская" to "Amazon Leaf Fish",
@@ -289,6 +303,7 @@ object I18n {
         "Реки Южной Америки" to "South American Rivers",
         "Порту-Амолар" to "Porto Amolar",
         "Тасаки-Каннон" to "Tasaki Kannon",
+        "Остров Херон" to "Heron Island",
         "Ущелье реки Колумбия" to "Columbia River Gorge",
     )
 
@@ -443,6 +458,10 @@ object I18n {
     )
 
     fun fish(name: String, lang: String) = if (lang == "en") fish[name] ?: name else name
+
+    fun fishDisplayName(name: String, lang: String): String =
+        if (lang == "en") fish[name] ?: fishNamesRu[name]?.let(fish::get) ?: name else fishNamesRu[name] ?: name
+
     fun location(name: String, lang: String) = if (lang == "en") locations[name] ?: name else name
     fun tournamentMetric(metric: String, lang: String): String {
         val normalized = metric.lowercase()

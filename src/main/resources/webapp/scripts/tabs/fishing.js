@@ -530,7 +530,7 @@ function FishingOverlayToggle({ label, checked, onClick, className = '' }) {
 function buildFishingOutcomeLines(result) {
   if (!result) return [];
   const lines = [
-    `${t('catch')} ${result.fish} — ${Number(result.weight || 0).toFixed(2)} ${t('kg')}`
+    `${t('catch')} ${translateFish(result.fish)} — ${Number(result.weight || 0).toFixed(2)} ${t('kg')}`
   ];
   if (result.newFish) lines.push(t('new'));
   if (typeof result.coins === 'number') {

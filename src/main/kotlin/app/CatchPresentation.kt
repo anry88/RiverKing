@@ -120,12 +120,20 @@ private val FISH_IMAGE_PATHS = mapOf(
     "Пати" to "webapp/assets/fish/pati.png",
     "Жау" to "webapp/assets/fish/jau.png",
     "Японская скумбрия" to "webapp/assets/fish/chub_mackerel.png",
+    "Скумбрия японская" to "webapp/assets/fish/chub_mackerel.png",
     "Красный пагр" to "webapp/assets/fish/red_seabream.png",
     "Японская сабля-рыба" to "webapp/assets/fish/japanese_cutlassfish.png",
     "Полосатый ножезуб" to "webapp/assets/fish/barred_knifejaw.png",
     "Жёлтохвостая лакедра" to "webapp/assets/fish/japanese_amberjack.png",
     "Длиннозубый групер" to "webapp/assets/fish/longtooth_grouper.png",
     "Японский латес" to "webapp/assets/fish/japanese_lates.png",
+    "Талассома лунная" to "webapp/assets/fish/moon_wrasse.png",
+    "Рыба-носорог однорогая" to "webapp/assets/fish/bluespine_unicornfish.png",
+    "Рыба-ёж длинноиглая" to "webapp/assets/fish/longspine_porcupinefish.png",
+    "Летрин звёздчатый" to "webapp/assets/fish/spangled_emperor.png",
+    "Луциан трёхполосый" to "webapp/assets/fish/red_emperor_snapper.png",
+    "Групер гигантский" to "webapp/assets/fish/queensland_grouper.png",
+    "Акула-молот гигантская" to "webapp/assets/fish/great_hammerhead.png",
     "Тетра неоновая" to "webapp/assets/fish/tetra_neonovaya.png",
     "Тернеция чёрная" to "webapp/assets/fish/tetra_chernaya.png",
     "Рыба-лист амазонская" to "webapp/assets/fish/ryba_list_amazonskaya.png",
@@ -289,23 +297,23 @@ private val FISH_IMAGE_PATHS = mapOf(
 
 private val LOCATION_BACKGROUNDS = run {
     val base = mapOf(
-        "Пруд" to "webapp/assets/originals/backgrounds/pond.png",
-        "Река" to "webapp/assets/originals/backgrounds/river.png",
-        "Озеро" to "webapp/assets/originals/backgrounds/lake.png",
-        "Болото" to "webapp/assets/originals/backgrounds/swamp.png",
-        "Горная река" to "webapp/assets/originals/backgrounds/mountain_river.png",
-        "Водохранилище" to "webapp/assets/originals/backgrounds/reservoir.png",
-        "Дельта реки" to "webapp/assets/originals/backgrounds/river_delta.png",
-        "Прибрежье моря" to "webapp/assets/originals/backgrounds/sea_coast.png",
-        "Фьорд" to "webapp/assets/originals/backgrounds/fjord.png",
-        "Открытый океан" to "webapp/assets/originals/backgrounds/open_ocean.png",
-        "Русло Амазонки" to "webapp/assets/originals/backgrounds/amazon_riverbed.png",
-        "Игапо, затопленный лес" to "webapp/assets/originals/backgrounds/flooded_forest.png",
-        "Мангровые заросли" to "webapp/assets/originals/backgrounds/mangroves.png",
-        "Коралловые отмели" to "webapp/assets/originals/backgrounds/coral_flats.png",
-        "Реки Южной Америки" to "webapp/assets/backgrounds/south_american_rivers.png",
+        "Пруд" to "webapp/assets/backgrounds/pond.png",
+        "Река" to "webapp/assets/backgrounds/river.png",
+        "Озеро" to "webapp/assets/backgrounds/lake.png",
+        "Болото" to "webapp/assets/backgrounds/swamp.png",
+        "Горная река" to "webapp/assets/backgrounds/mountain_river.png",
+        "Водохранилище" to "webapp/assets/backgrounds/reservoir.png",
+        "Дельта реки" to "webapp/assets/backgrounds/river_delta.png",
+        "Прибрежье моря" to "webapp/assets/backgrounds/sea_coast.png",
+        "Фьорд" to "webapp/assets/backgrounds/fjord.png",
+        "Открытый океан" to "webapp/assets/backgrounds/open_ocean.png",
+        "Русло Амазонки" to "webapp/assets/backgrounds/amazon_riverbed.png",
+        "Игапо, затопленный лес" to "webapp/assets/backgrounds/flooded_forest.png",
+        "Мангровые заросли" to "webapp/assets/backgrounds/mangroves.png",
+        "Коралловые отмели" to "webapp/assets/backgrounds/coral_flats.png",
         "Порту-Амолар" to "webapp/assets/backgrounds/porto_amolar.png",
         "Тасаки-Каннон" to "webapp/assets/backgrounds/tasaki_kannon.png",
+        "Остров Херон" to "webapp/assets/backgrounds/heron_island.png",
         "Ущелье реки Колумбия" to "webapp/assets/backgrounds/columbia_river_gorge_bonneville_dam.png",
         "Columbia River Gorge" to "webapp/assets/backgrounds/columbia_river_gorge_bonneville_dam.png",
     )
@@ -471,12 +479,7 @@ fun generateCatchImage(
 ): ByteArray? {
     val path = FISH_IMAGE_PATHS[fishInternalName] ?: return null
     val classLoader = Thread.currentThread().contextClassLoader
-    val originalPath = path.replace("webapp/assets/fish/", "webapp/assets/originals/fish/")
-    // Fall back to the regular fish asset when a catch-card original was not shipped,
-    // so a missing source never silently degrades a catch to a text-only reply.
-    val fishStream = classLoader.getResourceAsStream(originalPath)
-        ?: classLoader.getResourceAsStream(path)
-        ?: return null
+    val fishStream = classLoader.getResourceAsStream(path) ?: return null
     fishStream.use { stream ->
         val fishImage = ImageIO.read(stream) ?: return null
         val size = 1024

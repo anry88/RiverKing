@@ -28,10 +28,15 @@ import io.ktor.server.plugins.doublereceive.DoubleReceive
 import io.ktor.server.testing.testApplication
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
 import org.jetbrains.exposed.sql.SortOrder
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.insert
@@ -58,10 +63,13 @@ import support.AndroidReleaseFixture
 import support.testEnv
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
+import java.nio.file.Path
+import java.time.Clock
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.ZoneOffset
 import java.time.temporal.TemporalAdjusters
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
@@ -723,6 +731,167 @@ class AuthRoutesTest {
     }
 
     @Test
+    fun `Heron Island opens at midnight and restores regular fishing when it ends`() = testApplication {
+        val env = testEnv("heron-island-event").copy(
+            botToken = "test-bot-token",
+            botName = "river_king_bot",
+            devMode = false,
+        )
+        val january = readEventManifest("2027-01-heron-island/event.json")
+        val december = readEventManifest("2026-12-japan/tasaki-kannon/event.json")
+        val start = Instant.parse(january.getValue("start").jsonPrimitive.content)
+        val end = Instant.parse(january.getValue("end").jsonPrimitive.content)
+        assertEquals(Instant.parse("2027-01-01T00:00:00Z"), start)
+        assertEquals(Instant.parse("2027-02-01T00:00:00Z"), end)
+        val clock = object : Clock() {
+            @Volatile var now = start.minusMillis(1)
+            override fun getZone(): ZoneId = ZoneOffset.UTC
+            override fun withZone(zone: ZoneId): Clock = Clock.fixed(now, zone)
+            override fun instant(): Instant = now
+        }
+        application {
+            installAuthTestModule(env, clock = clock)
+            adminApiRoutes(env)
+        }
+        val player = registerPasswordUser(client, "angler.heron", "password123", language = "ru")
+        val catalog = client.get("/api/admin/catalog") {
+            bearerAuth(env.adminApiToken)
+            androidClientHeaders()
+        }
+        assertEquals(HttpStatusCode.OK, catalog.status)
+        val fishByLabel = json.parseToJsonElement(catalog.bodyAsText()).jsonObject.getValue("eventFish").jsonArray
+            .map { it.jsonObject }
+            .associate { it.getValue("label").jsonPrimitive.content to it.getValue("id").jsonPrimitive.content.toLong() }
+
+        suspend fun importEvent(manifest: JsonObject): Long {
+            val payload = buildJsonObject {
+                listOf("nameRu", "nameEn", "imagePath").forEach { put(it, manifest.getValue(it)) }
+                put("castZone", manifest["castZone"] ?: JsonNull)
+                put("startTime", Instant.parse(manifest.getValue("start").jsonPrimitive.content).toEpochMilli())
+                put("endTime", Instant.parse(manifest.getValue("end").jsonPrimitive.content).toEpochMilli())
+                put("fish", buildJsonArray {
+                    manifest.getValue("fish").jsonArray.forEach { item ->
+                        val fish = item.jsonObject
+                        val label = "${fish.getValue("name").jsonPrimitive.content} (${fish.getValue("rarity").jsonPrimitive.content})"
+                        add(buildJsonObject {
+                            put("fishId", fishByLabel.getValue(label))
+                            put("weight", fish.getValue("weight"))
+                        })
+                    }
+                })
+                for (category in listOf("weightPrizes", "countPrizes", "fishPrizes")) {
+                    val prizes = manifest.getValue(category).jsonObject
+                    put(category, buildJsonObject {
+                        put("prizePlaces", prizes.getValue("prizePlaces"))
+                        put("prizesJson", prizes.getValue("prizes").toString())
+                    })
+                }
+            }
+            val response = client.post("/api/admin/events") {
+                bearerAuth(env.adminApiToken)
+                androidClientHeaders()
+                header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+                setBody(payload.toString())
+            }
+            val body = response.bodyAsText()
+            assertEquals(HttpStatusCode.Created, response.status, body)
+            return json.parseToJsonElement(body).jsonObject.getValue("id").jsonPrimitive.content.toLong()
+        }
+
+        val decemberId = importEvent(december)
+        val januaryId = importEvent(january)
+        val januaryFish = january.getValue("fish").jsonArray.map { it.jsonObject.getValue("name").jsonPrimitive.content }
+        assertEquals(37, januaryFish.size)
+        assertEquals(januaryFish.size, SpecialEventService().fishSpecs(januaryId).size)
+        val newFish = mapOf(
+            "Талассома лунная" to "common",
+            "Рыба-носорог однорогая" to "uncommon",
+            "Рыба-ёж длинноиглая" to "uncommon",
+            "Летрин звёздчатый" to "rare",
+            "Луциан трёхполосый" to "epic",
+            "Групер гигантский" to "mythic",
+            "Акула-молот гигантская" to "legendary",
+        )
+        assertTrue(januaryFish.containsAll(newFish.keys))
+        newFish.forEach { (name, rarity) ->
+            assertNotNull(generateCatchImage(
+                fishInternalName = name,
+                locationInternalName = "Остров Херон",
+                displayFishName = name,
+                weightKg = 1.0,
+                rarity = rarity,
+                lang = "ru",
+            ), name)
+        }
+        suspend fun getPlayer(path: String) = client.get(path) {
+            bearerAuth(player.accessToken)
+            androidClientHeaders()
+        }
+        suspend fun postPlayer(path: String, payload: String? = null) = client.post(path) {
+            bearerAuth(player.accessToken)
+            androidClientHeaders()
+            if (payload != null) {
+                header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+                setBody(payload)
+            }
+        }
+        suspend fun eventId(path: String): Long {
+            val response = getPlayer(path)
+            assertEquals(HttpStatusCode.OK, response.status)
+            return json.parseToJsonElement(response.bodyAsText()).jsonObject.getValue("event").jsonObject
+                .getValue("id").jsonPrimitive.content.toLong()
+        }
+
+        assertEquals(decemberId, eventId("/api/events/current"))
+        val fishing = FishingService(clock)
+        fishing.addCoins(player.user.id, ClubService.CREATE_COST_COINS.toInt())
+        addProgressWeight(player.user.id, ClubService.MIN_CREATE_WEIGHT_KG + 25.0)
+        ClubService().createClub(player.user.id, "Heron Test Club")
+
+        clock.now = start
+        assertEquals(januaryId, eventId("/api/events/current"))
+        assertEquals(decemberId, eventId("/api/events/previous"))
+        val decemberLocation = assertNotNull(SpecialEventService().eventLocationId(decemberId))
+        assertEquals(HttpStatusCode.Forbidden, postPlayer("/api/location/$decemberLocation").status)
+        val profile = json.parseToJsonElement(getPlayer("/api/me").bodyAsText()).jsonObject
+        val locations = profile.getValue("locations").jsonArray.map { it.jsonObject }
+        val eventLocation = locations.first()
+        val regularLocation = locations.first {
+            it["isEvent"]?.jsonPrimitive?.boolean != true && it.getValue("unlocked").jsonPrimitive.boolean
+        }
+        assertEquals(januaryId, eventLocation.getValue("eventId").jsonPrimitive.content.toLong())
+        assertEquals("Остров Херон", eventLocation.getValue("name").jsonPrimitive.content)
+        val background = client.get("/event-assets/heron_island.png")
+        assertEquals(HttpStatusCode.OK, background.status)
+        assertEquals(ContentType.Image.PNG.toString(), background.headers[HttpHeaders.ContentType])
+        val locationId = eventLocation.getValue("id").jsonPrimitive.content.toLong()
+        assertEquals(HttpStatusCode.NoContent, postPlayer("/api/location/$locationId").status)
+        assertEquals(HttpStatusCode.OK, postPlayer("/api/start-cast").status)
+        val hook = postPlayer("/api/hook", """{"wait":10,"reaction":0.0}""")
+        assertEquals(HttpStatusCode.OK, hook.status)
+        assertTrue(json.parseToJsonElement(hook.bodyAsText()).jsonObject.getValue("success").jsonPrimitive.boolean)
+        val catch = postPlayer("/api/cast", """{"wait":10,"reaction":0.0,"success":true}""")
+        assertEquals(HttpStatusCode.OK, catch.status)
+        val fish = json.parseToJsonElement(catch.bodyAsText()).jsonObject.getValue("catch").jsonObject
+        assertTrue(fish.getValue("fish").jsonPrimitive.content in januaryFish)
+        assertEquals("Остров Херон", fish.getValue("location").jsonPrimitive.content)
+        val catchId = fish.getValue("id").jsonPrimitive.content.toLong()
+        val card = getPlayer("/api/catches/$catchId/card")
+        assertEquals(HttpStatusCode.OK, card.status)
+        assertEquals(ContentType.Image.PNG.toString(), card.headers[HttpHeaders.ContentType])
+        assertEquals("Остров Херон", SpecialEventService().leaderboard(januaryId, player.user.id)?.event?.nameRu)
+        assertEquals(catchId, SpecialEventService().leaderboard(januaryId, player.user.id)?.mineFish?.catchId)
+
+        clock.now = end
+        assertEquals(HttpStatusCode.NoContent, getPlayer("/api/events/current").status)
+        assertEquals(januaryId, eventId("/api/events/previous"))
+        assertEquals(HttpStatusCode.Forbidden, postPlayer("/api/location/$locationId").status)
+        val restoredProfile = json.parseToJsonElement(getPlayer("/api/me").bodyAsText()).jsonObject
+        assertEquals(regularLocation.getValue("id"), restoredProfile.getValue("locationId"))
+        assertEquals(HttpStatusCode.OK, postPlayer("/api/start-cast").status)
+    }
+
+    @Test
     fun `me shows event location locked until user joins a club`() = testApplication {
         val env = testEnv("event-location-in-me").copy(
             botToken = "test-bot-token",
@@ -1056,14 +1225,18 @@ class AuthRoutesTest {
     private fun Application.installAuthTestModule(
         env: Env,
         playPurchaseVerifier: PlayPurchaseVerifier? = null,
+        clock: Clock = Clock.systemUTC(),
     ) {
         install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true }) }
         install(DoubleReceive)
         installSessions(env)
         DB.init(env)
-        apiRoutes(env, playPurchaseVerifier)
+        apiRoutes(env, playPurchaseVerifier, clock = clock)
         publicPagesRoutes(env)
     }
+
+    private fun readEventManifest(file: String): JsonObject =
+        json.parseToJsonElement(Path.of("docs/events", file).toFile().readText()).jsonObject
 
     private suspend fun registerPasswordUser(
         client: io.ktor.client.HttpClient,
