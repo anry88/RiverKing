@@ -1,5 +1,5 @@
 {
-  "revision": "607959fea3e6",
+  "revision": "661c0ab30423",
   "entries": {
     "fish/akula_mako.png": {
       "source_sha256": "0074b9070dd83bf99c34c122ea847d5690ed98e74f3743cf69b02eff8f95886a",
@@ -1517,17 +1517,17 @@
       }
     },
     "fish/koi_doitsu.png": {
-      "source_sha256": "16c62cac49352ff9f94896306230e4e6681290fd0066f5cb03983fea771f7b07",
+      "source_sha256": "f56ec8f982c423323e4abb6b210faab76220b0fffa93b7caa90e7b4f96ab20ef",
       "variants": {
         "thumb": {
           "path": "thumb/fish/koi_doitsu.webp",
-          "bytes": 5208,
-          "sha256": "f85f9d1a0467ba12abf36dedb3829cd2b718093896af8c30a9fcab997bbc5020"
+          "bytes": 5068,
+          "sha256": "32ea65912023d26c57e535b14d1f81be5bc7ab2ab6079b1061f97b40f10ce575"
         },
         "full": {
           "path": "full/fish/koi_doitsu.webp",
-          "bytes": 18540,
-          "sha256": "7d14c1eee9ecf15019087676a9163f52c6aa036e961ba582b88c231880b983b6"
+          "bytes": 19670,
+          "sha256": "7e35db9ff0b7df49c8a9a228c1e198978e824dbfb8d3780c89eb18c8f9170ee9"
         }
       }
     },
