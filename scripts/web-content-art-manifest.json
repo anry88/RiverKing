@@ -1,5 +1,5 @@
 {
-  "revision": "36cc75b95dcb",
+  "revision": "7b2130cafc92",
   "entries": {
     "fish/akula_mako.png": {
       "source_sha256": "0074b9070dd83bf99c34c122ea847d5690ed98e74f3743cf69b02eff8f95886a",
@@ -1622,17 +1622,17 @@
       }
     },
     "fish/koi_hirenaga_hariwake.png": {
-      "source_sha256": "96c78a7d905c4990303f31f4861a173902e91b2c69dbd56d246980c1f09aaf1b",
+      "source_sha256": "fd66e3a29f4931317a53c8bb41859cf1e8aeeeac506cee2167ec0d67d959a5ce",
       "variants": {
         "thumb": {
           "path": "thumb/fish/koi_hirenaga_hariwake.webp",
-          "bytes": 6274,
-          "sha256": "638a441a3a282e369c81a5e983cf0d6da4d02ee6b588ce4dacc99f8ea6b43d63"
+          "bytes": 4900,
+          "sha256": "7bd9ef581aa14e74d95a716e146c738ff2918a638044b7a93596f76477a151dc"
         },
         "full": {
           "path": "full/fish/koi_hirenaga_hariwake.webp",
-          "bytes": 25686,
-          "sha256": "2592164617626b3c8873d0d2f6da98e5bce2cde1bc5a1607d63a524888fada7f"
+          "bytes": 19922,
+          "sha256": "2ecd2eb00ae64eeeffd378f2efbd1e7df3dd6c25daef39fc1b22d16d1e7927bc"
         }
       }
     },
