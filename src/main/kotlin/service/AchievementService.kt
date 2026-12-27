@@ -168,9 +168,12 @@ object AchievementService {
     private val legendaryFisherThresholds = listOf(0, 1, 5, 25, 50)
     private val travelerThresholds = listOf(1, 3, 6, 10, 14)
     private val trophyHunterThresholds = listOf(0, 1, 10, 100, 1000)
-    private val koiThresholds = listOf(0, 1, 3, 8, 16).map { original ->
-        ceil(original * koiFishNames.size / 16.0).toInt()
-    }
+    private val koiThresholds = listOf(
+        0, 1,
+        ceil(koiFishNames.size * 3 / 16.0).toInt(),
+        ceil(koiFishNames.size / 2.0).toInt(),
+        koiFishNames.size,
+    )
     private val tournamentWinnerThresholds = listOf(0, 1, 5, 25, 50)
     private val eventLaureateThresholds = listOf(0, 1, 3, 6, 10)
     private val dailyRatingStarThresholds = listOf(0, 1, 10, 50, 100)
@@ -379,10 +382,8 @@ object AchievementService {
         }
     }
 
-    private fun locationThresholds(loc: LocationAchievementData): List<Int> {
-        val fishCount = loc.fishCount
-        // Pond bronze originally required one of the 35 fish.
-        val bronze = if (loc.code == "pond_all_fish") ceil(fishCount / 35.0).toInt() else 1
+    private fun locationThresholds(fishCount: Int): List<Int> {
+        val bronze = 1
         val silver = ceil(fishCount * 0.35).toInt().coerceAtMost(fishCount)
         val gold = ceil(fishCount * 0.7).toInt().coerceAtMost(fishCount)
         return listOf(0, bronze, silver, gold, fishCount)
@@ -395,7 +396,7 @@ object AchievementService {
 
     private fun buildLocationAchievements(): List<AchievementDefinition> = locationAchievementData().map { loc ->
         val locNameEn = I18n.location(loc.locationName, "en")
-        val thresholds = locationThresholds(loc)
+        val thresholds = locationThresholds(loc.fishCount)
         val rewards = locationRewards(loc.waters)
         AchievementDefinition(
             code = loc.code,
