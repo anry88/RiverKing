@@ -56,6 +56,17 @@ operator-provided event images are separate.
 
 ## Fish illustrations
 
+The [RIV-74 inventory and repaint plan](riv-74.md) lists the approved style
+references, the first 25 replacements and the remaining species by group.
+Use [Cubera](../src/main/resources/webapp/assets/fish/kubera.png) as the line
+weight reference. Apply a thin, continuous, locally tinted dark contour to
+the body and fin edges. It should separate the silhouette from both pale and
+dark water at 96 CSS pixels without a heavy black rim or a white halo. Keep
+inner strokes lighter. Attach Cubera alongside the Heron and early references
+when matching the new outline. Use the old artwork only for species shape and
+markings. Check fine features such as paired barbels against the species
+anatomy and ensure they remain distinct at phone size.
+
 - Attach a Heron Island fish and an early fish to each fish request. Use the
   [moon wrasse](../src/main/resources/webapp/assets/fish/moon_wrasse.png) for
   a long silhouette and bright markings, the
