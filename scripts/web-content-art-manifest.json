@@ -1,5 +1,5 @@
 {
-  "revision": "e46499d4bb53",
+  "revision": "b2b5ee86191c",
   "entries": {
     "fish/akula_mako.png": {
       "source_sha256": "0074b9070dd83bf99c34c122ea847d5690ed98e74f3743cf69b02eff8f95886a",
@@ -197,17 +197,17 @@
       }
     },
     "fish/aravana_chernaya.png": {
-      "source_sha256": "27a5094dcbd0e470faf9b8348bf951edcb6af7584676f132e07b46a8ea5db806",
+      "source_sha256": "17b95bb69de85ef3f76bcc98d4af878eb60a12cca253faa66fca3f503e167aec",
       "variants": {
         "thumb": {
           "path": "thumb/fish/aravana_chernaya.webp",
-          "bytes": 3744,
-          "sha256": "a2490c70366eb267bfabb47793a96aa60741482455641917ff68258440df367a"
+          "bytes": 3904,
+          "sha256": "4ed394ded4a65c49a5f6f3087ac10b4f1b9c1a82e6a3fc794829a0f856cef72a"
         },
         "full": {
           "path": "full/fish/aravana_chernaya.webp",
-          "bytes": 15316,
-          "sha256": "8c216a4d05739d459240019b27d35ed15f9107196625a0e0ed0c950751151d6d"
+          "bytes": 17192,
+          "sha256": "91f756a20d63d1d038c93e3bfa1fe559b8681a3c77fc03b79d2a58cc679b8c1a"
         }
       }
     },
