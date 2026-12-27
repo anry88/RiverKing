@@ -27,6 +27,22 @@ object CastZoneCodec {
         encodeDefaults = true
     }
 
+    // Normalized against the full 3:2 Igapó scene. Leave room for the roots on both banks.
+    private val igapoZone = CastZoneDTO(
+        listOf(
+            CastZonePointDTO(0.04, 0.56),
+            CastZonePointDTO(0.36, 0.55),
+            CastZonePointDTO(0.57, 0.52),
+            CastZonePointDTO(0.80, 0.55),
+            CastZonePointDTO(0.96, 0.56),
+            CastZonePointDTO(0.96, 0.92),
+            CastZonePointDTO(0.04, 0.92),
+        )
+    )
+
+    fun forRegularLocation(name: String, raw: String?): CastZoneDTO? =
+        decode(raw) ?: igapoZone.takeIf { name == "Игапо, затопленный лес" }
+
     fun encode(zone: CastZoneDTO?): String? = zone?.let {
         validate(it)
         json.encodeToString(it)

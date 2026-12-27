@@ -4,6 +4,7 @@ Services encapsulate business logic and database access through Exposed. Below a
 
 ## FishingService
 Manages the player lifecycle and fishing process.
+- The player and admin APIs use `CastZoneCodec.forRegularLocation` for ordinary fishing scenes. Igapó has a default polygon in full-image coordinates. A saved admin polygon takes precedence. Clearing it restores the default.
 - **Initialization and profile:** `createUser`, `ensureUserById`, and `ensureUserByTgId` manage shared player records; `setNickname`, `setLanguage`, `userLanguage`, and `displayName` update profile data.
 - **Inventory:** `listLures` and `listRods` return available lures and rods; `currentLureId`/`currentRodId` are read/updated inside `startCast` and `buyPackage`.
 - **Fishing:** `startCast`, `hook`, `catch` manage the cast→hook→catch flow; `hook` now stores the pending catch and returns the hooked fish plus tap goal, duration, and struggle intensity for both clients; `resetStaleCasting`, `resetCasting`, and `restoreCastingLuresOnStartup` clear stuck states without interrupting fresh active casts.

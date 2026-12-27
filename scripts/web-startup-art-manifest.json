@@ -30,10 +30,10 @@
     "bytes": 36696
   },
   "backgrounds/flooded_forest.png": {
-    "webp": "web-startup/backgrounds/flooded_forest-d6f4590c4aa7.webp",
-    "png_sha256": "b06d50bfc39ca43721d615be2e35d3013beb906c49d7fc677eea122395fb36c4",
-    "webp_sha256": "d6f4590c4aa779e09b6ed9432309d240573a72be30270d69ec1ce6108fc2c81e",
-    "bytes": 45322
+    "webp": "web-startup/backgrounds/flooded_forest-acbc78d08682.webp",
+    "png_sha256": "0dbc33066c6b01bb556e00a768985559acc41c463f729260ae3e019a3ed5f597",
+    "webp_sha256": "acbc78d08682fe1da31122a39f6196167798a8b8648022e59e77a23a2c84acc9",
+    "bytes": 95602
   },
   "backgrounds/heron_island.png": {
     "webp": "web-startup/backgrounds/heron_island-b0a572844090.webp",

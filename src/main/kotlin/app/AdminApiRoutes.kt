@@ -500,7 +500,7 @@ fun Application.adminApiRoutes(env: Env) {
                                 name = name,
                                 kind = "regular",
                                 imageUrl = adminLocationBackgrounds[name],
-                                castZone = CastZoneCodec.decode(row[Locations.castZoneJson]),
+                                castZone = CastZoneCodec.forRegularLocation(name, row[Locations.castZoneJson]),
                             )
                         }
 

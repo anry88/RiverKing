@@ -9,7 +9,7 @@
     "backgrounds/columbia_river_gorge_bonneville_dam.png": "web-startup/backgrounds/columbia_river_gorge_bonneville_dam-80fbe3cfef78.webp",
     "backgrounds/coral_flats.png": "web-startup/backgrounds/coral_flats-39be1aa574a7.webp",
     "backgrounds/fjord.png": "web-startup/backgrounds/fjord-838f9f099818.webp",
-    "backgrounds/flooded_forest.png": "web-startup/backgrounds/flooded_forest-d6f4590c4aa7.webp",
+    "backgrounds/flooded_forest.png": "web-startup/backgrounds/flooded_forest-acbc78d08682.webp",
     "backgrounds/heron_island.png": "web-startup/backgrounds/heron_island-b0a572844090.webp",
     "backgrounds/lake.png": "web-startup/backgrounds/lake-cdccdc85d463.webp",
     "backgrounds/mangroves.png": "web-startup/backgrounds/mangroves-7d6f41561aee.webp",
@@ -45,7 +45,7 @@
     "baits/squid_rings.png": "web-startup/baits/squid_rings-046a656bd316.webp",
   });
   // End generated startup art.
-  const CONTENT_ART_VERSION = '31d3a34cb8f4';
+  const CONTENT_ART_VERSION = 'ab2bd1e98af4';
   let startupWebpSupport;
   function canDecodeStartupWebp() {
     if (!startupWebpSupport) {

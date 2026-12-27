@@ -628,7 +628,7 @@ class FishingService(private val clock: Clock = Clock.systemUTC()) {
                 it[Locations.name],
                 unlock,
                 unlock <= total,
-                castZone = CastZoneCodec.decode(it[Locations.castZoneJson]),
+                castZone = CastZoneCodec.forRegularLocation(it[Locations.name], it[Locations.castZoneJson]),
             )
             }
         listOfNotNull(eventLocation) + regular

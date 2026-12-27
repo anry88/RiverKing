@@ -4041,7 +4041,6 @@ private fun tgStyleCastTarget(castSpot: FishingCastSpot, rodTipRelX: Float): Off
 }
 
 private fun defaultBackgroundAspect(location: String?): Float = when (location) {
-    "Игапо, затопленный лес", "Igapo Flooded Forest", "Flooded Forest",
     "Мангровые заросли", "Mangroves" -> 1f
     else -> 1.5f
 }
@@ -4399,7 +4398,7 @@ private fun proFishingSceneSpec(location: String?): ProFishingSceneSpec = when (
     "Дельта реки", "River Delta" -> ProFishingSceneSpec(minX = 0.04f, maxX = 0.82f, farY = 0.44f, nearY = 0.84f)
     "Прибрежье моря", "Sea Coast" -> ProFishingSceneSpec(minX = 0.03f, maxX = 0.82f, farY = 0.42f, nearY = 0.90f)
     "Русло Амазонки", "Amazon Riverbed" -> ProFishingSceneSpec(minX = 0.03f, maxX = 0.83f, farY = 0.51f, nearY = 0.90f)
-    "Игапо, затопленный лес", "Igapo Flooded Forest", "Flooded Forest" -> ProFishingSceneSpec(minX = 0.02f, maxX = 0.98f, farY = 0.48f, nearY = 0.92f)
+    "Игапо, затопленный лес", "Igapo Flooded Forest", "Flooded Forest" -> ProFishingSceneSpec(minX = 0.04f, maxX = 0.96f, farY = 0.56f, nearY = 0.92f)
     "Мангровые заросли", "Mangroves" -> ProFishingSceneSpec(minX = 0.02f, maxX = 0.96f, farY = 0.46f, nearY = 0.92f)
     "Коралловые отмели", "Coral Flats" -> ProFishingSceneSpec(minX = 0.04f, maxX = 0.97f, farY = 0.42f, nearY = 0.90f)
     "Фьорд", "Fjord" -> ProFishingSceneSpec(minX = 0.03f, maxX = 0.97f, farY = 0.53f, nearY = 0.92f)
