@@ -104,6 +104,10 @@ anatomy and ensure they remain distinct at phone size.
   markings. Exclude photographic textures, 3D rendering, scenery and cast
   shadows. Keep one illustration per species and preserve fish IDs and asset
   keys when repainting existing artwork.
+- Center wide fish on a square transparent canvas by adding equal padding
+  above and below. Preserve the proportions of the entire fish, including
+  the tail and barbels. Save the square source and export a 1024 × 1024
+  RGBA PNG. Check for clear margins on all four sides.
 - Compare old and new art beside both references at 96 CSS pixels in the catalog
   and on a full catch card. At small size check species and silhouette. At full
   size check the eye, jaw, contour, fin rays and light on the flank. If the first
