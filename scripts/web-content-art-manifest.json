@@ -1,5 +1,5 @@
 {
-  "revision": "b2b5ee86191c",
+  "revision": "cbd5167662d0",
   "entries": {
     "fish/akula_mako.png": {
       "source_sha256": "0074b9070dd83bf99c34c122ea847d5690ed98e74f3743cf69b02eff8f95886a",
@@ -812,17 +812,17 @@
       }
     },
     "fish/forel_ruchevaya.png": {
-      "source_sha256": "d79b41f79cccff89607a1fc46e9f3325090cd37700d4030480f11d1155c2be36",
+      "source_sha256": "9871fd4689685d5cd30bcb8aceef2c6200656de3987dcd2171db6e7d1494f9d5",
       "variants": {
         "thumb": {
           "path": "thumb/fish/forel_ruchevaya.webp",
-          "bytes": 3880,
-          "sha256": "ad9af6f8161735da3b6c5a056b885630a0c23332bb78a6172a7bde945d291c00"
+          "bytes": 4484,
+          "sha256": "294c662d5d591b7ee87c1e7dab36bf8b3e0b8a9228bb0e159681a83ee4c0b879"
         },
         "full": {
           "path": "full/fish/forel_ruchevaya.webp",
-          "bytes": 22904,
-          "sha256": "88ef769e56ab853c27bbb4565fae68ecbaa0a8ad990af92405dfa3c0f6bc9802"
+          "bytes": 20032,
+          "sha256": "6b97fa1b8de1bfbec41d43a475c8cd84e48be393b016a8a43a8d522f659b0a45"
         }
       }
     },
@@ -1307,17 +1307,17 @@
       }
     },
     "fish/karas.png": {
-      "source_sha256": "3850be86a3b76c8097f1d02804a2c344758572116befc0e45e0359f288a8416c",
+      "source_sha256": "29bafa19639f25f12f7dee413e6c34cd889c5510dfc17c9490155ecfed15e60d",
       "variants": {
         "thumb": {
           "path": "thumb/fish/karas.webp",
-          "bytes": 4494,
-          "sha256": "4a5b6e260152cf2db5229abb4db49939c1610c965fef05f5ea09d4c775fcc731"
+          "bytes": 4674,
+          "sha256": "10b76d8a1c32f25687be0c138306047717dec8170c319b2694395cbf164f020c"
         },
         "full": {
           "path": "full/fish/karas.webp",
-          "bytes": 25372,
-          "sha256": "a59ee48dfdb6df5abd39f7425ad4348513d18c9de85c44fc17fa547ebefe5f73"
+          "bytes": 18066,
+          "sha256": "949ad112a8be7ef788bf2ed4269a4e3016ba14647650140eae2360b6bd0eec0e"
         }
       }
     },
@@ -2417,17 +2417,17 @@
       }
     },
     "fish/okun.png": {
-      "source_sha256": "e7be660e0dd7178165da43e5e0722415c92183e18024fd895f1d03219aa30439",
+      "source_sha256": "74a47ea48dc126c670006cc8d21af9ea9e7523bc4b2db4b79e4ef75af97c3d0c",
       "variants": {
         "thumb": {
           "path": "thumb/fish/okun.webp",
-          "bytes": 4340,
-          "sha256": "492c67cfa1f85a2b74acaba816116b08413a5e0afc5d902add0181c0f64e0906"
+          "bytes": 5100,
+          "sha256": "91c91dcb3e8f22cfc309502cae8cd1e959ebfb53ace14f844614c7dcd62d5fad"
         },
         "full": {
           "path": "full/fish/okun.webp",
-          "bytes": 23290,
-          "sha256": "6137ac574bc73bb5f6e8d29fa22d5f59ec3c3cea506eace1d48c54f1227c978f"
+          "bytes": 21546,
+          "sha256": "67fe020559385df5cdb18e57843affc22e6e895697a53b213235635847e11f32"
         }
       }
     },
@@ -3497,17 +3497,17 @@
       }
     },
     "fish/sudak.png": {
-      "source_sha256": "4a23f30e2cf396786019c299b5094f2c7ee8608bfbfe3eab46414c004364bb00",
+      "source_sha256": "41fbf5c79912ac13676174e69a579c38d8e6644e2a765dd79328b4e61a482e1f",
       "variants": {
         "thumb": {
           "path": "thumb/fish/sudak.webp",
-          "bytes": 3968,
-          "sha256": "51c42e7a74e5b36d61bc5594b0239277c44d35c94a17f4dee99e20794f143089"
+          "bytes": 4230,
+          "sha256": "ff4e427a10ff5514f7ea7d927f3f7fb80212e900cebd582ce64ce516973c63f1"
         },
         "full": {
           "path": "full/fish/sudak.webp",
-          "bytes": 22116,
-          "sha256": "769c5841864dda283cb1c593bc1a2bc5e039999f9b3a390ed0862681e992138e"
+          "bytes": 18348,
+          "sha256": "aa2bffa41c974824bc821e98ae8646eaa9d2fee9e29c3135be0e4a1fa66c0f30"
         }
       }
     },
@@ -4052,17 +4052,17 @@
       }
     },
     "fish/zmeegolov_severniy.png": {
-      "source_sha256": "632ff1445f3025bd2ae3186697caf99ad1b8d5d82ada2e4a8477ac90c1206e83",
+      "source_sha256": "66f20f3f0e35ef7a034b78c4dac1a7ccb0ad11e5ed3835ce8284fc6a405d5c21",
       "variants": {
         "thumb": {
           "path": "thumb/fish/zmeegolov_severniy.webp",
-          "bytes": 3922,
-          "sha256": "94a843b6fa50b64f3cc7bc1cec61cb2b48c72142f3c67f5f6187766b4449b36e"
+          "bytes": 4274,
+          "sha256": "bfed46aa74296b0b64b4af989ffd838ba87a5ba667882aae8e49da091e05acec"
         },
         "full": {
           "path": "full/fish/zmeegolov_severniy.webp",
-          "bytes": 21340,
-          "sha256": "01b5299b234f9ad3b7a28fe25f06b7cc05d8cc6603a999f4887885c822c4838a"
+          "bytes": 18104,
+          "sha256": "717684b2a4aec04c6b89edb6ea2c90e6049e05bf43220cf787337f931aa94bdb"
         }
       }
     },
