@@ -45,7 +45,7 @@
     "baits/squid_rings.png": "web-startup/baits/squid_rings-046a656bd316.webp",
   });
   // End generated startup art.
-  const CONTENT_ART_VERSION = '1f83d85ecf4a';
+  const CONTENT_ART_VERSION = '9c8a315a5a20';
   let startupWebpSupport;
   function canDecodeStartupWebp() {
     if (!startupWebpSupport) {

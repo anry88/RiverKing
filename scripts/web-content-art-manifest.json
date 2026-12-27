@@ -1,5 +1,5 @@
 {
-  "revision": "1f83d85ecf4a",
+  "revision": "9c8a315a5a20",
   "entries": {
     "fish/akula_mako.png": {
       "source_sha256": "0074b9070dd83bf99c34c122ea847d5690ed98e74f3743cf69b02eff8f95886a",
@@ -3437,17 +3437,17 @@
       }
     },
     "fish/seld_tihookeanskaya.png": {
-      "source_sha256": "6a18b668a33888273f1ee2dd00378be6e9346c9214c5117bb0668df7949f02ce",
+      "source_sha256": "6196175bef9f1e8395c3df340c1d264d4461a3c847847998b03721f0367b8e57",
       "variants": {
         "thumb": {
           "path": "thumb/fish/seld_tihookeanskaya.webp",
-          "bytes": 3750,
-          "sha256": "7c7a8ff379932c301807eec8cd6b40868312dee01e5dd07fc500c5a98a357481"
+          "bytes": 4882,
+          "sha256": "fea62de093eef8f6f0278754e08ee6f82ea7f35e962bd660a36e35a4d4977b05"
         },
         "full": {
           "path": "full/fish/seld_tihookeanskaya.webp",
-          "bytes": 19618,
-          "sha256": "b4ff60e979a4d47065599345905c67ff796ebc3ebd5ed761e000f2aee008ea27"
+          "bytes": 21774,
+          "sha256": "34a82a05567abd65ebc217fa76224cf8e9ec94dd40e8bcf9c5c793471927abfc"
         }
       }
     },
