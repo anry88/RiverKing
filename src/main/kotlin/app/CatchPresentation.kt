@@ -223,6 +223,20 @@ private val FISH_IMAGE_PATHS = mapOf(
     "Карп кои (Госики)" to "webapp/assets/fish/koi_goshiki.png",
     "Карп кои (Кумонрю)" to "webapp/assets/fish/koi_kumonryu.png",
     "Карп кои (Дойцу-гои)" to "webapp/assets/fish/koi_doitsu.png",
+    "Карп кои (Кудзяку)" to "webapp/assets/fish/koi_kujaku.png",
+    "Карп кои (Отиба Сигурэ)" to "webapp/assets/fish/koi_ochiba_shigure.png",
+    "Карп кои (Мидори-гои)" to "webapp/assets/fish/koi_midori_goi.png",
+    "Карп кои (Сорагои)" to "webapp/assets/fish/koi_soragoi.png",
+    "Карп кои (Карасигои)" to "webapp/assets/fish/koi_karashigoi.png",
+    "Карп кои (Хадзиро)" to "webapp/assets/fish/koi_hajiro.png",
+    "Карп кои (Ки Уцури)" to "webapp/assets/fish/koi_ki_utsuri.png",
+    "Карп кои (Хи Уцури)" to "webapp/assets/fish/koi_hi_utsuri.png",
+    "Карп кои (Платиновый Огон)" to "webapp/assets/fish/koi_platinum_ogon.png",
+    "Карп кои (Бэни Кикокурю)" to "webapp/assets/fish/koi_beni_kikokuryu.png",
+    "Карп кои (Кикусуй)" to "webapp/assets/fish/koi_kikusui.png",
+    "Карп кои (Кин Ки Уцури)" to "webapp/assets/fish/koi_kin_ki_utsuri.png",
+    "Карп кои (Ака Мацуба)" to "webapp/assets/fish/koi_aka_matsuba.png",
+    "Карп кои (Хирэнага Харивакэ)" to "webapp/assets/fish/koi_hirenaga_hariwake.png",
     "Амур чёрный" to "webapp/assets/fish/cherniy_amur.png",
     "Жёлтый сомик" to "webapp/assets/fish/zheltyy_somik.png",
     "Амурский сом" to "webapp/assets/fish/amurskiy_som.png",
@@ -421,7 +435,7 @@ fun catchHashtags(catch: FishingService.CatchDTO): String {
     val rarityLabel = RARITY_LABELS["en"]?.get(catch.rarity) ?: catch.rarity
     val rarityValue = toHashtagValue(rarityLabel)
     val fishNameEn = toHashtagValue(I18n.fish(catch.fish, "en"))
-    val fishNameRu = toHashtagValue(I18n.fish(catch.fish, "ru"))
+    val fishNameRu = toHashtagValue(I18n.fishDisplayName(catch.fish, "ru"))
     return "#RiverKing #$rarityValue #$fishNameEn #$fishNameRu"
 }
 

@@ -91,6 +91,13 @@ anatomy and ensure they remain distinct at phone size.
   few brushed scale accents. Avoid chrome highlights, a dark grid around every
   scale, flat neon fills and photo textures. Keep dark fish legible on dark
   water. Preserve the local colors of each species.
+- For koi, let the pigment follow the curve of the body. Vary the size,
+  height and edges of flank patches. Avoid stamped circles, regular waves,
+  flame motifs and repeated diagonal brush marks. A Tancho crown is a
+  deliberate round marking. Paint overlapping scales flush with the body,
+  tapering towards the tail, with subtle relief across light and dark patches.
+  On smooth Doitsu fish, keep the low dorsal row and brushed skin texture.
+  Avoid raised plate-like scales and featureless gradients.
 - Paint the full fish facing left on a transparent square canvas. Use a clean
   dark contour, soft painted shading and a few well-placed scale or fin
   details. Keep each species recognizable by its proportions, fins and

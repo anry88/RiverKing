@@ -45,7 +45,7 @@
     "baits/squid_rings.png": "web-startup/baits/squid_rings-046a656bd316.webp",
   });
   // End generated startup art.
-  const CONTENT_ART_VERSION = '661c0ab30423';
+  const CONTENT_ART_VERSION = '36cc75b95dcb';
   let startupWebpSupport;
   function canDecodeStartupWebp() {
     if (!startupWebpSupport) {
@@ -907,19 +907,33 @@
     'Карп кои (Кохаку)': { en: 'Koi (Kohaku)', asset: '/app/assets/fish/koi_kohaku.png' },
     'Карп кои (Тайсё Сансёку)': { en: 'Koi (Taisho Sanshoku)', asset: '/app/assets/fish/koi_taisho_sanke.png' },
     'Карп кои (Сёва Сансёку)': { en: 'Koi (Showa Sanshoku)', asset: '/app/assets/fish/koi_showa_sanshoku.png' },
-    'Карп кои (Уцуримоно)': { en: 'Koi (Utsurimono)', asset: '/app/assets/fish/koi_utsurimono.png' },
-    'Карп кои (Бэкко)': { en: 'Koi (Bekko)', asset: '/app/assets/fish/koi_bekko.png' },
-    'Карп кои (Тантё)': { en: 'Koi (Tancho)', asset: '/app/assets/fish/koi_tancho.png' },
+    'Карп кои (Уцуримоно)': { en: 'Koi (Shiro Utsuri)', asset: '/app/assets/fish/koi_utsurimono.png' },
+    'Карп кои (Бэкко)': { en: 'Koi (Shiro Bekko)', asset: '/app/assets/fish/koi_bekko.png' },
+    'Карп кои (Тантё)': { en: 'Koi (Tancho Kohaku)', asset: '/app/assets/fish/koi_tancho.png' },
     'Карп кои (Асаги)': { en: 'Koi (Asagi)', asset: '/app/assets/fish/koi_asagi.png' },
     'Карп кои (Сюсуй)': { en: 'Koi (Shusui)', asset: '/app/assets/fish/koi_shusui.png' },
-    'Карп кои (Коромо)': { en: 'Koi (Koromo)', asset: '/app/assets/fish/koi_koromo.png' },
-    'Карп кои (Кингинрин)': { en: 'Koi (Kinginrin)', asset: '/app/assets/fish/koi_kinginrin.png' },
-    'Карп кои (Каваримоно)': { en: 'Koi (Kawarimono)', asset: '/app/assets/fish/koi_kawarimono.png' },
-    'Карп кои (Огон)': { en: 'Koi (Ogon)', asset: '/app/assets/fish/koi_ogon.png' },
-    'Карп кои (Хикари-моёмоно)': { en: 'Koi (Hikari Moyomono)', asset: '/app/assets/fish/koi_hikari_moyomono.png' },
+    'Карп кои (Коромо)': { en: 'Koi (Budo Goromo)', asset: '/app/assets/fish/koi_koromo.png' },
+    'Карп кои (Кингинрин)': { en: 'Koi (Ginrin Kohaku)', asset: '/app/assets/fish/koi_kinginrin.png' },
+    'Карп кои (Каваримоно)': { en: 'Koi (Chagoi)', asset: '/app/assets/fish/koi_kawarimono.png' },
+    'Карп кои (Огон)': { en: 'Koi (Yamabuki Ogon)', asset: '/app/assets/fish/koi_ogon.png' },
+    'Карп кои (Хикари-моёмоно)': { en: 'Koi (Yamato Nishiki)', asset: '/app/assets/fish/koi_hikari_moyomono.png' },
     'Карп кои (Госики)': { en: 'Koi (Goshiki)', asset: '/app/assets/fish/koi_goshiki.png' },
     'Карп кои (Кумонрю)': { en: 'Koi (Kumonryu)', asset: '/app/assets/fish/koi_kumonryu.png' },
-    'Карп кои (Дойцу-гои)': { en: 'Koi (Doitsu-goi)', asset: '/app/assets/fish/koi_doitsu.png' },
+    'Карп кои (Дойцу-гои)': { en: 'Koi (Doitsu Kohaku)', asset: '/app/assets/fish/koi_doitsu.png' },
+    'Карп кои (Кудзяку)': { en: 'Koi (Kujaku)', asset: '/app/assets/fish/koi_kujaku.png' },
+    'Карп кои (Отиба Сигурэ)': { en: 'Koi (Ochiba Shigure)', asset: '/app/assets/fish/koi_ochiba_shigure.png' },
+    'Карп кои (Мидори-гои)': { en: 'Koi (Midori-goi)', asset: '/app/assets/fish/koi_midori_goi.png' },
+    'Карп кои (Сорагои)': { en: 'Koi (Soragoi)', asset: '/app/assets/fish/koi_soragoi.png' },
+    'Карп кои (Карасигои)': { en: 'Koi (Karashigoi)', asset: '/app/assets/fish/koi_karashigoi.png' },
+    'Карп кои (Хадзиро)': { en: 'Koi (Hajiro)', asset: '/app/assets/fish/koi_hajiro.png' },
+    'Карп кои (Ки Уцури)': { en: 'Koi (Ki Utsuri)', asset: '/app/assets/fish/koi_ki_utsuri.png' },
+    'Карп кои (Хи Уцури)': { en: 'Koi (Hi Utsuri)', asset: '/app/assets/fish/koi_hi_utsuri.png' },
+    'Карп кои (Платиновый Огон)': { en: 'Koi (Platinum Ogon)', asset: '/app/assets/fish/koi_platinum_ogon.png' },
+    'Карп кои (Бэни Кикокурю)': { en: 'Koi (Beni Kikokuryu)', asset: '/app/assets/fish/koi_beni_kikokuryu.png' },
+    'Карп кои (Кикусуй)': { en: 'Koi (Kikusui)', asset: '/app/assets/fish/koi_kikusui.png' },
+    'Карп кои (Кин Ки Уцури)': { en: 'Koi (Kin Ki Utsuri)', asset: '/app/assets/fish/koi_kin_ki_utsuri.png' },
+    'Карп кои (Ака Мацуба)': { en: 'Koi (Aka Matsuba)', asset: '/app/assets/fish/koi_aka_matsuba.png' },
+    'Карп кои (Хирэнага Харивакэ)': { en: 'Koi (Hirenaga Hariwake)', asset: '/app/assets/fish/koi_hirenaga_hariwake.png' },
     'Амур чёрный': { en: 'Black Amur', asset: '/app/assets/fish/cherniy_amur.png' },
     'Жёлтый сомик': { en: 'Yellow Catfish', asset: '/app/assets/fish/zheltyy_somik.png' },
     'Амурский сом': { en: 'Amur Catfish', asset: '/app/assets/fish/amurskiy_som.png' },
@@ -1002,6 +1016,23 @@
   });
   FISH_IMG['Скумбрия японская'] = FISH_IMG['Японская скумбрия'];
   FISH_TRANSLATIONS['Скумбрия японская'] = FISH_TRANSLATIONS['Японская скумбрия'];
+  if (typeof fishNamesRu !== 'undefined') {
+    for (const [key, display] of Object.entries(fishNamesRu)) {
+      if (FISH_IMG[key] && !FISH_IMG[display]) {
+        FISH_IMG[display] = FISH_IMG[key];
+        FISH_TRANSLATIONS[display] = FISH_TRANSLATIONS[key];
+      }
+    }
+  }
+  FISH_IMG['Koi (Utsurimono)'] = FISH_IMG['Koi (Shiro Utsuri)'];
+  FISH_IMG['Koi (Bekko)'] = FISH_IMG['Koi (Shiro Bekko)'];
+  FISH_IMG['Koi (Tancho)'] = FISH_IMG['Koi (Tancho Kohaku)'];
+  FISH_IMG['Koi (Koromo)'] = FISH_IMG['Koi (Budo Goromo)'];
+  FISH_IMG['Koi (Kinginrin)'] = FISH_IMG['Koi (Ginrin Kohaku)'];
+  FISH_IMG['Koi (Kawarimono)'] = FISH_IMG['Koi (Chagoi)'];
+  FISH_IMG['Koi (Ogon)'] = FISH_IMG['Koi (Yamabuki Ogon)'];
+  FISH_IMG['Koi (Hikari Moyomono)'] = FISH_IMG['Koi (Yamato Nishiki)'];
+  FISH_IMG['Koi (Doitsu-goi)'] = FISH_IMG['Koi (Doitsu Kohaku)'];
   const translateLure = (n, lang = document.documentElement.lang) => {
     const info = getLureInfo(n);
     if (!info) return n;

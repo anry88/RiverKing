@@ -1,5 +1,5 @@
 {
-  "revision": "661c0ab30423",
+  "revision": "36cc75b95dcb",
   "entries": {
     "fish/akula_mako.png": {
       "source_sha256": "0074b9070dd83bf99c34c122ea847d5690ed98e74f3743cf69b02eff8f95886a",
@@ -1486,6 +1486,21 @@
         }
       }
     },
+    "fish/koi_aka_matsuba.png": {
+      "source_sha256": "2bcf067c4be04b4f90c9637eb58ececc32154635e344e1a60588e8029f86c488",
+      "variants": {
+        "thumb": {
+          "path": "thumb/fish/koi_aka_matsuba.webp",
+          "bytes": 5534,
+          "sha256": "47b4722eeab0b819633ca07e05e4c90c2b94ad73f383164045419ca0b43b2798"
+        },
+        "full": {
+          "path": "full/fish/koi_aka_matsuba.webp",
+          "bytes": 22794,
+          "sha256": "23bbae266dd6d5dee694e5fea216004c0d9f4287406cbf60d978c335780144ea"
+        }
+      }
+    },
     "fish/koi_asagi.png": {
       "source_sha256": "d027ee1ba031f4e9454c0e366e9c9132624096868de42f82573f8a1342c9ee72",
       "variants": {
@@ -1513,6 +1528,21 @@
           "path": "full/fish/koi_bekko.webp",
           "bytes": 17348,
           "sha256": "35a7c79309d95d2083c47868572b994e762e9bdd971e50674c36ad061a831ca3"
+        }
+      }
+    },
+    "fish/koi_beni_kikokuryu.png": {
+      "source_sha256": "f79b342c68a1a58d99e7164ed2b2e88da70a479b4a2f8265a0a64c9ed9cbf50a",
+      "variants": {
+        "thumb": {
+          "path": "thumb/fish/koi_beni_kikokuryu.webp",
+          "bytes": 5268,
+          "sha256": "fc8e6c8835ee8130e5321a5f5a39dcb39b686708b0fb95fee3aa497c730d6d28"
+        },
+        "full": {
+          "path": "full/fish/koi_beni_kikokuryu.webp",
+          "bytes": 20908,
+          "sha256": "30cdc2b3b57c1d8a8e6fc249f24911fa35377d1305e18cc5163b572dfb91030c"
         }
       }
     },
@@ -1546,6 +1576,36 @@
         }
       }
     },
+    "fish/koi_hajiro.png": {
+      "source_sha256": "061608b8850465e7145e808eac57f11b8e0d6ba5f8bdbcdc7ba739321c6bf95a",
+      "variants": {
+        "thumb": {
+          "path": "thumb/fish/koi_hajiro.webp",
+          "bytes": 3622,
+          "sha256": "515f00d0ae36b3b1c99a14834dcd6c3816ffb0d74d88b54958230027acb28756"
+        },
+        "full": {
+          "path": "full/fish/koi_hajiro.webp",
+          "bytes": 14362,
+          "sha256": "8d10522ef90ddee950a911eefdcbfaa0efed03f58f00f9a75e3f0c917d5e300f"
+        }
+      }
+    },
+    "fish/koi_hi_utsuri.png": {
+      "source_sha256": "ab8a04e1ca533b9507e2dc1e9b7ab53d8ee4e76e5608f9dbf65137c3b208a329",
+      "variants": {
+        "thumb": {
+          "path": "thumb/fish/koi_hi_utsuri.webp",
+          "bytes": 4618,
+          "sha256": "2c82ade0836d5c97da2c4648566daa228c19c1c155cc3f76682473dccb555ba4"
+        },
+        "full": {
+          "path": "full/fish/koi_hi_utsuri.webp",
+          "bytes": 18228,
+          "sha256": "8b77e85c940a481c994e6c05d347e22306d808a0540b8855196e7acf905a7c5e"
+        }
+      }
+    },
     "fish/koi_hikari_moyomono.png": {
       "source_sha256": "3196837c26b386462b94e8b8281bf432817ff0c715320094d58a60c80659957b",
       "variants": {
@@ -1561,6 +1621,36 @@
         }
       }
     },
+    "fish/koi_hirenaga_hariwake.png": {
+      "source_sha256": "96c78a7d905c4990303f31f4861a173902e91b2c69dbd56d246980c1f09aaf1b",
+      "variants": {
+        "thumb": {
+          "path": "thumb/fish/koi_hirenaga_hariwake.webp",
+          "bytes": 6274,
+          "sha256": "638a441a3a282e369c81a5e983cf0d6da4d02ee6b588ce4dacc99f8ea6b43d63"
+        },
+        "full": {
+          "path": "full/fish/koi_hirenaga_hariwake.webp",
+          "bytes": 25686,
+          "sha256": "2592164617626b3c8873d0d2f6da98e5bce2cde1bc5a1607d63a524888fada7f"
+        }
+      }
+    },
+    "fish/koi_karashigoi.png": {
+      "source_sha256": "eaf2055f12c52b35174b6839dd11008f3e75685bbe5c2e59d1683f9e1f697481",
+      "variants": {
+        "thumb": {
+          "path": "thumb/fish/koi_karashigoi.webp",
+          "bytes": 4446,
+          "sha256": "4cadc2401b5987f77f9fb6aad96624fa9042d6d0a98faaf164d428ae2aeb9df0"
+        },
+        "full": {
+          "path": "full/fish/koi_karashigoi.webp",
+          "bytes": 17204,
+          "sha256": "1d4fece7ca68fc70efdca10b3eff2af3d46916dc1bee012470601cdb3032c15b"
+        }
+      }
+    },
     "fish/koi_kawarimono.png": {
       "source_sha256": "4f7eeae86b28b28e59d7e47d63e4d07cf15b25e37090a0c2de2bfda9c75a4567",
       "variants": {
@@ -1573,6 +1663,51 @@
           "path": "full/fish/koi_kawarimono.webp",
           "bytes": 17080,
           "sha256": "685daa0cee24a7ec4ea0ff8fbf22d0018c4566e7597e00ccab3018255114a05c"
+        }
+      }
+    },
+    "fish/koi_ki_utsuri.png": {
+      "source_sha256": "09d1df7720376cd32104aa494535af0ef68f055aefd8dd59da3663855198670e",
+      "variants": {
+        "thumb": {
+          "path": "thumb/fish/koi_ki_utsuri.webp",
+          "bytes": 5062,
+          "sha256": "4089134901c59d0b9f8edf9b7428b04c9bf4842f208491512464db32a36be872"
+        },
+        "full": {
+          "path": "full/fish/koi_ki_utsuri.webp",
+          "bytes": 19582,
+          "sha256": "6819a837ce35ce34a0d693d30e6cc4963aadb3a5dfc15b137755e48bb58d8bad"
+        }
+      }
+    },
+    "fish/koi_kikusui.png": {
+      "source_sha256": "93a99f4f7377a2a2a6a0d4a5591b08ba0e1c598c52886014a72d55dcb2dd0fb3",
+      "variants": {
+        "thumb": {
+          "path": "thumb/fish/koi_kikusui.webp",
+          "bytes": 5790,
+          "sha256": "eba736aca2ebdcd14504d19ee4fb535b18e532afc0493c6e83635385a16332db"
+        },
+        "full": {
+          "path": "full/fish/koi_kikusui.webp",
+          "bytes": 23660,
+          "sha256": "d185eecccca34366da4f4f25576c53afef39ba205bc0df74451256ecf0b720e5"
+        }
+      }
+    },
+    "fish/koi_kin_ki_utsuri.png": {
+      "source_sha256": "f1786be35880141a970236aca9485718d8248314a019d2fee1279dee6c0fa5be",
+      "variants": {
+        "thumb": {
+          "path": "thumb/fish/koi_kin_ki_utsuri.webp",
+          "bytes": 6074,
+          "sha256": "d2dd25c77243efce6aaaa6b70d99f173db1cb9ca9d7fdb808162ee4252835be3"
+        },
+        "full": {
+          "path": "full/fish/koi_kin_ki_utsuri.webp",
+          "bytes": 24986,
+          "sha256": "e3731d381fb6563a28326f23887400e99f1098d7689750acbf2fdf94dd2214ff"
         }
       }
     },
@@ -1621,6 +1756,21 @@
         }
       }
     },
+    "fish/koi_kujaku.png": {
+      "source_sha256": "4814ff0e3b11687c8387684b39b0790141958eb77a8ff239bc0b6b0dca790f76",
+      "variants": {
+        "thumb": {
+          "path": "thumb/fish/koi_kujaku.webp",
+          "bytes": 6040,
+          "sha256": "03f6f7edd041675459892c42a5633b1d28a9345f307c8bdb924c8075345bdd79"
+        },
+        "full": {
+          "path": "full/fish/koi_kujaku.webp",
+          "bytes": 24024,
+          "sha256": "61048d34c8525261d9d9086d00b2aa20827d276fb40ffd19b7b3766463b4f2e4"
+        }
+      }
+    },
     "fish/koi_kumonryu.png": {
       "source_sha256": "eab3f2e136729f3e617e64fbe0a5729d4d505d7eb29084865558b868302106b1",
       "variants": {
@@ -1636,6 +1786,36 @@
         }
       }
     },
+    "fish/koi_midori_goi.png": {
+      "source_sha256": "ab9c5e466094d68ab308bddbf4786393d865b71177ab2df6d24d0466cd1c161d",
+      "variants": {
+        "thumb": {
+          "path": "thumb/fish/koi_midori_goi.webp",
+          "bytes": 4846,
+          "sha256": "b955c6c15aa3a1d9eaca16f8b7229174a9ab8a3a77d1d4b094127379ab26c99e"
+        },
+        "full": {
+          "path": "full/fish/koi_midori_goi.webp",
+          "bytes": 20988,
+          "sha256": "7fbde5962adbf224445add723d081b96f00cb25bed8f2624f39e87fa59015262"
+        }
+      }
+    },
+    "fish/koi_ochiba_shigure.png": {
+      "source_sha256": "000d704c411d74f5bff543431b16b468009e9ccd8570dfee0a3ee7c9157d3f82",
+      "variants": {
+        "thumb": {
+          "path": "thumb/fish/koi_ochiba_shigure.webp",
+          "bytes": 5142,
+          "sha256": "19fe5cc93a93ae4f9caa2c5e7dd6a1cf6424b8483b973bb0f7ad2c0e35c5637a"
+        },
+        "full": {
+          "path": "full/fish/koi_ochiba_shigure.webp",
+          "bytes": 21142,
+          "sha256": "6d3782f237eae0aecda0e513148ee1abf00acaa9d0e642b779db264fed2240a7"
+        }
+      }
+    },
     "fish/koi_ogon.png": {
       "source_sha256": "151ca89ff5e76c993c51495bc17de5ea9889459321dd00ce5f5b16fd8402aee7",
       "variants": {
@@ -1648,6 +1828,21 @@
           "path": "full/fish/koi_ogon.webp",
           "bytes": 18960,
           "sha256": "9ef1692a9336ad8ac425ff16e65d28c740aa67b1fc00fa120d752210723d8960"
+        }
+      }
+    },
+    "fish/koi_platinum_ogon.png": {
+      "source_sha256": "f29fd6cfdb35a4b2106adcaaa889eb6b841a32a5dd091233231413515bbb6195",
+      "variants": {
+        "thumb": {
+          "path": "thumb/fish/koi_platinum_ogon.webp",
+          "bytes": 4072,
+          "sha256": "8a295190f36c62fb869435b8afaeaffa25d96dc41b2f0cfeece6e8951ab359e6"
+        },
+        "full": {
+          "path": "full/fish/koi_platinum_ogon.webp",
+          "bytes": 15952,
+          "sha256": "1b6b580c3b0cff2dddfded9d75d07b1421b088d05a8bd1e401f275a5963d2ca0"
         }
       }
     },
@@ -1678,6 +1873,21 @@
           "path": "full/fish/koi_shusui.webp",
           "bytes": 18540,
           "sha256": "5562d98bca2be541ef41ad6ff9ed3cef0de8d1b8af84f213fcc822a368014347"
+        }
+      }
+    },
+    "fish/koi_soragoi.png": {
+      "source_sha256": "f4d024b978b81550187f0750e0ad0397fc2a9d807760dcc4ddbc76cb91fb57f3",
+      "variants": {
+        "thumb": {
+          "path": "thumb/fish/koi_soragoi.webp",
+          "bytes": 4470,
+          "sha256": "71b060c46cfc7f6e2d920794e8c00a19ef4cae0d600538965fbb47a67547cd86"
+        },
+        "full": {
+          "path": "full/fish/koi_soragoi.webp",
+          "bytes": 18288,
+          "sha256": "ed99d28abf1ba7c363bd765124ef5b8531060f03c26ec5313eacb445eee48590"
         }
       }
     },
