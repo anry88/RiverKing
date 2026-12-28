@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0-draft.1",
+  "version": "1.0.0-draft.2",
   "status": "owner_review",
   "rarities": {
     "basic": [
@@ -55,7 +55,17 @@
     "tuna": "https://www.sportfishingmag.com/techniques/chunking-techniques-tuna/",
     "scallop": "https://hookersbaits.co.uk/product/scallop-frills/",
     "catfish": "https://www.michigan.gov/dnr/education/michigan-species/fish-species/catfish",
-    "burbot": "https://idfg.idaho.gov/press/early-mid-march-boasts-highest-number-adult-burbot-kootenai-river"
+    "burbot": "https://idfg.idaho.gov/press/early-mid-march-boasts-highest-number-adult-burbot-kootenai-river",
+    "sterlet_diet": "https://www.infish.com.pl/wydawnictwo/Archives/Fasc/work_pdf/Vol19Fasc2/Vol19-Fasc1-%20w06.pdf",
+    "milkfish_bread": "https://www.fishingreminder.com/articles/44-saltwater-knowledge/109-how-to-fish-for-milkfish",
+    "pelingas_dough": "https://morskayarybalka.ru/tour/7737/pilengas-prishel-v-berdyansk-navsegda-mayskiy-lov-u-gorodskogo-plyaja/",
+    "pacu_diet": "https://pubmed.ncbi.nlm.nih.gov/11241958/",
+    "lenok_diet": "https://www.biotaxa.org/mjbs/article/download/75395/75490#page=8",
+    "brown_trout_diet": "https://www.govinfo.gov/content/pkg/GOVPUB-I49-PURL-LPS101796/pdf/GOVPUB-I49-PURL-LPS101796.pdf#page=13",
+    "eel_diet": "https://www.vliz.be/imisdocs/publications/257512.pdf#page=10",
+    "barramundi_diet": "https://nt.gov.au/marine/recreational-fishing/types-of-fish/fish-species/barramundi",
+    "salmon_diet": "https://www.sciencedirect.com/science/article/pii/S0165783623000656",
+    "sturgeon_diet": "https://www.ucm.es/data/cont/docs/568-2013-12-14-Elvira2000d.pdf#page=76"
   },
   "baits": [
     {
@@ -233,29 +243,32 @@
       "family": "boilie",
       "ru": {
         "name": "Крилевые бойлы",
-        "guide": "Шарики с крилевой мукой пахнут рачками. Их стоит пробовать на ракушечных отмелях озёр и водохранилищ, где лещ и линь ищут беспозвоночных. В быстрых горных потоках форель охотнее берёт личинок.",
-        "hint": "Для леща и линя на ракушечнике."
+        "guide": "Стерлядь ищет мелких рачков у дна. На песчаных бровках озёр и водохранилищ попробуйте предложить ей плотный шарик с крилевой мукой. На ракушечнике его подбирают и лещ с линём. У поверхности такая насадка мало заметна.",
+        "hint": "Для стерляди на песчаных бровках водохранилища."
       },
       "en": {
         "name": "Krill Boilies",
-        "guide": "Boilies made with krill meal smell of small crustaceans. Fish them over shell beds in lakes and reservoirs where bream and tench search for invertebrates. Trout in fast mountain streams favour drifting larvae.",
-        "hint": "For bream and tench over shell beds."
+        "guide": "Sterlet search the bottom for small crustaceans. Try a firm krill meal boilie along sandy drop-offs in lakes and reservoirs. Bream and tench also pick it up over shell beds. Fish feeding near the surface are unlikely to notice it.",
+        "hint": "For sterlet along sandy reservoir drop-offs."
       },
       "examples": {
         "Озеро": [
+          "Стерлядь",
           "Лещ",
           "Карп"
         ],
         "Водохранилище": [
+          "Стерлядь",
           "Линь"
         ]
       },
-      "role": "Запах рачков для карповых на ракушечнике",
+      "role": "Донная насадка с запахом рачков для стерляди на твёрдом грунте",
       "composition": "Крилевая и рыбная мука в варёном тесте",
       "visual": "Коралловые шарики с тёмно-красной крошкой",
       "sources": [
         "krill_meal",
-        "boilies"
+        "boilies",
+        "sterlet_diet"
       ]
     },
     {
@@ -264,13 +277,13 @@
       "family": "dough",
       "ru": {
         "name": "Тесто с рыбной мукой",
-        "guide": "От мягкого теста с рыбной мукой в воде отделяются крошки. В речных заводях и спокойных рукавах дельты они собирают плотву, густеру и леща. На сильной струе тесто быстро размывается.",
-        "hint": "Для стайной мелочи в тихих заводях."
+        "guide": "Мягкое хлебное тесто с рыбной мукой распадается на крошки. В тихих рукавах дельты попробуйте его для пеленгаса и молочной рыбы. Выше по реке крошки подбирают плотва и густера. На сильной струе тесто быстро размывается.",
+        "hint": "Пеленгас и молочная рыба в тихих рукавах дельты."
       },
       "en": {
         "name": "Fishmeal Dough",
-        "guide": "Soft fishmeal dough sheds crumbs in the water. Roach, blue bream and bream gather around them in river backwaters and quiet delta channels. A strong current soon washes the dough away.",
-        "hint": "For small shoaling fish in slack water."
+        "guide": "Soft bread dough with fishmeal breaks into crumbs. Try it for pelingas mullet and milkfish in quiet delta channels. Roach and blue bream pick up the crumbs farther upstream. A strong current quickly washes the dough away.",
+        "hint": "For pelingas mullet and milkfish in quiet delta channels."
       },
       "examples": {
         "Река": [
@@ -278,15 +291,22 @@
           "Густера"
         ],
         "Дельта реки": [
+          "Молочная рыба",
+          "Пеленгас",
           "Лещ"
+        ],
+        "Мангровые заросли": [
+          "Молочная рыба"
         ]
       },
-      "role": "Мягкая крошка для мелких карповых",
+      "role": "Мягкая насадка для рыб, собирающих взвесь в дельте",
       "composition": "Мука из рыбы, замешанная в хлебном тесте",
       "visual": "Светлый комочек с оборванным краем и россыпью крошек",
       "sources": [
         "missouri",
-        "maggots"
+        "maggots",
+        "milkfish_bread",
+        "pelingas_dough"
       ]
     },
     {
@@ -295,32 +315,35 @@
       "family": "pellet",
       "ru": {
         "name": "Гранулы со спирулиной",
-        "guide": "Зелёные гранулы со спирулиной размягчаются в воде. Попробуйте их для метиннисов и паку вдоль затопленных берегов Амазонки и в лесу Игапо, где рыба поедает растительный корм. Затаившуюся в траве щуку такие гранулы почти не интересуют.",
-        "hint": "Для паку и метиннисов в затопленном лесу."
+        "guide": "В затопленном лесу Игапо бурый паку подбирает упавшие в воду плоды и семена. Попробуйте здесь растительные гранулы со спирулиной. В русле Амазонки ими интересуются и метиннисы. Хищникам, которые преследуют малька, гранулы малоинтересны.",
+        "hint": "Для бурого паку у затопленных деревьев Игапо."
       },
       "en": {
         "name": "Spirulina Pellets",
-        "guide": "Green spirulina pellets soften in water. Try them for silver dollars and pacu along flooded Amazon banks and in the Igapo forest where fish browse on plant matter. They hardly tempt pike waiting in ambush.",
-        "hint": "For pacu and silver dollars in flooded forest."
+        "guide": "Brown pacu feed on fallen fruit and seeds in the Igapo flooded forest. Try plant-based spirulina pellets there. Silver dollars may also take them along the Amazon Riverbed. They have little appeal to predators chasing fry.",
+        "hint": "For brown pacu among the flooded trees of Igapo."
       },
       "examples": {
         "Игапо, затопленный лес": [
+          "Паку бурый",
           "Метиннис серебристый",
           "Паку краснобрюхий"
         ],
         "Русло Амазонки": [
+          "Паку бурый",
           "Паку чёрный"
         ],
         "Порту-Амолар": [
           "Паку краснобрюхий"
         ]
       },
-      "role": "Растительный корм для тропических всеядных рыб",
+      "role": "Растительная насадка для бурого паку в затопленном лесу",
       "composition": "Спирулина и растительная основа со связующим из рыбной муки",
       "visual": "Короткие матовые тёмно-зелёные цилиндры",
       "sources": [
         "spirulina",
-        "pacu"
+        "pacu",
+        "pacu_diet"
       ]
     },
     {
@@ -330,12 +353,12 @@
       "ru": {
         "name": "Палтусовый пеллетс",
         "guide": "Тяжёлые гранулы из рыбной муки с рыбьим жиром оставляют масляный след. На глубине в реке или водохранилище он привлекает сома и крупного карпа. Для уклейки у поверхности гранулы слишком быстро тонут.",
-        "hint": "Для сома и карпа в глубоких ямах."
+        "hint": "Для европейского сома в глубоких ямах водохранилища."
       },
       "en": {
         "name": "Halibut Pellets",
         "guide": "Heavy fishmeal pellets release a trail of fish oil. Fish them deep in a river or reservoir for European catfish and large carp. They sink too fast for bleak feeding at the surface.",
-        "hint": "For catfish and carp in deep holes."
+        "hint": "For European catfish in deep reservoir holes."
       },
       "examples": {
         "Водохранилище": [
@@ -361,12 +384,12 @@
       "ru": {
         "name": "Ферментированная рыбная паста",
         "guide": "У густой пасты из ферментированной рыбы резкий запах. В мутной воде больших рек по нему находят корм сомы, от канального сомика до жау в Порту-Амоларе. На прозрачных перекатах для хариуса лучше выбрать насекомое.",
-        "hint": "Для сомов в мутной речной воде."
+        "hint": "Для краснохвостого сома в мутной воде Амазонки."
       },
       "en": {
         "name": "Fermented Fish Bait",
         "guide": "Fermented fish paste has a pungent scent. In turbid rivers it helps catfish find food, from channel catfish to the jau of Porto Amolar. An insect is a better choice for grayling in clear riffles.",
-        "hint": "For catfish in murky rivers."
+        "hint": "For redtail catfish in murky Amazon waters."
       },
       "examples": {
         "Русло Амазонки": [
@@ -394,13 +417,13 @@
       "family": "larva",
       "ru": {
         "name": "Опарыш",
-        "guide": "Мелкая светлая личинка мухи шевелится на крючке. Её замечают уклейка и плотва в пруду, а на реке ей интересуется елец. Для щуки, которая караулит малька, она слишком мала.",
-        "hint": "Для уклейки и плотвы у поверхности."
+        "guide": "Опарыш — светлая личинка мухи. Ленок подбирает личинок насекомых там, где быстрая струя горной реки граничит с тихой водой. В пруду на опарыша берут уклейка и плотва. Для щуки, выслеживающей малька, он слишком мал.",
+        "hint": "Ищите ленка на границе струи в горной реке."
       },
       "en": {
         "name": "Maggot",
-        "guide": "A pale fly larva wriggles on the hook. Bleak and roach spot it in ponds, and dace pick it up in rivers. It is too small to interest a pike watching for passing fish.",
-        "hint": "For bleak and roach near the surface."
+        "guide": "A maggot is a pale fly larva. Lenok trout pick up insect larvae where fast mountain currents meet slack water. Bleak and roach also take maggots in ponds. A maggot is too small to interest a pike stalking fry.",
+        "hint": "Try the current seams of a mountain river for lenok trout."
       },
       "examples": {
         "Пруд": [
@@ -409,14 +432,21 @@
         ],
         "Река": [
           "Елец"
+        ],
+        "Горная река": [
+          "Ленок"
+        ],
+        "Озеро": [
+          "Ленок"
         ]
       },
-      "role": "Мелкая личинка для верховых рыб",
+      "role": "Небольшая личинка для ленка на границе течений",
       "composition": "Личинки мухи с щепоткой рыбной прикормки",
       "visual": "Три короткие кремовые личинки с узкими концами",
       "sources": [
         "maggots",
-        "bream"
+        "bream",
+        "lenok_diet"
       ]
     },
     {
@@ -425,16 +455,17 @@
       "family": "larva",
       "ru": {
         "name": "Личинка ручейника",
-        "guide": "Под камнями горной реки живут личинки ручейника. Когда течение сносит их с камней, добычу подхватывают хариус и ручьевая форель. Среди ила в стоячем болоте эта наживка менее привычна.",
-        "hint": "Хариус и форель на перекате."
+        "guide": "Личинки ручейника живут среди камней горной реки. Когда их сносит течением, добычу подхватывают кумжа, ручьевая форель и хариус. Над мягким илом в стоячей воде эта наживка менее привычна.",
+        "hint": "Для кумжи и хариуса на каменистом перекате."
       },
       "en": {
         "name": "Caddisfly Larva",
-        "guide": "Caddisfly larvae live among the stones of mountain streams. Grayling and brook trout intercept them as the current sweeps them downstream. They are a less familiar meal over soft mud in still swamps.",
-        "hint": "Grayling and trout in riffles."
+        "guide": "Caddisfly larvae live among the stones of mountain streams. Brown trout, brook trout and grayling intercept them as the current sweeps them downstream. They are a less familiar meal over soft mud in still water.",
+        "hint": "For brown trout and grayling in rocky riffles."
       },
       "examples": {
         "Горная река": [
+          "Форель кумжа",
           "Форель ручьевая",
           "Хариус"
         ],
@@ -442,11 +473,12 @@
           "Форель стальноголовая"
         ]
       },
-      "role": "Водная личинка для рыб на быстром течении",
+      "role": "Водная личинка для кумжи на каменистых перекатах",
       "composition": "Личинка ручейника и рыбная прикормка для проводки",
       "visual": "Зеленоватая личинка с бурой головой у домика из песчинок",
       "sources": [
-        "trout"
+        "trout",
+        "brown_trout_diet"
       ]
     },
     {
@@ -455,30 +487,33 @@
       "family": "worm",
       "ru": {
         "name": "Пиявка",
-        "guide": "Пиявка плывёт, медленно изгибаясь. У границы зарослей в озёрах и водохранилищах это движение замечают окунь и судак. На бурном перекате оно теряется в потоке.",
-        "hint": "Для окуня и судака у кромки травы."
+        "guide": "Пиявка медленно изгибается у дна. Попробуйте её для европейского угря в заросших заливах озёр и водохранилищ. На краю травы за ней могут пойти окунь и судак. На бурном перекате её движение теряется в потоке.",
+        "hint": "Для европейского угря у края зарослей."
       },
       "en": {
         "name": "Leech",
-        "guide": "A leech swims with a slow ripple. Perch and zander notice that movement along weed edges in lakes and reservoirs. It gets lost in the turbulence of fast riffles.",
-        "hint": "For perch and zander along weed edges."
+        "guide": "A leech ripples slowly along the bottom. Try it for European eel in weedy bays of lakes and reservoirs. Perch and zander may follow it along the weed edge. Fast riffles mask its subtle movements.",
+        "hint": "For European eel along the weed edge."
       },
       "examples": {
         "Озеро": [
+          "Угорь европейский",
           "Окунь"
         ],
         "Водохранилище": [
+          "Угорь европейский",
           "Судак"
         ],
         "Ущелье реки Колумбия": [
           "Судак светлопёрый"
         ]
       },
-      "role": "Медленная подвижная наживка для окуневых",
+      "role": "Медленная подвижная наживка для угря у заросшего берега",
       "composition": "Пиявка и отдельная порция рыбной прикормки",
       "visual": "Плоская оливковая лента с округлыми концами и присоской",
       "sources": [
-        "leeches"
+        "leeches",
+        "eel_diet"
       ]
     },
     {
@@ -488,12 +523,12 @@
       "ru": {
         "name": "Мормыш",
         "guide": "Мормыш — крошечный пресноводный рачок-бокоплав. В холодных озёрах его ищет у дна сиг, а в затишьях за камнями горных рек подбирают голец и форель. Хищнику, который преследует крупную рыбу, такой добычи мало.",
-        "hint": "Для сига и гольца в холодной воде."
+        "hint": "Для арктического гольца в тихих заводях горной реки."
       },
       "en": {
         "name": "Amphipod",
         "guide": "A scud is a tiny, curved freshwater crustacean. Whitefish search for it on cold lake beds, while char and trout take it in quiet pockets of mountain rivers. It makes a poor target for hunters chasing large fish.",
-        "hint": "For whitefish and char in cold water."
+        "hint": "For Arctic char in quiet pockets of mountain streams."
       },
       "examples": {
         "Озеро": [
@@ -519,12 +554,12 @@
       "ru": {
         "name": "Речной рак",
         "guide": "Небольшой речной рак прячется между камнями. На каменистом дне рек и озёр за ним охотятся налим и крупный окунь. Для стай уклейки, кормящихся поверху, он слишком велик.",
-        "hint": "Для налима и окуня среди камней."
+        "hint": "Для европейского сома и налима у речного дна."
       },
       "en": {
         "name": "Crayfish",
         "guide": "A small crayfish shelters between stones. Burbot and large perch hunt for it along rocky river and lake beds. It is too bulky for shoals of bleak feeding at the surface.",
-        "hint": "For burbot and perch among rocks."
+        "hint": "For European catfish and burbot on rocky river beds."
       },
       "examples": {
         "Река": [
@@ -554,12 +589,12 @@
       "ru": {
         "name": "Живец",
         "guide": "Живая рыбка выдаёт себя резкими рывками. Щука подстерегает её у речной травы, судак — на бровке, а павлиний окунь — у затопленных деревьев Игапо. Для рыб, пасущихся на водорослях, живец малопривлекателен.",
-        "hint": "Для щуки и судака у укрытий."
+        "hint": "Для амурской щуки у речной травы и тайменя на течении."
       },
       "en": {
         "name": "Live Minnow",
         "guide": "A live baitfish gives itself away with sudden darts. Pike wait beside river weeds, zander patrol drop-offs and peacock bass lurk by submerged trees in the Igapo forest. Algae grazers show little interest.",
-        "hint": "For pike and zander near cover."
+        "hint": "For Amur pike by river weeds and taimen in the current."
       },
       "examples": {
         "Река": [
@@ -588,16 +623,17 @@
       "family": "crustacean",
       "ru": {
         "name": "Морская креветка",
-        "guide": "У корней мангров прячутся морские креветки. Здесь за ними охотятся снук и мангровый луциан, а на песчаных отмелях их выискивает альбула. Вдали от рифов крупным океанским хищникам интереснее целая рыбка.",
-        "hint": "Для снука и луциана среди корней мангров."
+        "guide": "У корней мангров прячутся морские креветки. Здесь на них охотятся баррамунди, снук и мангровый луциан. На песчаных отмелях креветок выискивает альбула. Вдали от рифов крупным океанским хищникам интереснее целая рыбка.",
+        "hint": "Для баррамунди и снука у корней мангров."
       },
       "en": {
         "name": "Marine Shrimp",
-        "guide": "Marine shrimp shelter among mangrove roots. Snook and mangrove snapper hunt them there, while bonefish search for them on sandy flats. Far beyond the reef, large ocean predators favour a whole fish.",
-        "hint": "For snook and snapper among mangrove roots."
+        "guide": "Marine shrimp shelter among mangrove roots where barramundi, snook and mangrove snapper hunt them. Bonefish search for them on sandy flats. Far beyond the reef, large ocean predators favour a whole fish.",
+        "hint": "For barramundi and snook among mangrove roots."
       },
       "examples": {
         "Мангровые заросли": [
+          "Баррамунди",
           "Снук",
           "Луциан мангровый"
         ],
@@ -608,12 +644,13 @@
           "Луциан трёхполосый"
         ]
       },
-      "role": "Подвижный рачок для тёплого мелководья",
+      "role": "Подвижный рачок для баррамунди в мангровых протоках",
       "composition": "Креветка со свежим рыбным соком",
       "visual": "Изогнутая светлая креветка с длинными усиками",
       "sources": [
         "snook",
-        "permit"
+        "permit",
+        "barramundi_diet"
       ]
     },
     {
@@ -622,28 +659,33 @@
       "family": "crustacean",
       "ru": {
         "name": "Криль",
-        "guide": "Криль — мелкие морские рачки, которые держатся скоплениями. В холодных водах фьорда ими кормятся горбуша и тихоокеанская сельдь. У каменистого дна крупным хищникам такая мелочь менее интересна.",
-        "hint": "Для сельди и горбуши в толще воды."
+        "guide": "Криль — мелкие морские рачки, которые держатся скоплениями. В холодных водах фьорда попробуйте их для атлантического лосося и горбуши. У каменистого дна крупным хищникам такая мелкая добыча менее интересна.",
+        "hint": "Для атлантического лосося в толще воды фьорда."
       },
       "en": {
         "name": "Krill",
-        "guide": "Krill are tiny marine crustaceans that gather in swarms. Pink salmon and Pacific herring feed on them in the cold midwaters of a fjord. Large predators close to the rocky bottom have less use for such small prey.",
-        "hint": "For herring and pink salmon in midwater."
+        "guide": "Krill are tiny marine crustaceans that gather in swarms. Try them in the cold midwaters of a fjord for Atlantic and pink salmon. Large predators near the rocky bottom have less use for such small prey.",
+        "hint": "For Atlantic salmon in the midwaters of a fjord."
       },
       "examples": {
         "Фьорд": [
+          "Лосось атлантический",
           "Горбуша",
           "Сельдь тихоокеанская"
         ],
         "Ущелье реки Колумбия": [
           "Нерка"
+        ],
+        "Прибрежье моря": [
+          "Лосось атлантический"
         ]
       },
-      "role": "Морские рачки для стайных планктоноядных рыб",
+      "role": "Мелкие морские рачки для лососей в толще воды",
       "composition": "Мелкий криль с рыбной взвесью",
       "visual": "Россыпь крошечных розовых рачков с чёрными глазками",
       "sources": [
-        "pink"
+        "pink",
+        "salmon_diet"
       ]
     },
     {
@@ -652,13 +694,13 @@
       "family": "worm",
       "ru": {
         "name": "Морской червь (нереис)",
-        "guide": "Нереис — щетинистый червь, который зарывается в песок и ил. На морских отмелях и в устьях рек его ищут камбала и лаврак. Над океанской глубиной вдали от дна такая наживка теряет привлекательность.",
-        "hint": "Для камбалы и лаврака в устье реки."
+        "guide": "Нереис зарывается в песок и ил. В дельте реки предложите его европейскому осетру, который ищет донных червей в мягком грунте. На прибрежных отмелях его подбирают камбала и лаврак. В толще воды вдали от дна он привлекает мало рыбы.",
+        "hint": "Для европейского осетра на песчаном дне дельты."
       },
       "en": {
         "name": "Ragworm",
-        "guide": "A ragworm is a bristly worm that burrows into sand and mud. Flounder and sea bass look for it on tidal flats and in river mouths. It has little appeal far above the seabed in the open ocean.",
-        "hint": "For flounder and bass in estuaries."
+        "guide": "Ragworms burrow into sand and mud. Try one for European sturgeon searching soft sediment for worms in the river delta. Flounder and sea bass also take them on tidal flats. They draw little interest far above the bottom.",
+        "hint": "For European sturgeon over sandy beds in the river delta."
       },
       "examples": {
         "Прибрежье моря": [
@@ -666,18 +708,20 @@
           "Лаврак"
         ],
         "Дельта реки": [
+          "Осётр европейский",
           "Камбала морская"
         ],
         "Дамба Афслёйтдейк": [
           "Камбала речная"
         ]
       },
-      "role": "Роющий червь для песчаных устьев",
+      "role": "Морской червь для осетра на мягком грунте в дельте",
       "composition": "Нереис и рыбная прикормка для песчаного дна",
       "visual": "Красно-зелёный сегментированный червь с бахромой щетинок",
       "sources": [
         "ragworm",
-        "sea"
+        "sea",
+        "sturgeon_diet"
       ]
     },
     {
@@ -848,12 +892,12 @@
       "ru": {
         "name": "Кусочки скумбрии",
         "guide": "Под полосатой кожей скумбрии много жира. Кусочки держатся в струе и оставляют пахучий след в воде. В открытом океане их берут альбакор и желтопёрый тунец. У берега в тихой заводи для мелкой рыбы они великоваты.",
-        "hint": "Для тунцов в океанском течении."
+        "hint": "Для желтопёрого тунца в океанском течении."
       },
       "en": {
         "name": "Mackerel Chunks",
         "guide": "Mackerel chunks have oily flesh and tough striped skin. They hold together in a current and leave a scent trail behind a feeding shoal. Try them for albacore and yellowfin tuna offshore. They are too bulky for small fish in sheltered shallows.",
-        "hint": "For tuna in offshore currents."
+        "hint": "For yellowfin tuna in offshore currents."
       },
       "examples": {
         "Открытый океан": [
