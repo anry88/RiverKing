@@ -52,6 +52,7 @@ AI-oriented repository guide for coding assistants and code-review tools.
 - Unified mobile versioning: both `mobile/android-app/version.properties` and `mobile/admin-app/version.properties` track the same `RIVERKING_VERSION_CODE` / `RIVERKING_VERSION_NAME` pair. The backend version guard (`426 Upgrade Required` via `minSupportedVersionCode` and `requireVersionHeaders`) applies to both player and admin API routes, so both apps must stay in sync with the update policy.
 - Android update policy: the backend serves `GET /api/mobile/update` from `src/main/resources/android-update-policy.json`, and all Android API calls — both player and admin — receive `426 Upgrade Required` when `minSupportedVersionCode` or `requireVersionHeaders` makes the installed build unusable.
 - Scheduler: background jobs handle auto-fishing, stuck-cast cleanup, and prize/reward distribution.
+- The experimental bait catalog is off by default. See [RIV-31](docs/bait-crafting/catalog-schema.md) before editing seed inputs, migrating tables, or using the server-only cast store.
 - Quests: `GET /api/quests` now returns personal `daily` / `weekly` lists plus a `club` section; club quests are shared across the whole club and are rendered in the bot, Mini App, and Android client.
 - Club chat: `/api/club/chat` stores messages and system events in `ClubChatMessages` and is rendered by the Mini App and Android club screens.
 - Bot club management: `/club` lets Telegram users create or find clubs, leave with confirmation, and lets presidents/heirs manage members and club settings through inline bot callbacks.
@@ -81,6 +82,11 @@ AI-oriented repository guide for coding assistants and code-review tools.
 9. If the task touches bot behavior, inspect both `BotRoutes.kt` and `TelegramBot.kt`.
 
 ## Mandatory Git Workflow
+
+Owner exception for RIV-27 and its Bait & Crafting subtasks only. Work and commit in
+the separate `RiverKing-Bait-Crafting` worktree on `feature/bait-crafting`. Keep
+the release worktree and `develop` untouched. Integration needs separate owner
+approval. The general workflow below remains in effect for other work.
 
 - All implementation work, commits, and pushes must happen on `develop`.
 - Before committing or pushing, verify that `git branch --show-current` returns exactly `develop`. If it does not, stop and switch or move the work to `develop`.

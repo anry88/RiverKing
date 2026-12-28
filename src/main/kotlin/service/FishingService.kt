@@ -1013,7 +1013,7 @@ class FishingService(private val clock: Clock = Clock.systemUTC()) {
         val fishBriefById = fish.associate { it.id to FishBriefDTO(it.name, it.rarity) }
         val fishByKey = fish.groupBy { it.predator to it.water }
 
-        val lures = Lures.selectAll()
+        val lures = Lures.select { Lures.kind eq "legacy" }
             .orderBy(Lures.id)
             .map {
                 LureData(
@@ -1122,7 +1122,7 @@ class FishingService(private val clock: Clock = Clock.systemUTC()) {
             .limit(pageLimit + 1, offset.coerceAtLeast(0L))
             .toList()
         val visibleEvents = events.take(pageLimit)
-        val allLureNames = Lures.selectAll()
+        val allLureNames = Lures.select { Lures.kind eq "legacy" }
             .orderBy(Lures.id)
             .map { I18n.lure(it[Lures.name], lang) }
             .distinct()

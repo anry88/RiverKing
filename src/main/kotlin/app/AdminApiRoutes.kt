@@ -1,5 +1,7 @@
 package app
 
+import db.BaitCatalog
+import db.DB
 import db.DbExecution
 import db.Fish
 import db.Locations
@@ -599,8 +601,10 @@ fun Application.adminApiRoutes(env: Env) {
                         }
                 }
                 val eventFishOptions = onDbTransaction {
+                    val eligible = if (DB.baitCatalogEnabled) BaitCatalog.eligibleFishIds() else null
                     Fish.selectAll()
                         .orderBy(Fish.name, SortOrder.ASC)
+                        .filter { eligible == null || it[Fish.id].value in eligible }
                         .map { row ->
                             val id = row[Fish.id].value
                             val name = row[Fish.name]

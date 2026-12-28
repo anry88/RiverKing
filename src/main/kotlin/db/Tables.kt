@@ -19,6 +19,10 @@ import java.time.ZoneId
 import org.jetbrains.exposed.sql.SortOrder
 
 object DB {
+    @Volatile
+    var baitCatalogEnabled = false
+        private set
+
     private var dataSource: HikariDataSource? = null
 
     @Synchronized
@@ -69,6 +73,7 @@ object DB {
             setupConnection = { connection ->
                 if (isSqlite) {
                     connection.createStatement().use { stmt ->
+                        if (env.baitCatalogEnabled) stmt.execute("PRAGMA foreign_keys=ON")
                         stmt.execute("PRAGMA journal_mode=WAL")
                         stmt.execute("PRAGMA synchronous=NORMAL")
                         stmt.execute("PRAGMA busy_timeout=10000")
@@ -138,11 +143,14 @@ object DB {
             backfillLastSeenAt()
             sanitizeExistingNicknames()
             backfillTelegramIdentities()
+            if (env.baitCatalogEnabled) BaitCatalog.install()
         }
+        baitCatalogEnabled = env.baitCatalogEnabled
     }
 
     @Synchronized
     fun close() {
+        baitCatalogEnabled = false
         TransactionManager.defaultDatabase?.let { TransactionManager.closeAndUnregister(it) }
         dataSource?.close()
         dataSource = null
@@ -1824,6 +1832,9 @@ object Fish : LongIdTable() {
 }
 
 object Lures : LongIdTable() {
+    // Legacy rows retain their names and IDs until the inventory migration.
+    val code = varchar("code", 64).nullable().uniqueIndex("lures_catalog_code")
+    val kind = varchar("kind", 16).default("legacy")
     val name = varchar("name", 100)
     val priceStars = integer("price_stars").nullable()
     val modsJson = text("mods_json")

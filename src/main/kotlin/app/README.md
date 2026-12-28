@@ -3,6 +3,8 @@
 This directory contains the entry points and Ktor HTTP routes. Use the file list below to understand request flow quickly.
 
 ## Server and plugins
+
+- `BAIT_CATALOG_ENABLED` defaults to false. When enabled the event picker in the admin catalog only includes fish with a bait profile. Existing clients keep their response formats.
 - **`Application.kt`** — the `main()` function loads `Env`, boots the Netty server, installs plugins (`ContentNegotiation`, `CORS`, `DoubleReceive`, sessions), initializes the Hikari-backed database layer (`DB.init`), and registers routes through `apiRoutes` and `botRoutes`. It also exposes `/metrics` and `/health`, restores lost lures via `FishingService.restoreCastingLuresOnStartup()`, and schedules background jobs via `Scheduler.install()`.
 - **`Env.kt`** — reads `config.properties` and builds the environment object: bot token, public URL, `RIVERKING_ITCH_PROJECT_URL` override for bot launch links (falling back to the official River King itch.io page), port, development mode, and more.
 - **`Sessions.kt`** — configures the cookie session `AppSession` for the mini‑app, now keyed by shared `userId` rather than Telegram ID; `installSessions` installs the Ktor plugin. Browser play uses a separate `rksid` session cookie (see `BrowserSessionService.kt`), so a Telegram Mini App cookie and a browser cookie never authenticate each other.
