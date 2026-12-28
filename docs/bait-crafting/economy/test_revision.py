@@ -29,6 +29,24 @@ class RevisionTest(unittest.TestCase):
                                     r['group'] in ('any', f['group']) and f['rarity'] not in BOOST
                                     for f in self.matrix['fish'].values()))
 
+    def test_approved_batches(self):
+        expected = {
+            'leech': (3, 12),
+            'halibut_pellets': (3, 18),
+            'live_minnow': (4, 40),
+            'krill_boilies': (4, 48),
+            'amphipod': (4, 80),
+            'ragworm': (4, 72),
+            'fermented_fish_bait': (5, 130),
+            'marine_shrimp': (5, 180),
+            'octopus_tentacles': (5, 190),
+            'mackerel_chunks': (5, 300),
+            'eel_strips': (5, 300),
+        }
+        for code, batch in expected.items():
+            recipe = self.recipes[code]
+            self.assertEqual((recipe['output'], recipe['coins']), batch, code)
+
     def test_no_new_fish_and_same_timing(self):
         rules = read_rules(self.matrix)
         fish = self.matrix['fish']

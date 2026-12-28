@@ -32,8 +32,8 @@ class WalletTest(unittest.TestCase):
         expensive = Model(250)
         for key, recipe in self.model.recipes.items():
             self.assertEqual(expensive.recipes[key], dict(recipe, coins=(5*recipe['coins']+1)//2))
-        self.assertEqual(self.model.recipes['halibut_pellets']['coins'], 9)
-        self.assertEqual(expensive.recipes['halibut_pellets']['coins'], 23)
+        self.assertEqual(self.model.recipes['halibut_pellets']['coins'], 18)
+        self.assertEqual(expensive.recipes['halibut_pellets']['coins'], 45)
         p = Profile(expensive, 'bot', fixture(), 0, random.Random(301), 'frequent')
         p.bag['fresh', 'peaceful'] = 10
         self.assertEqual(p.select('Пруд'), 'fish_boilies')
