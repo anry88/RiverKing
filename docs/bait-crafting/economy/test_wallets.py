@@ -28,6 +28,18 @@ class WalletTest(unittest.TestCase):
         self.assertEqual(sum(p.bag.values()), 0)
         p.finish()
 
+    def test_fee_only(self):
+        expensive = Model(250)
+        for key, recipe in self.model.recipes.items():
+            self.assertEqual(expensive.recipes[key], dict(recipe, coins=(5*recipe['coins']+1)//2))
+        self.assertEqual(self.model.recipes['halibut_pellets']['coins'], 9)
+        self.assertEqual(expensive.recipes['halibut_pellets']['coins'], 23)
+        p = Profile(expensive, 'bot', fixture(), 0, random.Random(301), 'frequent')
+        p.bag['fresh', 'peaceful'] = 10
+        self.assertEqual(p.select('Пруд'), 'fish_boilies')
+        self.assertEqual(p.balance, p.start - 15)
+        p.finish()
+
     def test_inventory(self):
         bag = Counter({('fresh', 'peaceful'): 30, ('salt', 'predator'): 14, ('salt', 'peaceful'): 16})
         before = bag.copy()

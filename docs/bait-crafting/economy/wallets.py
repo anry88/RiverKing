@@ -59,11 +59,14 @@ def craft(bag, recipe):
 
 
 class Model:
-    def __init__(self):
+    def __init__(self, fee_percent=100):
         m = compile_matrix()
         self.fish = m['fish']
         self.params, self.tiers = seed_parameters(m)
         self.recipes = load_v2(m)
+        check(isinstance(fee_percent, int) and fee_percent > 0, 'Invalid fee percentage')
+        for recipe in self.recipes.values():
+            recipe['coins'] = max(1, (recipe['coins'] * fee_percent + 50) // 100)
         self.locs = list(self.tiers)
         self.pools = {}
         self.basic, self.primary, self.options = defaultdict(list), defaultdict(list), defaultdict(list)
@@ -235,11 +238,17 @@ def run(model, groups, scenario, seed, periods=1):
         totals[key] = values
     totals['all-bots'] = totals['bot'].copy()
     totals['all-bots'].update(totals['bot-heavy'])
+    for name, cohorts in [('fishers', ['veteran-active', 'active']),
+                          ('people', ['veteran-active', 'active', 'light', 'new'])]:
+        if all(k in totals for k in cohorts):
+            totals[name] = Counter()
+            for k in cohorts:
+                totals[name].update(totals[k])
     return totals
 
 
-def simulate(groups, repeats):
-    model = Model()
+def simulate(groups, repeats, fee_percent=100):
+    model = Model(fee_percent)
     result = {}
     for scenario in SCENARIOS:
         runs = [run(model,groups,scenario,3010+i) for i in range(repeats)]
@@ -258,6 +267,8 @@ if __name__ == '__main__':
     parser.add_argument('groups', type=Path)
     parser.add_argument('output', type=Path)
     parser.add_argument('--repeats', type=int, default=10)
+    parser.add_argument('--fee-percent', type=int, default=100,
+                        help='Percentage of the v2 coin fee, rounded per batch')
     args = parser.parse_args()
-    result = simulate(load_totals(args.groups), args.repeats)
+    result = simulate(load_totals(args.groups), args.repeats, args.fee_percent)
     args.output.write_text(json.dumps(result, sort_keys=True, indent=2)+'\n', encoding='utf-8')
