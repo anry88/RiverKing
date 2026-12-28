@@ -4,6 +4,7 @@ Services encapsulate business logic and database access through Exposed. Below a
 
 ## FishingService
 Manages the player lifecycle and fishing process.
+- The player and admin APIs use `CastZoneCodec.forRegularLocation` for ordinary fishing scenes. Igapó has a default polygon in full-image coordinates. A saved admin polygon takes precedence. Clearing it restores the default.
 - **Initialization and profile:** `createUser`, `ensureUserById`, and `ensureUserByTgId` manage shared player records; `setNickname`, `setLanguage`, `userLanguage`, and `displayName` update profile data.
 - **Inventory:** `listLures` and `listRods` return available lures and rods; `currentLureId`/`currentRodId` are read/updated inside `startCast` and `buyPackage`.
 - **Fishing:** `startCast`, `hook`, `catch` manage the cast→hook→catch flow; `hook` now stores the pending catch and returns the hooked fish plus tap goal, duration, and struggle intensity for both clients; `resetStaleCasting`, `resetCasting`, and `restoreCastingLuresOnStartup` clear stuck states without interrupting fresh active casts.
@@ -32,7 +33,7 @@ Manages the player lifecycle and fishing process.
 - **PrizeService** (supporting types) — `UserPrize` and `PrizeSpec` DTOs are reused by `/api/tournament*` routes.
 - **ClubService** — manages fishing clubs: `createClub`, `joinClub`, `searchClubs`, `clubDetails`, `clubChat`, `sendChatMessage`, weekly contribution tracking (from daily rating rewards), chat system events, and weekly club reward distribution. `clubDetails` now returns both current/previous weekly rating views and current/previous weekly club-quest views for the club page.
 - **ClubQuestService** — manages shared weekly club quests: assigns `2` quests from the club pool each week, tracks pooled catch progress for the whole club, persists per-member quest contribution snapshots for each week, and splits completion rewards across the active roster at completion time.
-- **AchievementService** — tracks the full achievement catalog and player progress: rarity ladders, koi collection, location completion, traveler/trophy milestones, tournament prize placements, special-event prize placements, and daily-rating stars. Rewards and claim status are persisted in `AchievementProgress` and surfaced through the API and bot.
+- **AchievementService** — tracks the full achievement catalog and player progress: rarity ladders, koi collection, location completion, traveler/trophy milestones, tournament prize placements, special-event prize placements, and daily-rating stars. Rewards and claim status are persisted in `AchievementProgress` and surfaced through the API and bot. The koi tiers require 1, 6, 15 and 30 distinct varieties. Pond tiers require 1, 18, 35 and 49 distinct fish. Bronze always unlocks on the first qualifying catch. When these collections expand, the higher of the earned and recalculated levels applies, including unclaimed rewards.
 - **QuestService** — assigns daily/weekly personal quests, filters fish-specific quests by actually unlocked fish via `LocationFishWeights`, tracks progress based on catches, awards coin rewards on completion, and powers the `daily` / `weekly` parts of `/api/quests` plus the `/quests` bot command.
 
 ## Gameplay bot server support

@@ -72,6 +72,7 @@ data class RiverStrings(
     val chat: String,
     val loading: String,
     val currentTournament: String,
+    val tournamentCountUnit: String,
     val upcomingTournaments: String,
     val pastTournaments: String,
     val prizes: String,
@@ -132,7 +133,9 @@ data class RiverStrings(
 )
 
 @Composable
-fun rememberRiverStrings(language: String?): RiverStrings = remember(language) {
+fun rememberRiverStrings(language: String?): RiverStrings = remember(language) { riverStrings(language) }
+
+internal fun riverStrings(language: String?): RiverStrings =
     if (language == "ru") {
         RiverStrings(
             appTitle = "RiverKing",
@@ -202,6 +205,7 @@ fun rememberRiverStrings(language: String?): RiverStrings = remember(language) {
             chat = "Чат",
             loading = "Загрузка...",
             currentTournament = "Текущий турнир",
+            tournamentCountUnit = "шт.",
             upcomingTournaments = "Скоро",
             pastTournaments = "Прошедшие",
             prizes = "Призы",
@@ -329,6 +333,7 @@ fun rememberRiverStrings(language: String?): RiverStrings = remember(language) {
             chat = "Chat",
             loading = "Loading...",
             currentTournament = "Current tournament",
+            tournamentCountUnit = "fish",
             upcomingTournaments = "Upcoming",
             pastTournaments = "Past",
             prizes = "Prizes",
@@ -388,7 +393,6 @@ fun rememberRiverStrings(language: String?): RiverStrings = remember(language) {
             updateInstallerUnavailable = "APK installer is unavailable",
         )
     }
-}
 
 fun RiverStrings.updateRequiredMessage(version: String): String =
     if (login == "Логин") {

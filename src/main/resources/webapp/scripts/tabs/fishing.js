@@ -44,7 +44,7 @@ const PRO_CAST_AREAS = Object.freeze({
   river_delta: { minX: 0.04, maxX: 0.82, farY: 0.44, nearY: 0.84 },
   sea_coast: { minX: 0.03, maxX: 0.82, farY: 0.42, nearY: 0.90 },
   amazon_riverbed: { minX: 0.03, maxX: 0.83, farY: 0.51, nearY: 0.90 },
-  flooded_forest: { minX: 0.02, maxX: 0.98, farY: 0.48, nearY: 0.92 },
+  flooded_forest: { minX: 0.04, maxX: 0.96, farY: 0.56, nearY: 0.92 },
   mangroves: { minX: 0.02, maxX: 0.96, farY: 0.46, nearY: 0.92 },
   coral_flats: { minX: 0.04, maxX: 0.97, farY: 0.42, nearY: 0.90 },
   fjord: { minX: 0.03, maxX: 0.97, farY: 0.53, nearY: 0.92 },
@@ -313,7 +313,7 @@ function castDurationFromSwipe(distance, elapsedMs) {
 
 function defaultBackgroundAspect(location, bgAsset) {
   const key = proLocationKey(bgAsset) || proLocationKey(location);
-  return key === 'flooded_forest' || key === 'mangroves' ? 1 : 1.5;
+  return key === 'mangroves' ? 1 : 1.5;
 }
 
 function computePanViewport(w, h, imageAspect) {

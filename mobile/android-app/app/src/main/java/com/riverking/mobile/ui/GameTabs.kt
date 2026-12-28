@@ -1534,6 +1534,10 @@ private fun TournamentsScreen(
                             Spacer(modifier = Modifier.height(12.dp))
                             tournaments.current.leaderboard.take(5).forEachIndexed { index, entry ->
                                 if (index > 0) HorizontalDivider(color = DividerDefaults.color.copy(alpha = 0.25f))
+                                if (tournaments.current.tournament.isCount) {
+                                    TournamentCountRow(strings, entry)
+                                    return@forEachIndexed
+                                }
                                 CatchRow(
                                     title = "${entry.rank} ${entry.user ?: "Unknown"}",
                                     subtitle = listOfNotNull(entry.fish?.let(::fishDisplayName), entry.location).joinToString(" • "),
@@ -4041,7 +4045,6 @@ private fun tgStyleCastTarget(castSpot: FishingCastSpot, rodTipRelX: Float): Off
 }
 
 private fun defaultBackgroundAspect(location: String?): Float = when (location) {
-    "Игапо, затопленный лес", "Igapo Flooded Forest", "Flooded Forest",
     "Мангровые заросли", "Mangroves" -> 1f
     else -> 1.5f
 }
@@ -4399,7 +4402,7 @@ private fun proFishingSceneSpec(location: String?): ProFishingSceneSpec = when (
     "Дельта реки", "River Delta" -> ProFishingSceneSpec(minX = 0.04f, maxX = 0.82f, farY = 0.44f, nearY = 0.84f)
     "Прибрежье моря", "Sea Coast" -> ProFishingSceneSpec(minX = 0.03f, maxX = 0.82f, farY = 0.42f, nearY = 0.90f)
     "Русло Амазонки", "Amazon Riverbed" -> ProFishingSceneSpec(minX = 0.03f, maxX = 0.83f, farY = 0.51f, nearY = 0.90f)
-    "Игапо, затопленный лес", "Igapo Flooded Forest", "Flooded Forest" -> ProFishingSceneSpec(minX = 0.02f, maxX = 0.98f, farY = 0.48f, nearY = 0.92f)
+    "Игапо, затопленный лес", "Igapo Flooded Forest", "Flooded Forest" -> ProFishingSceneSpec(minX = 0.04f, maxX = 0.96f, farY = 0.56f, nearY = 0.92f)
     "Мангровые заросли", "Mangroves" -> ProFishingSceneSpec(minX = 0.02f, maxX = 0.96f, farY = 0.46f, nearY = 0.92f)
     "Коралловые отмели", "Coral Flats" -> ProFishingSceneSpec(minX = 0.04f, maxX = 0.97f, farY = 0.42f, nearY = 0.90f)
     "Фьорд", "Fjord" -> ProFishingSceneSpec(minX = 0.03f, maxX = 0.97f, farY = 0.53f, nearY = 0.92f)
@@ -7008,7 +7011,7 @@ private fun TournamentCard(
                 }
                 mine?.let {
                     SceneBadge(
-                        text = "${it.rank} • ${tournamentMetricValueLabel(strings, tournament.metric, it.value)}",
+                        text = "${it.rank} • ${tournamentMetricValueLabel(strings, tournament, it.value)}",
                         accent = Color(0xFF6FE7B7),
                     )
                 }
@@ -7210,6 +7213,25 @@ private fun RatingsEntryCard(
 }
 
 @Composable
+private fun TournamentCountRow(strings: RiverStrings, entry: LeaderboardEntryDto) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(entry.rank.toString(), fontWeight = FontWeight.SemiBold)
+        Text(
+            entry.user ?: unknownUserLabel(strings),
+            modifier = Modifier.weight(1f),
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(tournamentCountLabel(strings, entry.value), fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
 private fun TournamentLeaderboardRow(
     strings: RiverStrings,
     tournament: TournamentDto,
@@ -7219,6 +7241,10 @@ private fun TournamentLeaderboardRow(
     highlighted: Boolean,
     onOpenCatch: (CatchDto) -> Unit,
 ) {
+    if (tournament.isCount) {
+        TournamentCountRow(strings, entry)
+        return
+    }
     val catch = tournamentEntryCatch(tournament, entry)
     Surface(
         modifier = Modifier
@@ -7265,7 +7291,7 @@ private fun TournamentLeaderboardRow(
                 }
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
-                        tournamentMetricValueLabel(strings, tournament.metric, entry.value),
+                        tournamentMetricValueLabel(strings, tournament, entry.value),
                         fontWeight = FontWeight.Bold,
                         style = MaterialTheme.typography.titleMedium,
                     )
@@ -8121,13 +8147,17 @@ private fun tournamentMetricLabel(strings: RiverStrings, metric: String): String
     else -> metric
 }
 
-private fun tournamentMetricValueLabel(strings: RiverStrings, metric: String, value: Double): String = when (metric) {
-    "count" -> value.toInt().toString()
-    else -> value.asKgCompact(strings)
-}
+internal val TournamentDto.isCount: Boolean
+    get() = metric.equals("count", ignoreCase = true)
+
+private fun tournamentCountLabel(strings: RiverStrings, value: Double): String =
+    "${value.toInt()} ${strings.tournamentCountUnit}"
+
+internal fun tournamentMetricValueLabel(strings: RiverStrings, tournament: TournamentDto, value: Double): String =
+    if (tournament.isCount) tournamentCountLabel(strings, value) else value.asKgCompact(strings)
 
 private fun tournamentEntryCatch(tournament: TournamentDto, entry: LeaderboardEntryDto): CatchDto? {
-    if (tournament.metric == "count" || tournament.metric == "total_weight") return null
+    if (tournament.isCount || tournament.metric == "total_weight") return null
     val catchId = entry.catchId ?: return null
     val fish = entry.fish ?: return null
     val location = entry.location ?: return null
@@ -8146,7 +8176,7 @@ private fun tournamentEntryCatch(tournament: TournamentDto, entry: LeaderboardEn
 
 private fun tournamentEntrySubtitle(strings: RiverStrings, tournament: TournamentDto, entry: LeaderboardEntryDto): String =
     when {
-        tournament.metric == "count" || tournament.metric == "total_weight" ->
+        tournament.metric == "total_weight" ->
             tournamentMetricLabel(strings, tournament.metric)
         else -> listOfNotNull(
             entry.fish?.let(::fishDisplayName) ?: tournamentFishLabel(strings, tournament),
@@ -9186,35 +9216,115 @@ private val FISH_ASSET_MAP = mapOf(
     "Карп кои (Кохаку)" to "fish/koi_kohaku.webp",
     "Koi (Kohaku)" to "fish/koi_kohaku.webp",
     "Карп кои (Тайсё Сансёку)" to "fish/koi_taisho_sanke.webp",
+    "Карп кои (Тайсё-сансёку)" to "fish/koi_taisho_sanke.webp",
     "Koi (Taisho Sanshoku)" to "fish/koi_taisho_sanke.webp",
+    "Koi (Taisho-sanshoku)" to "fish/koi_taisho_sanke.webp",
     "Карп кои (Сёва Сансёку)" to "fish/koi_showa_sanshoku.webp",
+    "Карп кои (Сёва-сансёку)" to "fish/koi_showa_sanshoku.webp",
     "Koi (Showa Sanshoku)" to "fish/koi_showa_sanshoku.webp",
+    "Koi (Showa-sanshoku)" to "fish/koi_showa_sanshoku.webp",
     "Карп кои (Уцуримоно)" to "fish/koi_utsurimono.webp",
+    "Карп кои (Сироуцури)" to "fish/koi_utsurimono.webp",
+    "Карп кои (Сиро Уцури)" to "fish/koi_utsurimono.webp",
     "Koi (Utsurimono)" to "fish/koi_utsurimono.webp",
+    "Koi (Shiro Utsuri)" to "fish/koi_utsurimono.webp",
+    "Koi (Shiroutsuri)" to "fish/koi_utsurimono.webp",
     "Карп кои (Бэкко)" to "fish/koi_bekko.webp",
+    "Карп кои (Сиро-бэкко)" to "fish/koi_bekko.webp",
+    "Карп кои (Сиро Бэкко)" to "fish/koi_bekko.webp",
     "Koi (Bekko)" to "fish/koi_bekko.webp",
+    "Koi (Shiro Bekko)" to "fish/koi_bekko.webp",
+    "Koi (Shiro-bekko)" to "fish/koi_bekko.webp",
     "Карп кои (Тантё)" to "fish/koi_tancho.webp",
+    "Карп кои (Тантё Кохаку)" to "fish/koi_tancho.webp",
     "Koi (Tancho)" to "fish/koi_tancho.webp",
+    "Koi (Tancho Kohaku)" to "fish/koi_tancho.webp",
     "Карп кои (Асаги)" to "fish/koi_asagi.webp",
     "Koi (Asagi)" to "fish/koi_asagi.webp",
     "Карп кои (Сюсуй)" to "fish/koi_shusui.webp",
     "Koi (Shusui)" to "fish/koi_shusui.webp",
     "Карп кои (Коромо)" to "fish/koi_koromo.webp",
+    "Карп кои (Будо-горомо)" to "fish/koi_koromo.webp",
+    "Карп кои (Будо Горомо)" to "fish/koi_koromo.webp",
     "Koi (Koromo)" to "fish/koi_koromo.webp",
+    "Koi (Budo Goromo)" to "fish/koi_koromo.webp",
+    "Koi (Budo-goromo)" to "fish/koi_koromo.webp",
     "Карп кои (Кингинрин)" to "fish/koi_kinginrin.webp",
+    "Карп кои (Гинрин-кохаку)" to "fish/koi_kinginrin.webp",
+    "Карп кои (Гинрин Кохаку)" to "fish/koi_kinginrin.webp",
     "Koi (Kinginrin)" to "fish/koi_kinginrin.webp",
+    "Koi (Ginrin Kohaku)" to "fish/koi_kinginrin.webp",
+    "Koi (Ginrin-kohaku)" to "fish/koi_kinginrin.webp",
     "Карп кои (Каваримоно)" to "fish/koi_kawarimono.webp",
+    "Карп кои (Тягои)" to "fish/koi_kawarimono.webp",
     "Koi (Kawarimono)" to "fish/koi_kawarimono.webp",
+    "Koi (Chagoi)" to "fish/koi_kawarimono.webp",
     "Карп кои (Огон)" to "fish/koi_ogon.webp",
+    "Карп кои (Ямабуки-огон)" to "fish/koi_ogon.webp",
+    "Карп кои (Ямабуки Огон)" to "fish/koi_ogon.webp",
     "Koi (Ogon)" to "fish/koi_ogon.webp",
+    "Koi (Yamabuki Ogon)" to "fish/koi_ogon.webp",
+    "Koi (Yamabuki-ogon)" to "fish/koi_ogon.webp",
     "Карп кои (Хикари-моёмоно)" to "fish/koi_hikari_moyomono.webp",
+    "Карп кои (Яматонисики)" to "fish/koi_hikari_moyomono.webp",
+    "Карп кои (Ямато Нисики)" to "fish/koi_hikari_moyomono.webp",
     "Koi (Hikari Moyomono)" to "fish/koi_hikari_moyomono.webp",
+    "Koi (Yamato Nishiki)" to "fish/koi_hikari_moyomono.webp",
+    "Koi (Yamatonishiki)" to "fish/koi_hikari_moyomono.webp",
     "Карп кои (Госики)" to "fish/koi_goshiki.webp",
     "Koi (Goshiki)" to "fish/koi_goshiki.webp",
     "Карп кои (Кумонрю)" to "fish/koi_kumonryu.webp",
     "Koi (Kumonryu)" to "fish/koi_kumonryu.webp",
     "Карп кои (Дойцу-гои)" to "fish/koi_doitsu.webp",
+    "Карп кои (Дойцу-кохаку)" to "fish/koi_doitsu.webp",
+    "Карп кои (Дойцу Кохаку)" to "fish/koi_doitsu.webp",
     "Koi (Doitsu-goi)" to "fish/koi_doitsu.webp",
+    "Koi (Doitsu Kohaku)" to "fish/koi_doitsu.webp",
+    "Koi (Doitsu-kohaku)" to "fish/koi_doitsu.webp",
+    "Карп кои (Кудзяку)" to "fish/koi_kujaku.webp",
+    "Koi (Kujaku)" to "fish/koi_kujaku.webp",
+    "Карп кои (Отиба Сигурэ)" to "fish/koi_ochiba_shigure.webp",
+    "Карп кои (Отиба-сигурэ)" to "fish/koi_ochiba_shigure.webp",
+    "Koi (Ochiba Shigure)" to "fish/koi_ochiba_shigure.webp",
+    "Koi (Ochiba-shigure)" to "fish/koi_ochiba_shigure.webp",
+    "Карп кои (Мидори-гои)" to "fish/koi_midori_goi.webp",
+    "Koi (Midori-goi)" to "fish/koi_midori_goi.webp",
+    "Карп кои (Сорагои)" to "fish/koi_soragoi.webp",
+    "Koi (Soragoi)" to "fish/koi_soragoi.webp",
+    "Карп кои (Карасигои)" to "fish/koi_karashigoi.webp",
+    "Koi (Karashigoi)" to "fish/koi_karashigoi.webp",
+    "Карп кои (Хадзиро)" to "fish/koi_hajiro.webp",
+    "Koi (Hajiro)" to "fish/koi_hajiro.webp",
+    "Карп кои (Ки Уцури)" to "fish/koi_ki_utsuri.webp",
+    "Карп кои (Киуцури)" to "fish/koi_ki_utsuri.webp",
+    "Koi (Ki Utsuri)" to "fish/koi_ki_utsuri.webp",
+    "Koi (Kiutsuri)" to "fish/koi_ki_utsuri.webp",
+    "Карп кои (Хи Уцури)" to "fish/koi_hi_utsuri.webp",
+    "Карп кои (Хиуцури)" to "fish/koi_hi_utsuri.webp",
+    "Koi (Hi Utsuri)" to "fish/koi_hi_utsuri.webp",
+    "Koi (Hiutsuri)" to "fish/koi_hi_utsuri.webp",
+    "Карп кои (Платиновый Огон)" to "fish/koi_platinum_ogon.webp",
+    "Карп кои (Платинум-огон)" to "fish/koi_platinum_ogon.webp",
+    "Koi (Platinum Ogon)" to "fish/koi_platinum_ogon.webp",
+    "Koi (Platinum-ogon)" to "fish/koi_platinum_ogon.webp",
+    "Карп кои (Бэни Кикокурю)" to "fish/koi_beni_kikokuryu.webp",
+    "Карп кои (Бэни-кикокурю)" to "fish/koi_beni_kikokuryu.webp",
+    "Koi (Beni Kikokuryu)" to "fish/koi_beni_kikokuryu.webp",
+    "Koi (Beni-kikokuryu)" to "fish/koi_beni_kikokuryu.webp",
+    "Карп кои (Кикусуй)" to "fish/koi_kikusui.webp",
+    "Koi (Kikusui)" to "fish/koi_kikusui.webp",
+    "Карп кои (Кин Ки Уцури)" to "fish/koi_kin_ki_utsuri.webp",
+    "Карп кои (Кин-киуцури)" to "fish/koi_kin_ki_utsuri.webp",
+    "Koi (Kin Ki Utsuri)" to "fish/koi_kin_ki_utsuri.webp",
+    "Koi (Kin-kiutsuri)" to "fish/koi_kin_ki_utsuri.webp",
+    "Карп кои (Ака Мацуба)" to "fish/koi_aka_matsuba.webp",
+    "Карп кои (Ака-мацуба)" to "fish/koi_aka_matsuba.webp",
+    "Koi (Aka Matsuba)" to "fish/koi_aka_matsuba.webp",
+    "Koi (Aka-matsuba)" to "fish/koi_aka_matsuba.webp",
+    "Карп кои (Хирэнага Харивакэ)" to "fish/koi_hirenaga_hariwake.webp",
+    "Карп кои (Харивакэ-огон)" to "fish/koi_hirenaga_hariwake.webp",
+    "Koi (Hirenaga Hariwake)" to "fish/koi_hirenaga_hariwake.webp",
+    "Koi (Hariwake-ogon)" to "fish/koi_hirenaga_hariwake.webp",
     "Амур чёрный" to "fish/cherniy_amur.webp",
     "Black Amur" to "fish/cherniy_amur.webp",
     "Жёлтый сомик" to "fish/zheltyy_somik.webp",

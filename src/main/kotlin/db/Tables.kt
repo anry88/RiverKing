@@ -991,6 +991,27 @@ object DB {
         upsertFish("Групер гигантский", "mythic", 45.0, 20.0, true, "salt")
         upsertFish("Акула-молот гигантская", "legendary", 155.0, 65.0, true, "salt")
 
+        // Keep the original seed order and names stable for existing catch records.
+        val pondKoi = listOf(
+            fKoiKohaku, fKoiSanke, fKoiShowa, fKoiUtsuri,
+            fKoiBekko, fKoiTancho, fKoiAsagi, fKoiShusui,
+            fKoiKoromo, fKoiGinrin, fKoiKawarimono, fKoiOgon,
+            fKoiHikariM, fKoiGoshiki, fKoiKumonryu, fKoiDoitsu,
+            upsertFish("Карп кои (Кудзяку)", "mythic", 2.8, 1.3, false, "fresh"),
+            upsertFish("Карп кои (Отиба Сигурэ)", "mythic", 3.1, 1.5, false, "fresh"),
+            upsertFish("Карп кои (Мидори-гои)", "mythic", 2.6, 1.2, false, "fresh"),
+            upsertFish("Карп кои (Сорагои)", "mythic", 3.2, 1.6, false, "fresh"),
+            upsertFish("Карп кои (Карасигои)", "mythic", 3.4, 1.7, false, "fresh"),
+            upsertFish("Карп кои (Хадзиро)", "mythic", 2.5, 1.1, false, "fresh"),
+            upsertFish("Карп кои (Ки Уцури)", "mythic", 2.9, 1.4, false, "fresh"),
+            upsertFish("Карп кои (Хи Уцури)", "mythic", 3.0, 1.5, false, "fresh"),
+            upsertFish("Карп кои (Платиновый Огон)", "mythic", 3.2, 1.6, false, "fresh"),
+            upsertFish("Карп кои (Бэни Кикокурю)", "mythic", 2.7, 1.2, false, "fresh"),
+            upsertFish("Карп кои (Кикусуй)", "mythic", 2.4, 1.1, false, "fresh"),
+            upsertFish("Карп кои (Кин Ки Уцури)", "mythic", 2.9, 1.3, false, "fresh"),
+            upsertFish("Карп кои (Ака Мацуба)", "mythic", 2.8, 1.4, false, "fresh"),
+            upsertFish("Карп кои (Хирэнага Харивакэ)", "mythic", 2.3, 1.1, false, "fresh"),
+        )
 
         // --- Rods ---
         upsertRod("spark", "Искра", 0.0, null, null)
@@ -1015,22 +1036,9 @@ object DB {
         setLFWeight(pond, fUncommonPeaceFreshPelyad, 0.3)
         setLFWeight(pond, fUncommonPeaceFreshLin, 0.2)
         setLFWeight(pond, fRarePeaceFreshKarp, 0.15)
-        setLFWeight(pond, fKoiKohaku, 0.01)
-        setLFWeight(pond, fKoiSanke, 0.01)
-        setLFWeight(pond, fKoiShowa, 0.01)
-        setLFWeight(pond, fKoiUtsuri, 0.01)
-        setLFWeight(pond, fKoiBekko, 0.01)
-        setLFWeight(pond, fKoiTancho, 0.01)
-        setLFWeight(pond, fKoiAsagi, 0.01)
-        setLFWeight(pond, fKoiShusui, 0.01)
-        setLFWeight(pond, fKoiKoromo, 0.01)
-        setLFWeight(pond, fKoiGinrin, 0.01)
-        setLFWeight(pond, fKoiKawarimono, 0.01)
-        setLFWeight(pond, fKoiOgon, 0.01)
-        setLFWeight(pond, fKoiHikariM, 0.01)
-        setLFWeight(pond, fKoiGoshiki, 0.01)
-        setLFWeight(pond, fKoiKumonryu, 0.01)
-        setLFWeight(pond, fKoiDoitsu, 0.01)
+        // Redistribute the original 16 × 0.01 pool weight across all varieties.
+        val koiWeight = 0.16 / pondKoi.size
+        pondKoi.forEach { setLFWeight(pond, it, koiWeight) }
 
         // Пруд хищные
         setLFWeight(pond, fCommonPredatorFreshErsch, 0.7)

@@ -199,21 +199,35 @@ object I18n {
         "Группер коралловый" to "Coral Grouper",
         "Спинорог-титан" to "Titan Triggerfish",
         "Карп кои (Кохаку)" to "Koi (Kohaku)",
-        "Карп кои (Тайсё Сансёку)" to "Koi (Taisho Sanshoku)",
-        "Карп кои (Сёва Сансёку)" to "Koi (Showa Sanshoku)",
-        "Карп кои (Уцуримоно)" to "Koi (Utsurimono)",
-        "Карп кои (Бэкко)" to "Koi (Bekko)",
+        "Карп кои (Тайсё Сансёку)" to "Koi (Taisho-sanshoku)",
+        "Карп кои (Сёва Сансёку)" to "Koi (Showa-sanshoku)",
+        "Карп кои (Уцуримоно)" to "Koi (Shiroutsuri)",
+        "Карп кои (Бэкко)" to "Koi (Shiro-bekko)",
         "Карп кои (Тантё)" to "Koi (Tancho)",
         "Карп кои (Асаги)" to "Koi (Asagi)",
         "Карп кои (Сюсуй)" to "Koi (Shusui)",
-        "Карп кои (Коромо)" to "Koi (Koromo)",
-        "Карп кои (Кингинрин)" to "Koi (Kinginrin)",
-        "Карп кои (Каваримоно)" to "Koi (Kawarimono)",
-        "Карп кои (Огон)" to "Koi (Ogon)",
-        "Карп кои (Хикари-моёмоно)" to "Koi (Hikari Moyomono)",
+        "Карп кои (Коромо)" to "Koi (Budo-goromo)",
+        "Карп кои (Кингинрин)" to "Koi (Ginrin-kohaku)",
+        "Карп кои (Каваримоно)" to "Koi (Chagoi)",
+        "Карп кои (Огон)" to "Koi (Yamabuki-ogon)",
+        "Карп кои (Хикари-моёмоно)" to "Koi (Yamatonishiki)",
         "Карп кои (Госики)" to "Koi (Goshiki)",
         "Карп кои (Кумонрю)" to "Koi (Kumonryu)",
-        "Карп кои (Дойцу-гои)" to "Koi (Doitsu-goi)",
+        "Карп кои (Дойцу-гои)" to "Koi (Doitsu-kohaku)",
+        "Карп кои (Кудзяку)" to "Koi (Kujaku)",
+        "Карп кои (Отиба Сигурэ)" to "Koi (Ochiba-shigure)",
+        "Карп кои (Мидори-гои)" to "Koi (Midori-goi)",
+        "Карп кои (Сорагои)" to "Koi (Soragoi)",
+        "Карп кои (Карасигои)" to "Koi (Karashigoi)",
+        "Карп кои (Хадзиро)" to "Koi (Hajiro)",
+        "Карп кои (Ки Уцури)" to "Koi (Kiutsuri)",
+        "Карп кои (Хи Уцури)" to "Koi (Hiutsuri)",
+        "Карп кои (Платиновый Огон)" to "Koi (Platinum-ogon)",
+        "Карп кои (Бэни Кикокурю)" to "Koi (Beni-kikokuryu)",
+        "Карп кои (Кикусуй)" to "Koi (Kikusui)",
+        "Карп кои (Кин Ки Уцури)" to "Koi (Kin-kiutsuri)",
+        "Карп кои (Ака Мацуба)" to "Koi (Aka-matsuba)",
+        "Карп кои (Хирэнага Харивакэ)" to "Koi (Hariwake-ogon)",
         "Змееголов северный" to "Northern Snakehead",
         "Щука амурская" to "Amur Pike",
         "Кристивомер" to "Lake Trout",
@@ -457,10 +471,20 @@ object I18n {
         "🎁 У тебя есть неполученные призы! Давай скорее их заберем." to "🎁 You have unclaimed prizes! Let's go get them.",
     )
 
-    fun fish(name: String, lang: String) = if (lang == "en") fish[name] ?: name else name
+    private val fishByDisplayName by lazy {
+        fishNamesRu.entries.mapNotNull { (key, display) ->
+            fish[key]?.let { display to it }
+        }.toMap()
+    }
+
+    fun fish(name: String, lang: String) = if (lang == "en") fishDisplayName(name, lang) else name
 
     fun fishDisplayName(name: String, lang: String): String =
-        if (lang == "en") fish[name] ?: fishNamesRu[name]?.let(fish::get) ?: name else fishNamesRu[name] ?: name
+        if (lang == "en") {
+            fish[name] ?: fishByDisplayName[name] ?: fishNamesRu[name]?.let(fish::get) ?: name
+        } else {
+            fishNamesRu[name] ?: name
+        }
 
     fun location(name: String, lang: String) = if (lang == "en") locations[name] ?: name else name
     fun tournamentMetric(metric: String, lang: String): String {

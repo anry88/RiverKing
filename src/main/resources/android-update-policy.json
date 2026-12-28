@@ -1,14 +1,14 @@
 {
-  "latestVersionCode": 20,
-  "latestVersionName": "0.4.16",
-  "minSupportedVersionCode": 20,
+  "latestVersionCode": 21,
+  "latestVersionName": "0.4.17",
+  "minSupportedVersionCode": 21,
   "requireVersionHeaders": true,
   "releaseNotes": {
     "en": [
-      "Update RiverKing to keep playing. This version includes the Heron Island club event with 37 fish species."
+      "Update RiverKing to keep playing. The Pond now has 30 koi varieties with new artwork. You keep all medals earned so far."
     ],
     "ru": [
-      "Обновите RiverKing, чтобы продолжить игру. В новой версии вас ждёт клубное событие «Остров Херон» с 37 видами рыб."
+      "Обновите RiverKing, чтобы продолжить игру. В Пруду теперь 30 разновидностей кои с новыми рисунками. Все заработанные медали сохранятся."
     ]
   },
   "internalMinSupportedVersionCode": 4

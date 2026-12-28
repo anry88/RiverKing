@@ -103,7 +103,7 @@ object AchievementService {
     )
 
     private val locationAchievementConfigs = listOf(
-        LocationAchievementConfig("pond_all_fish", "Пруд", LocationStats(fishCount = 35, waters = setOf("fresh"))),
+        LocationAchievementConfig("pond_all_fish", "Пруд", LocationStats(fishCount = 49, waters = setOf("fresh"))),
         LocationAchievementConfig("swamp_all_fish", "Болото", LocationStats(fishCount = 17, waters = setOf("fresh"))),
         LocationAchievementConfig("river_all_fish", "Река", LocationStats(fishCount = 32, waters = setOf("fresh"))),
         LocationAchievementConfig("lake_all_fish", "Озеро", LocationStats(fishCount = 30, waters = setOf("fresh"))),
@@ -136,6 +136,20 @@ object AchievementService {
         "Карп кои (Госики)",
         "Карп кои (Кумонрю)",
         "Карп кои (Дойцу-гои)",
+        "Карп кои (Кудзяку)",
+        "Карп кои (Отиба Сигурэ)",
+        "Карп кои (Мидори-гои)",
+        "Карп кои (Сорагои)",
+        "Карп кои (Карасигои)",
+        "Карп кои (Хадзиро)",
+        "Карп кои (Ки Уцури)",
+        "Карп кои (Хи Уцури)",
+        "Карп кои (Платиновый Огон)",
+        "Карп кои (Бэни Кикокурю)",
+        "Карп кои (Кикусуй)",
+        "Карп кои (Кин Ки Уцури)",
+        "Карп кои (Ака Мацуба)",
+        "Карп кои (Хирэнага Харивакэ)",
     )
 
     private val koiRewards = listOf(
@@ -154,7 +168,12 @@ object AchievementService {
     private val legendaryFisherThresholds = listOf(0, 1, 5, 25, 50)
     private val travelerThresholds = listOf(1, 3, 6, 10, 14)
     private val trophyHunterThresholds = listOf(0, 1, 10, 100, 1000)
-    private val koiThresholds = listOf(0, 1, 3, 8, 16)
+    private val koiThresholds = listOf(
+        0, 1,
+        ceil(koiFishNames.size * 3 / 16.0).toInt(),
+        ceil(koiFishNames.size / 2.0).toInt(),
+        koiFishNames.size,
+    )
     private val tournamentWinnerThresholds = listOf(0, 1, 5, 25, 50)
     private val eventLaureateThresholds = listOf(0, 1, 3, 6, 10)
     private val dailyRatingStarThresholds = listOf(0, 1, 10, 50, 100)
@@ -264,8 +283,8 @@ object AchievementService {
             code = KOI_COLLECTOR_CODE,
             nameRu = "Коллекционер Кои",
             nameEn = "Koi Collector",
-            descRu = "Поймайте все 16 видов карпов кои",
-            descEn = "Catch all 16 koi varieties",
+            descRu = "Поймайте все ${koiFishNames.size} разновидностей кои",
+            descEn = "Catch all ${koiFishNames.size} koi varieties",
             thresholds = koiThresholds,
             rewards = koiRewards,
             progress = ::koiCatchCount,
@@ -323,6 +342,12 @@ object AchievementService {
                 row[nameEn] = def.nameEn
                 row[descRu] = def.descRu
                 row[descEn] = def.descEn
+            }
+            if (def.code == KOI_COLLECTOR_CODE) {
+                Achievements.update({ Achievements.code eq def.code }) {
+                    it[descRu] = def.descRu
+                    it[descEn] = def.descEn
+                }
             }
         }
     }
@@ -400,6 +425,15 @@ object AchievementService {
         return level
     }
 
+    // An expanded collection must keep earned tiers, including rewards awaiting a claim.
+    private fun AchievementDefinition.earnedLevel(progress: Double, stored: Int, claimed: Int): Int {
+        val reached = levelIndex(thresholds, progress)
+        return when (code) {
+            KOI_COLLECTOR_CODE, "pond_all_fish" -> maxOf(reached, stored, claimed).coerceAtMost(thresholds.lastIndex)
+            else -> reached
+        }
+    }
+
     private fun ensureProgressRow(userId: Long, definition: AchievementDefinition): Long = inTxn {
         val achievementId = achievementId(definition)
         val existing = AchievementProgress.select {
@@ -424,14 +458,6 @@ object AchievementService {
         val langIsRu = language.lowercase().startsWith("ru")
         val progressValue = state?.progressByCode?.get(definition.code) ?: definition.progress(userId)
         val roundedProgress = roundForDisplay(definition.code, progressValue)
-        val level = levelIndex(definition.thresholds, progressValue)
-        val uiLevel = minOf(level, 4)
-        val target = definition.thresholds.getOrNull(level + 1) ?: definition.thresholds.last()
-        val displayTarget = if (definition.code.endsWith("_all_fish")) {
-            definition.thresholds.last()
-        } else {
-            target
-        }
         val progressRow = state?.progressRowsByCode?.get(definition.code)
         val rowId = progressRow?.rowId ?: ensureProgressRow(userId, definition)
         val (claimed, storedLevel) = if (progressRow != null) {
@@ -444,9 +470,17 @@ object AchievementService {
                     ?: (0 to 0)
             }
         }
+        val level = definition.earnedLevel(progressValue, storedLevel, claimed)
+        val uiLevel = minOf(level, 4)
+        val target = definition.thresholds.getOrNull(level + 1) ?: definition.thresholds.last()
+        val displayTarget = if (definition.code.endsWith("_all_fish")) {
+            definition.thresholds.last()
+        } else {
+            target
+        }
         if (level > storedLevel) {
             inTxn {
-                AchievementProgress.update({ AchievementProgress.id eq rowId }) {
+                AchievementProgress.update({ (AchievementProgress.id eq rowId) and (AchievementProgress.level less level) }) {
                     it[AchievementProgress.level] = level
                     it[AchievementProgress.updatedAt] = Instant.now()
                 }
@@ -475,21 +509,26 @@ object AchievementService {
     fun claim(userId: Long, code: String): AchievementRewardDTO? {
         val definition = definitionFor(code) ?: return null
         val progressValue = definition.progress(userId)
-        val currentLevel = levelIndex(definition.thresholds, progressValue)
         val rowId = ensureProgressRow(userId, definition)
         val (claimed, storedLevel) = inTxn {
             AchievementProgress.select { AchievementProgress.id eq rowId }.single().let { row ->
                 row[AchievementProgress.claimedLevel] to row[AchievementProgress.level]
             }
         }
+        val currentLevel = definition.earnedLevel(progressValue, storedLevel, claimed)
         if (currentLevel <= claimed) return null
-        inTxn {
-            AchievementProgress.update({ AchievementProgress.id eq rowId }) {
+        val changed = inTxn {
+            AchievementProgress.update({
+                (AchievementProgress.id eq rowId) and
+                    (AchievementProgress.claimedLevel eq claimed) and
+                    (AchievementProgress.level eq storedLevel)
+            }) {
                 it[AchievementProgress.claimedLevel] = currentLevel
                 it[AchievementProgress.level] = maxOf(storedLevel, currentLevel)
                 it[AchievementProgress.updatedAt] = Instant.now()
             }
         }
+        if (changed == 0) return null
         Metrics.counter("achievement_claim_total", mapOf("code" to code))
         val rewards = ((claimed + 1)..currentLevel).mapNotNull { level ->
             definition.rewards.getOrNull(level)
@@ -516,12 +555,15 @@ object AchievementService {
             val newLevel = levelIndex(definition.thresholds, progressValue)
             val uiLevel = minOf(newLevel, 4)
             if (newLevel > previous) {
-                inTxn {
-                    AchievementProgress.update({ AchievementProgress.id eq rowId }) {
+                val changed = inTxn {
+                    AchievementProgress.update({
+                        (AchievementProgress.id eq rowId) and (AchievementProgress.level less newLevel)
+                    }) {
                         it[AchievementProgress.level] = newLevel
                         it[AchievementProgress.updatedAt] = Instant.now()
                     }
                 }
+                if (changed == 0) return@forEach
                 Metrics.counter("achievement_unlock_total", mapOf("code" to definition.code))
                 unlocks.add(AchievementUnlock(definition.code, uiLevel))
             }
