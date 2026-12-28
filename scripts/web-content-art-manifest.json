@@ -1,18 +1,18 @@
 {
-  "revision": "9c8a315a5a20",
+  "revision": "ccf2c10e60e2",
   "entries": {
     "fish/akula_mako.png": {
-      "source_sha256": "0074b9070dd83bf99c34c122ea847d5690ed98e74f3743cf69b02eff8f95886a",
+      "source_sha256": "a5d9f64cca588836fd9376a8c04f983d3a0a805704e8aee58100aed495032e14",
       "variants": {
         "thumb": {
           "path": "thumb/fish/akula_mako.webp",
-          "bytes": 3260,
-          "sha256": "3f4e2d532016a6c9a67b2a9209e8bf8e6e1b938edd1282d22c5208f47705c168"
+          "bytes": 3512,
+          "sha256": "19cc0a48b985efe099f12071675d0289611a985a844c52f3640649b4beb7d26c"
         },
         "full": {
           "path": "full/fish/akula_mako.webp",
-          "bytes": 12718,
-          "sha256": "f06bd26291327c75ca7f737a895a2ab1b75b160b27f1b120744b2ccfd611741d"
+          "bytes": 13746,
+          "sha256": "b7419675b885ba44e63d3ce4713d27e4094ad2eb8992f480501e1e41c07cf33c"
         }
       }
     },
@@ -32,17 +32,17 @@
       }
     },
     "fish/albakor.png": {
-      "source_sha256": "073b015fbe835e46be7693b50e6307e8566d5dd0a9395a0b5f31ec4f7eb68832",
+      "source_sha256": "a1c304b8b099876a4493d1678a02453daa693aac9a92bb4c1546f48c832c5ce8",
       "variants": {
         "thumb": {
           "path": "thumb/fish/albakor.webp",
-          "bytes": 3538,
-          "sha256": "5f9b38c7a9eae924e4e83875016d00d144280457e7f8376cba469a0c5a3c820e"
+          "bytes": 4630,
+          "sha256": "a8d01644f4caa5de5ede831084927a33f94ec2714301b79c78e086dcc530ec16"
         },
         "full": {
           "path": "full/fish/albakor.webp",
-          "bytes": 18966,
-          "sha256": "79521cbe0d26ac20e232653c3c55c052c3abeab7b4cade9b57ffcfd8296ae789"
+          "bytes": 20694,
+          "sha256": "875cb91d49413763d0071fb3a6c543e6fa04eb035694fa164902f6bac6c77174"
         }
       }
     },
@@ -2177,17 +2177,17 @@
       }
     },
     "fish/letuchaya_ryba.png": {
-      "source_sha256": "dc4d24b8d407b8a93c850064b8df202f95faf63b01772a6f388a096bbc9a4a20",
+      "source_sha256": "79eeb4d78a7e9ae1a0152bf81df3e096d332806adf2894f91e1b63ea5d3f2700",
       "variants": {
         "thumb": {
           "path": "thumb/fish/letuchaya_ryba.webp",
-          "bytes": 4662,
-          "sha256": "7a475b036c7a6d1f923b23e7246d5359720fe5fb2223a1d0fbe492221f34fa6e"
+          "bytes": 6190,
+          "sha256": "a95268024ccde4c4cdae621b73dd4bd1001046fafffdde9de52ae5b76d759b1a"
         },
         "full": {
           "path": "full/fish/letuchaya_ryba.webp",
-          "bytes": 24314,
-          "sha256": "0e0a3288b2417b45ef4c6aa2d9866a39d560b5f33b62539133f6734b6a4c400c"
+          "bytes": 28284,
+          "sha256": "fe42d45bbb0557e0b883ffa8bfb2cca390497c56ad7ffe166a414509deeb4800"
         }
       }
     },
@@ -2297,17 +2297,17 @@
       }
     },
     "fish/marlin_siniy.png": {
-      "source_sha256": "a9cf0e7e56f1a5b4bbd71c102eb676727485ddb86762fb43d0ab95b0bc67d50a",
+      "source_sha256": "cf57600aed5add3a6085952675d3b6f8829f0823f6b19c0ce8343b5458f5209a",
       "variants": {
         "thumb": {
           "path": "thumb/fish/marlin_siniy.webp",
-          "bytes": 3690,
-          "sha256": "c8a693de799f3b73a92d8ed30f5ba2b8edfe412803de51b524a51de0b483932b"
+          "bytes": 4358,
+          "sha256": "613c01153ddb7a86503b00dfd5411da12a40e469fa158a248fef991480bfc305"
         },
         "full": {
           "path": "full/fish/marlin_siniy.webp",
-          "bytes": 16126,
-          "sha256": "6afdaf48bcb3f3eeae8462d0d91c3a7e4bd947fc66ed582a9b317b880f35d663"
+          "bytes": 18356,
+          "sha256": "f3c078f6b9b35b87d365dfd0de47a9dce70adf3bcbadce529e18eb8933d0732a"
         }
       }
     },
@@ -2777,17 +2777,17 @@
       }
     },
     "fish/paltus.png": {
-      "source_sha256": "dabd636eadca660641a566ac3d4e1abfffee4a8cc7cf1b377706a325e5c10340",
+      "source_sha256": "4d614def09c4da8c1d94758a4ca7ef5590acbb61443cefc4bd82b20f0688763f",
       "variants": {
         "thumb": {
           "path": "thumb/fish/paltus.webp",
-          "bytes": 3810,
-          "sha256": "710394a29455e9a148ecbb52947e507b6992c3638e1dcf83bdfd17a299c3892d"
+          "bytes": 5228,
+          "sha256": "a7325a27fde80bc1984a5d7b391a2da86d46f955ddc33d51487d936919d0908d"
         },
         "full": {
           "path": "full/fish/paltus.webp",
-          "bytes": 26220,
-          "sha256": "327904161242cd2c7e47af3a1598715ce353a5f80276b89a9715371b1a5e621f"
+          "bytes": 24634,
+          "sha256": "eec71e05cd3d94671332a685fe4a5ef11563aabb6debc80c0e3559373c96687c"
         }
       }
     },
@@ -2942,17 +2942,17 @@
       }
     },
     "fish/piksha.png": {
-      "source_sha256": "ef08e3096dd3cd387efad0b4c408326cd9fe9fe24f63b1d5287b58e9294efbdc",
+      "source_sha256": "a9c5a10eb0470b54d14fec83b2c549d9c81249403ea99a9b101329e30c36b612",
       "variants": {
         "thumb": {
           "path": "thumb/fish/piksha.webp",
-          "bytes": 3366,
-          "sha256": "36a41c67870e57578f9dfc5297e50643990be717b17fc3c6b57d392196b809b9"
+          "bytes": 4398,
+          "sha256": "0a88e34c3636f45089455a00256e9fd52f652b1f61abe7e4f610262a861d1297"
         },
         "full": {
           "path": "full/fish/piksha.webp",
-          "bytes": 18786,
-          "sha256": "576013fe86bca1dbce1a2343a00d5193cf445302118bcce4200ffcb45f34a8f5"
+          "bytes": 19614,
+          "sha256": "3ff310f08d9a671ccd5be32cc5dbe6fd9725b58113a9dc0922a40b65f0a91fff"
         }
       }
     },
@@ -3257,32 +3257,32 @@
       }
     },
     "fish/ryba_luna.png": {
-      "source_sha256": "701b00aae6a8c996f8806826f7d3c16dfc9402202191fb4a602b3bae6c074f95",
+      "source_sha256": "a16f58e79d9378ddbc66ddc3074611fc5b9677bb800e73b5ce790acf6f1ca87f",
       "variants": {
         "thumb": {
           "path": "thumb/fish/ryba_luna.webp",
-          "bytes": 3462,
-          "sha256": "05bd8ee4e232d31886a17f9bbe00b3088b59f5f7c38e08e9813e98a4eaf9d015"
+          "bytes": 5120,
+          "sha256": "b65324c55437cbbb4cd5b6c3905ff2e277c8e7aaa9ecb21f264e34f517a38099"
         },
         "full": {
           "path": "full/fish/ryba_luna.webp",
-          "bytes": 20684,
-          "sha256": "9cd3eff187f3588812a90bf3d128ff81f142f7066f76078de146effa5a2a205f"
+          "bytes": 21694,
+          "sha256": "43fd43a61959afd36782db7c3374b4610e0cd8106ade3a4ef15595e4e0145ee2"
         }
       }
     },
     "fish/ryba_mech.png": {
-      "source_sha256": "add75bbc5d1a34f8fe54c5c5a4d87c05168e2d4cd3755d166bbaa4326d4e0e3d",
+      "source_sha256": "94a3a516b2365ce53e025aa836c1e15618cf9a0ce12d4481c5fb1a1dae25132f",
       "variants": {
         "thumb": {
           "path": "thumb/fish/ryba_mech.webp",
-          "bytes": 2870,
-          "sha256": "a7133dc36a0a9b9b7d8c879b8e4b63d8fb16b13a7515ad2e7e66575f58cc3d00"
+          "bytes": 3598,
+          "sha256": "a2dc7823e111df0573533d4067ebd5301fed72f049aa24676605bbbe76747a98"
         },
         "full": {
           "path": "full/fish/ryba_mech.webp",
-          "bytes": 14340,
-          "sha256": "c24c013a79b603f5185c5194665784aed8c6ee25dfd0783dba68a4b27bf01f48"
+          "bytes": 15346,
+          "sha256": "d47e8c26114e96abaf6822c03f0c5723459f373cd90e142315ae24b242c285c7"
         }
       }
     },
@@ -3362,32 +3362,32 @@
       }
     },
     "fish/sayda.png": {
-      "source_sha256": "544081852319f1f8fd7ad78ec03d5b800997edee8308a19ecfe700f747470664",
+      "source_sha256": "973d417c2c2f8054a40ea05a6a6f45ed71918b24ce9982d490322e5ff917c379",
       "variants": {
         "thumb": {
           "path": "thumb/fish/sayda.webp",
-          "bytes": 3030,
-          "sha256": "d140948a0938171e87d6920ebb57791a2354fbc50d25acea234d55152b3640b7"
+          "bytes": 4280,
+          "sha256": "f912a5cae7f5faf7a8d2398240dafe244ad533ea3ca9213ec558d7e4943e4167"
         },
         "full": {
           "path": "full/fish/sayda.webp",
-          "bytes": 15690,
-          "sha256": "c9284ed60b8d99bb3181ee319cf56c743a05a9f334b7373cf47c60e09bad99ad"
+          "bytes": 18346,
+          "sha256": "72319556a1509d9b43984625727f5b549af7b60e9f891e7f3e953c49dbe2ba98"
         }
       }
     },
     "fish/sayra.png": {
-      "source_sha256": "877d340df5aaf56f1e823286cf42e8b7b4f7770e3700d3c6df42897cfd7a1d88",
+      "source_sha256": "54d7b07f6dcfc9a9f8f6faa04f0ba942e08b93ecc0c15fed35c2b6a5bf38771b",
       "variants": {
         "thumb": {
           "path": "thumb/fish/sayra.webp",
-          "bytes": 2308,
-          "sha256": "6670256ec286e23a72da78387aa05c896ca20812377b60276ef55dfc69c3a020"
+          "bytes": 3216,
+          "sha256": "69bf4a11386fda87b41d00919b8c69ed75ce02b02eb2fb25cd25d60ccc3cb36c"
         },
         "full": {
           "path": "full/fish/sayra.webp",
-          "bytes": 11664,
-          "sha256": "d38315b7270dc6419a7823b5525eb8a49d96da97d56960cdea896b3a36252c21"
+          "bytes": 14074,
+          "sha256": "7f55f9b124d24d692b36683ca54c26c9e03ded38639aca9a7307a421230a2ffb"
         }
       }
     },
@@ -3452,17 +3452,17 @@
       }
     },
     "fish/seldyanoy_korol.png": {
-      "source_sha256": "714628d7dbde81648ad282306ed3eb17e5afb85d08b6b27fb16eb295a269d692",
+      "source_sha256": "fce1e9b092a5db355985497eb326e457dc1d8f72b1885d03a1eefaa02ee3601f",
       "variants": {
         "thumb": {
           "path": "thumb/fish/seldyanoy_korol.webp",
-          "bytes": 4436,
-          "sha256": "51696bdf65b09735235a697b1b18cf9bea63f6ed1b7fc1a45d79aec2859b2d82"
+          "bytes": 4028,
+          "sha256": "b5e9a920dc5c35461db24c7ea8f3eac6b8d9180f0b4522c39fda2fbb2685effa"
         },
         "full": {
           "path": "full/fish/seldyanoy_korol.webp",
-          "bytes": 20432,
-          "sha256": "c273620fd2284197d81267438559b13ea39e0b9c8f6244f260433d7dd0e40735"
+          "bytes": 18034,
+          "sha256": "ba53fd7dca775c4233d7d5e3fd19fbf48623045d7991f31b71d2913de5c13d38"
         }
       }
     },
@@ -3992,47 +3992,47 @@
       }
     },
     "fish/treska.png": {
-      "source_sha256": "a893f8e2b432ce243fa8054fae2f0e04ea0ed03f05e0c14f5aafbd3ac365291a",
+      "source_sha256": "404e82353c041e5fc680c7d7f6d4bfdcf77ff2ff1296127313445bc4e2b18437",
       "variants": {
         "thumb": {
           "path": "thumb/fish/treska.webp",
-          "bytes": 3602,
-          "sha256": "a007688b0d8d0dc7b2674f087d25600a28ba5df1949b47fa97818de5b6557cd2"
+          "bytes": 5574,
+          "sha256": "19f656fc8487c87238fbdc20c95e93f66df0b25144e707cba2097bf24f571e2a"
         },
         "full": {
           "path": "full/fish/treska.webp",
-          "bytes": 19014,
-          "sha256": "b4d754913a090c20f9d96bb4f418d121845961e9fb56d40584dd5c246295d70a"
+          "bytes": 24660,
+          "sha256": "b4fd1dd5e590587d46635bb67adc78f4e05ea8f9baf6111be144ce359f8e6d6a"
         }
       }
     },
     "fish/tunec_zeltoperiy.png": {
-      "source_sha256": "e393cabcbfb4b87501633ba88a6ebd67a061b5c1c3bba7747014c6e17e2d5695",
+      "source_sha256": "204cb28d05a8f34cc85ceec74938ad4d35ba815a1cdf2eefacb8027786852001",
       "variants": {
         "thumb": {
           "path": "thumb/fish/tunec_zeltoperiy.webp",
-          "bytes": 4478,
-          "sha256": "2a20b8b4d287a3d1a583d71ea92005126488bf2b832f03a38a3cae6cc6bbdf81"
+          "bytes": 5766,
+          "sha256": "773f6db269d8384655183dc52a3bf8958028463557911de99f19b074da883d20"
         },
         "full": {
           "path": "full/fish/tunec_zeltoperiy.webp",
-          "bytes": 21552,
-          "sha256": "476076e93a8355f1a4d43e9e0cd493989b1769b280e102c1af185315a6536c48"
+          "bytes": 25076,
+          "sha256": "5013f53febb618913152e2af3533b087c257c2d788835fa7c228196415d6e622"
         }
       }
     },
     "fish/tunets_sineperiy.png": {
-      "source_sha256": "8700a747fb5c6ac7c6ea3e78d7b6f72d26206c618ee9d7e5c6d27b1ac9307de1",
+      "source_sha256": "30e28c948669f70a3daf8485ddb86c49ea8c4389a3bb600527fc9546d4289190",
       "variants": {
         "thumb": {
           "path": "thumb/fish/tunets_sineperiy.webp",
-          "bytes": 3732,
-          "sha256": "d1836d70608f40b7f5151e318efc2d1c1292e49e5d885fe238d4c411a46a5695"
+          "bytes": 4902,
+          "sha256": "e9ca3b6f5679a74247a2227abbec14b82530a004865b38002989e476afcb1a2e"
         },
         "full": {
           "path": "full/fish/tunets_sineperiy.webp",
-          "bytes": 18574,
-          "sha256": "071f46ab7c37f870df19c3bfed7912c0a19b871cd8e558b764990119db7e0f31"
+          "bytes": 21014,
+          "sha256": "a96c22119f358472f30231d81401725ff7aa7bc7134ce661555318aeb93ab26f"
         }
       }
     },
@@ -4307,17 +4307,17 @@
       }
     },
     "fish/zubatka_pyatnistaya.png": {
-      "source_sha256": "cbafd820bff57601278c86553ee723f56d8746b1fc5f10a0d2c9a1a1c5d279fb",
+      "source_sha256": "692e72b74fe5cb430181ec43f2bf3beb69263535ec7936511aec48b7044133d7",
       "variants": {
         "thumb": {
           "path": "thumb/fish/zubatka_pyatnistaya.webp",
-          "bytes": 3500,
-          "sha256": "f6b50d6e376ddf3aa81e590cb1084c10721db40e26d20b07a16a2ea7f9da7c84"
+          "bytes": 4612,
+          "sha256": "1b15db76aefe0e4231eb85987285a1603d786be3107ef3592468c082d1c86244"
         },
         "full": {
           "path": "full/fish/zubatka_pyatnistaya.webp",
-          "bytes": 19502,
-          "sha256": "ff3ab5aa206f9056bb7162a20c938a98dacd0886fa24976834288a6d28942a2a"
+          "bytes": 20764,
+          "sha256": "512517f97d7088987e9fc06691e2500893741025208667b8c39484966f9c76f4"
         }
       }
     },
