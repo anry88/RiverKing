@@ -620,7 +620,7 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
   ), [me?.lures, me?.currentLureId, castSpot?.lureId]);
   const currentLureIcon = React.useMemo(() => {
     if (!currentLure || typeof window.getLureIcon !== 'function') return null;
-    return window.getLureIcon(currentLure);
+    return window.getLureIcon(currentLure, true);
   }, [currentLure]);
   const rigLineHeight = (proMode ? 36 : 27) * tackleScale;
   const hookSize = (proMode ? 18 : 14) * tackleScale;

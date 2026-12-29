@@ -20,6 +20,7 @@ TARGETS = {
     "achievements": {"thumb": (192, 24_000)},
     "shop": {"thumb": (144, 20_000)},
     "baits": {"thumb": (144, 20_000)},
+    "hook-baits": {"thumb": (144, 20_000)},
     "keepnet": {"thumb": (144, 20_000)},
     "backgrounds": {"thumb": (640, 60_000)},
 }
@@ -71,6 +72,7 @@ def check_inventory_art(paths):
     catalog = json.loads((WEB.parent / "bait-catalog-v1.json").read_text())
     codes = {
         "baits": {bait["code"] for bait in catalog["baits"]},
+        "hook-baits": {bait["code"] for bait in catalog["baits"]},
         "keepnet": {fish["category"] for fish in catalog["species"]},
     }
     android = ROOT / "mobile/android-app/app/src/main/assets"

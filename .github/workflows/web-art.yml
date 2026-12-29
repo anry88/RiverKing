@@ -8,6 +8,7 @@ on:
       - 'src/main/resources/webapp/assets/**'
       - 'src/main/resources/bait-catalog-v1.json'
       - 'mobile/android-app/app/src/main/assets/baits/**'
+      - 'mobile/android-app/app/src/main/assets/hook-baits/**'
       - 'mobile/android-app/app/src/main/assets/keepnet/**'
       - 'src/main/resources/webapp/scripts/shared.js'
   push:
@@ -18,6 +19,7 @@ on:
       - 'src/main/resources/webapp/assets/**'
       - 'src/main/resources/bait-catalog-v1.json'
       - 'mobile/android-app/app/src/main/assets/baits/**'
+      - 'mobile/android-app/app/src/main/assets/hook-baits/**'
       - 'mobile/android-app/app/src/main/assets/keepnet/**'
       - 'src/main/resources/webapp/scripts/shared.js'
 

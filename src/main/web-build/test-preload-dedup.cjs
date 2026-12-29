@@ -165,6 +165,7 @@ function testInventoryIcons() {
   const catalog = require('../resources/bait-catalog-v1.json');
   const categories = new Set(catalog.species.map(fish => fish.category));
   for (const {code} of catalog.baits) {
+    assert(ui.getLureIcon({code}, true) === `/app/assets/hook-baits/${code}.png`, code);
     assert(ui.getLureIcon({code}) === `/app/assets/baits/${code}.png`, code);
   }
   for (const category of categories) {

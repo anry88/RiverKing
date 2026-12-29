@@ -1,5 +1,5 @@
 {
-  "revision": "93890d15fd47",
+  "revision": "dc25108be468",
   "entries": {
     "fish/akula_mako.png": {
       "source_sha256": "a5d9f64cca588836fd9376a8c04f983d3a0a805704e8aee58100aed495032e14",
@@ -5957,12 +5957,12 @@
       }
     },
     "baits/fermented_fish_bait.png": {
-      "source_sha256": "78765d3e2d33d590d62024338f9e9b7ae7dade6c6fa85aa7537a195fbc2522f5",
+      "source_sha256": "acb19986b2b21d3f2d1bc997c3f7f3c48ca8ca6bea96510012a60c9ab66a6ceb",
       "variants": {
         "thumb": {
           "path": "thumb/baits/fermented_fish_bait.webp",
-          "bytes": 2124,
-          "sha256": "74ebb9dc8e27e4349d68feab10125ffbdeae9c493a51575f37c6befe74ac5d85"
+          "bytes": 4276,
+          "sha256": "1e057eada5e84d967450d69a719d39cfe5403922eb24e4c3cf3a449925cb9706"
         }
       }
     },
@@ -6373,6 +6373,286 @@
           "path": "thumb/baits/sweet_corn.webp",
           "bytes": 3920,
           "sha256": "7b642031649a576f6ae3f67247fe2526cb6f7002a16d4c6610cb78f4b4fa892c"
+        }
+      }
+    },
+    "hook-baits/amphipod.png": {
+      "source_sha256": "5e23ddb32b20e8fbf59ac59383169e177e06de359fbebcc0bddf19fdd0303c99",
+      "variants": {
+        "thumb": {
+          "path": "thumb/hook-baits/amphipod.webp",
+          "bytes": 4806,
+          "sha256": "e4ff2162670086fc2eb32e83d9b965f9163d5bab5136cbc2a905522d4b0e799d"
+        }
+      }
+    },
+    "hook-baits/ballyhoo.png": {
+      "source_sha256": "f47ed595516a0cf915d4ba35da1593e4830811f10d159342527a5a7640ad74a2",
+      "variants": {
+        "thumb": {
+          "path": "thumb/hook-baits/ballyhoo.webp",
+          "bytes": 2832,
+          "sha256": "602180ca107269437098f12ca50760c9fbea7b2feafae09d0497aebbfa5fb29d"
+        }
+      }
+    },
+    "hook-baits/caddisfly_larva.png": {
+      "source_sha256": "df9d77b6323b2212b111a00ba88f4cb2c7268c649a42035a4f2f12bd2ec34b2c",
+      "variants": {
+        "thumb": {
+          "path": "thumb/hook-baits/caddisfly_larva.webp",
+          "bytes": 2904,
+          "sha256": "96b89745ab00ae6b13156493baa419627697c4b8c2b3d5110b8e1be2cb16d047"
+        }
+      }
+    },
+    "hook-baits/crab_meat.png": {
+      "source_sha256": "7fea1009bc07b4e6e1255a4c6143e3b6b4fe8cc8c53db0b11d7ac9f47e9df744",
+      "variants": {
+        "thumb": {
+          "path": "thumb/hook-baits/crab_meat.webp",
+          "bytes": 3010,
+          "sha256": "c042dcf4cdfee13aed74e7a9752821aa692db9fb62b398fc885f90d2c9c44c3d"
+        }
+      }
+    },
+    "hook-baits/crayfish.png": {
+      "source_sha256": "83ebbf1f8e995ca75857c1cf370d5f722fc6a883687c14f9933e986537bc030b",
+      "variants": {
+        "thumb": {
+          "path": "thumb/hook-baits/crayfish.webp",
+          "bytes": 6140,
+          "sha256": "055f7a09a02cd0dfb596a538e2666a230e8ebee615d2a0b2cde32a3922b7f65e"
+        }
+      }
+    },
+    "hook-baits/cut_fish.png": {
+      "source_sha256": "d1e2b25e52482b662c6823e7575eada0799a2b3804098b7b375763f169360f98",
+      "variants": {
+        "thumb": {
+          "path": "thumb/hook-baits/cut_fish.webp",
+          "bytes": 2974,
+          "sha256": "e178fdbf705b808cfe8deb68ec9d26863288a48265ed9448823b9e2d8425a829"
+        }
+      }
+    },
+    "hook-baits/earthworm.png": {
+      "source_sha256": "819cb07ca0a7efafc11c86b089379d9d0f9b2e2f68758376363189bad2c038b9",
+      "variants": {
+        "thumb": {
+          "path": "thumb/hook-baits/earthworm.webp",
+          "bytes": 5664,
+          "sha256": "eeea3f996634d90940a58540aef72ecfe17842e92f3725efdf15e83ae2b9f8de"
+        }
+      }
+    },
+    "hook-baits/eel_strips.png": {
+      "source_sha256": "478ef6457d2ac9f7a5bdd96a108a07d2e5ca4b1381e0e5e2462895731e744f32",
+      "variants": {
+        "thumb": {
+          "path": "thumb/hook-baits/eel_strips.webp",
+          "bytes": 1844,
+          "sha256": "b9c848784c6611c9c47ac0601ef2dbebf3dfd836b75868b41b9d95dc4730540d"
+        }
+      }
+    },
+    "hook-baits/fermented_fish_bait.png": {
+      "source_sha256": "78765d3e2d33d590d62024338f9e9b7ae7dade6c6fa85aa7537a195fbc2522f5",
+      "variants": {
+        "thumb": {
+          "path": "thumb/hook-baits/fermented_fish_bait.webp",
+          "bytes": 2124,
+          "sha256": "74ebb9dc8e27e4349d68feab10125ffbdeae9c493a51575f37c6befe74ac5d85"
+        }
+      }
+    },
+    "hook-baits/fish_boilies.png": {
+      "source_sha256": "af03b8f993ac853410587bbdca6a20be09f4a651115b2f5112cba66ca3d9cb62",
+      "variants": {
+        "thumb": {
+          "path": "thumb/hook-baits/fish_boilies.webp",
+          "bytes": 2640,
+          "sha256": "7d96ca4eab1d16ed9d3e3f9949d97b3858888521dc145440eca790d426222014"
+        }
+      }
+    },
+    "hook-baits/fishmeal_dough.png": {
+      "source_sha256": "66d1d8ac7afd6e39d92f07a27ba0ed6d8c170ff532ecbe8cd4daef0362a83ba9",
+      "variants": {
+        "thumb": {
+          "path": "thumb/hook-baits/fishmeal_dough.webp",
+          "bytes": 5330,
+          "sha256": "bf00a1bd31537872c86ae66d6461c44f08450e0dbf2d6a74382feaad97c002be"
+        }
+      }
+    },
+    "hook-baits/halibut_pellets.png": {
+      "source_sha256": "155110190c6b4da04d7c86960b43bdade5dcf136b352a1cfc16a3fa0027f6dc0",
+      "variants": {
+        "thumb": {
+          "path": "thumb/hook-baits/halibut_pellets.webp",
+          "bytes": 2566,
+          "sha256": "ae43bfe8318f63e95b9ef75bf5b4eab1d77a139d08e316f4b7f67c13682b80d2"
+        }
+      }
+    },
+    "hook-baits/herring_chunks.png": {
+      "source_sha256": "a9647fe1f9dfc6364c4966c5bc881b6454537acacb5b197e41b5ef8834611833",
+      "variants": {
+        "thumb": {
+          "path": "thumb/hook-baits/herring_chunks.webp",
+          "bytes": 2726,
+          "sha256": "f547573a01a12531301809191e3aa2339c6cb0dd975376ff472a87f8d7d06f97"
+        }
+      }
+    },
+    "hook-baits/krill.png": {
+      "source_sha256": "9b3b85ff0c1d4e100f66c694540e2386f30bf7879ad126abe50634934850eb55",
+      "variants": {
+        "thumb": {
+          "path": "thumb/hook-baits/krill.webp",
+          "bytes": 4676,
+          "sha256": "33be4f740641e73503c55853438f8f0284e7708e993e8b31c36173330f4ee722"
+        }
+      }
+    },
+    "hook-baits/krill_boilies.png": {
+      "source_sha256": "2dde0ab7864026f2e0ff09ed77e087ffb62023d0c16b2c4991001650c69a5ac5",
+      "variants": {
+        "thumb": {
+          "path": "thumb/hook-baits/krill_boilies.webp",
+          "bytes": 4350,
+          "sha256": "50e1b08e94c6609bf80907e0df1970eaafb7a23ab381aa68083550ef10b46f30"
+        }
+      }
+    },
+    "hook-baits/leech.png": {
+      "source_sha256": "a4744ba52720669b8c3c00c865348ceafe952c7fa8b82cabc022fe8ac04e1e71",
+      "variants": {
+        "thumb": {
+          "path": "thumb/hook-baits/leech.webp",
+          "bytes": 2948,
+          "sha256": "a79e8defe88cba523e6798444233d7aaaae3d1ff2be33311cc5916c10a4e0689"
+        }
+      }
+    },
+    "hook-baits/live_minnow.png": {
+      "source_sha256": "2d16e44ab343e18607045ef7496280d79e00068d3d5ef433104a2782d67e4120",
+      "variants": {
+        "thumb": {
+          "path": "thumb/hook-baits/live_minnow.webp",
+          "bytes": 3036,
+          "sha256": "537374a8ff1887217c214ab718afad0af081fa2335baf5b2500f3cf7a57bdbea"
+        }
+      }
+    },
+    "hook-baits/mackerel_chunks.png": {
+      "source_sha256": "4987296b7777dbd32ba714d74f69600c41800eb6526c001a904ed27a2efefe93",
+      "variants": {
+        "thumb": {
+          "path": "thumb/hook-baits/mackerel_chunks.webp",
+          "bytes": 4154,
+          "sha256": "4489493dd7e618fe8587de421a891e095a2112f3d691ec654abc557d44057b44"
+        }
+      }
+    },
+    "hook-baits/maggot.png": {
+      "source_sha256": "ee5b449cf954173824bab77ce4d8bc34a20275b6fd2a71fa1413d7575950a33b",
+      "variants": {
+        "thumb": {
+          "path": "thumb/hook-baits/maggot.webp",
+          "bytes": 2922,
+          "sha256": "8caa85e18e6bd69e5217979c444a0ac74799a8537d619763af247429c0aeae1c"
+        }
+      }
+    },
+    "hook-baits/marine_shrimp.png": {
+      "source_sha256": "32e515f52275093e406d425b85b576f2e3d3a8e75636c856345ae03dffd08377",
+      "variants": {
+        "thumb": {
+          "path": "thumb/hook-baits/marine_shrimp.webp",
+          "bytes": 5550,
+          "sha256": "049ef361d752113b8c9134a69708111e8e70d42e475471fc2a6be21f40568910"
+        }
+      }
+    },
+    "hook-baits/mussel_meat.png": {
+      "source_sha256": "9557dd27bfcd05850c6d1be47973c57078d9c09255055c136e313ae3fcbd35da",
+      "variants": {
+        "thumb": {
+          "path": "thumb/hook-baits/mussel_meat.webp",
+          "bytes": 2834,
+          "sha256": "a6231d4bb06575887897a04dc48b3b277be9da9fafd9aaf1e065a1613d3bc8e2"
+        }
+      }
+    },
+    "hook-baits/octopus_tentacles.png": {
+      "source_sha256": "271594e0b52cd747ebd1e10eee95cac14b6bae0bdf415d5fa7628750d4a50df6",
+      "variants": {
+        "thumb": {
+          "path": "thumb/hook-baits/octopus_tentacles.webp",
+          "bytes": 5004,
+          "sha256": "6f850f3406785b05ec40ad4d7ed26092a9d87b1fe879fffd0efaa9dd25961dac"
+        }
+      }
+    },
+    "hook-baits/ragworm.png": {
+      "source_sha256": "323877e94d9a39bb495c002347da6d2ac117fbd64510cb6aacc43b3a37be7b98",
+      "variants": {
+        "thumb": {
+          "path": "thumb/hook-baits/ragworm.webp",
+          "bytes": 7208,
+          "sha256": "6965a030fa4799223f9fce6b3c52ee3f99ac88e77814506da4b7e18b7d5e6811"
+        }
+      }
+    },
+    "hook-baits/sardine.png": {
+      "source_sha256": "7c576459923d2ba3c0b604d10273f90f4d267e88f2fcae6b4f9959bcb0ba7708",
+      "variants": {
+        "thumb": {
+          "path": "thumb/hook-baits/sardine.webp",
+          "bytes": 3146,
+          "sha256": "312b98f892971cd7830588051986b46b8f426f704681e4d200bd209c5893cea3"
+        }
+      }
+    },
+    "hook-baits/scallop_meat.png": {
+      "source_sha256": "dd31799deb53e72e7bf9dccf489667f5cbb3cabfd29f76bfc285a1960eb138e1",
+      "variants": {
+        "thumb": {
+          "path": "thumb/hook-baits/scallop_meat.webp",
+          "bytes": 3200,
+          "sha256": "da7734fdee77dfb13c1cf53ac2daf555781f46481ec5e6ffa7e4630a0c586df9"
+        }
+      }
+    },
+    "hook-baits/spirulina_pellets.png": {
+      "source_sha256": "830c9b09747c5de5a98d3ca52529ce904ce31186e385d59e2b133b4eb2dfd1a1",
+      "variants": {
+        "thumb": {
+          "path": "thumb/hook-baits/spirulina_pellets.webp",
+          "bytes": 2172,
+          "sha256": "370201546eb9ef831821d5bc332bb88d236662fd34e88760fc54d7dd3f8e9e24"
+        }
+      }
+    },
+    "hook-baits/squid_strips.png": {
+      "source_sha256": "03ead70622072090db97abd9a017ceadbf86e66fd3ecc89ca70dfe074858f6a1",
+      "variants": {
+        "thumb": {
+          "path": "thumb/hook-baits/squid_strips.webp",
+          "bytes": 2336,
+          "sha256": "94a48190d4ed4b01d35e4b07720168f36a70c08c7c81ae63496dbf3d3a710da4"
+        }
+      }
+    },
+    "hook-baits/sweet_corn.png": {
+      "source_sha256": "684574066fe9482844eee893e8e5cb015f31ead853f50d4d54f67d2daf30dd2c",
+      "variants": {
+        "thumb": {
+          "path": "thumb/hook-baits/sweet_corn.webp",
+          "bytes": 2924,
+          "sha256": "e69995582ae3a273ce06b74aa4e55be10084f679b7cf7946502da10fdb63f681"
         }
       }
     },

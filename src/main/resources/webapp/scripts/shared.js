@@ -45,7 +45,7 @@
     "baits/squid_rings.png": "web-startup/baits/squid_rings-046a656bd316.webp",
   });
   // End generated startup art.
-  const CONTENT_ART_VERSION = '93890d15fd47';
+  const CONTENT_ART_VERSION = 'dc25108be468';
   let startupWebpSupport;
   function canDecodeStartupWebp() {
     if (!startupWebpSupport) {
@@ -167,7 +167,7 @@
       return `web-content/${CONTENT_ART_VERSION}/${artSize}/${info.requestPath.slice(0,-4)}.webp`;
     }
     if (Object.prototype.hasOwnProperty.call(STARTUP_ART_WEBP, info.key)) return STARTUP_ART_WEBP[info.key];
-    if (info.key.endsWith('.png') && ['achievements', 'shop', 'baits', 'keepnet'].includes(directory)) {
+    if (info.key.endsWith('.png') && ['achievements', 'shop', 'baits', 'hook-baits', 'keepnet'].includes(directory)) {
       return `web-content/${CONTENT_ART_VERSION}/thumb/${info.requestPath.slice(0,-4)}.webp`;
     }
     return null;
@@ -570,8 +570,8 @@
   const getKeepnetIcon = category =>
     /^(fresh|salt)_(peaceful|predator)_(small|medium|large)$/.test(category)
       ? `/app/assets/keepnet/${category}.png` : null;
-  const getLureIcon = lure => {
-    if (lure?.code && /^[a-z][a-z0-9_]*$/.test(lure.code)) return `/app/assets/baits/${lure.code}.png`;
+  const getLureIcon = (lure, onHook = false) => {
+    if (lure?.code && /^[a-z][a-z0-9_]*$/.test(lure.code)) return `/app/assets/${onHook ? 'hook-baits' : 'baits'}/${lure.code}.png`;
     const info = getLureInfo(lure);
     if (info?.icon) return info.icon;
     if (typeof lure === 'object') {

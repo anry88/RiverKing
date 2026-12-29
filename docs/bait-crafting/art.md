@@ -31,7 +31,7 @@ Make ONE square 1024x1024 fully transparent PNG inventory sprite, a new RiverKin
 | `fishmeal_dough` | Тесто с рыбной мукой — Светлый комочек с оборванным краем и россыпью крошек |
 | `spirulina_pellets` | Гранулы со спирулиной — Короткие матовые тёмно-зелёные цилиндры |
 | `halibut_pellets` | Палтусовый пеллетс — Толстые коричневые цилиндры с осевым отверстием |
-| `fermented_fish_bait` | Ферментированная рыбная паста — Приплюснутый комок тёмно-рыжей пасты с вмятиной от пальца и золотистыми крупинками |
+| `fermented_fish_bait` | Ферментированная рыбная паста — Тёмно-рыжая паста с мазком на краю открытой баночки |
 | `maggot` | Опарыш — Три короткие кремовые личинки с узкими концами |
 | `caddisfly_larva` | Личинка ручейника — Зеленоватая личинка с бурой головой у домика из песчинок |
 | `leech` | Пиявка — Плоская оливковая лента с округлыми концами и присоской |
@@ -75,3 +75,32 @@ Make ONE square 1024x1024 fully transparent PNG inventory sprite, a new RiverKin
 Для `fermented_fish_bait` использован отдельный запрос в ImageGen. Первым референсом служила прежняя иконка из коммита `7d743d0`, остальные четыре перечислены выше.
 
 Edit the first reference icon for the RiverKing fishing game. Completely remove the jar and everything but its reddish orange contents. Create ONE single, hook-sized, compact hand-pinched nugget of thick rust-orange fermented fish paste alone floating centrally on transparent alpha. A slightly irregular squat oval lump, solid enough to stay on a fishing hook, rounded uneven ends, with a shallow curved thumb press on its upper surface and a short soft pulled edge. A few tiny golden fishmeal flecks embedded in a thick terracotta paste surface. No spiral or swirl, no peak, no drips, no separate crumbs. No packaging, jar, glass, lid, dish, utensils, hook, hands, text, characters, fish, glow, ground, shadows or scenery. Match the palette of the paste inside the first reference and the light direction, painted matte two or three broad tones, warm highlights and strong dark brown contour of the second (shrimp bait) icon. Heron wrasse, Pond perch and Cubera are RiverKing brushwork references only. Keep a chunky, clearly readable silhouette at 32px. Square 1024x1024 image, subject centered filling about 78% of width. Transparent background, no white sticker border.
+
+## RIV-101 · Насадки
+
+![Каталог и насадки](hook.png)
+
+В каталоге, справочнике и мастерской используется `baits/<code>`. Для снасти Mini App, браузер и Android используют `hook-baits/<code>`. Форматы те же. Банка осталась в каталоге, на крючке видна порция из RIV-100. Девять одиночных насадок используют исходный рисунок, для остальных 18 подготовлены отдельные иллюстрации. Встроенный ImageGen использует четыре исходных референса в порядке выше.
+
+Paint a single fishing bait sprite for RiverKing: {subject}. One piece only, isolated. This is the portion a player sticks on a hook. NO hook, line, hands, packaging, decorations, glow, cast shadows or background. Centre the thickest solid part exactly at canvas centre so the rig can attach there. Single bold silhouette spans 78 percent of square, fully visible. 1024x1024 transparent PNG. Match first reference legacy prawn bait's warm locally tinted dark outline and simple matte painterly two or three tone shading, top left lit. The Heron wrasse, Pond perch and Cubera references are only for brushwork and subtle anatomy. No other subjects, text or numbers. High readability at 24px. No photographic texture, 3D or metal gloss.
+
+| Код | {subject} |
+| --- | --- |
+| `sweet_corn` | one single fat golden sweet corn kernel with ivory tip |
+| `mussel_meat` | one small portion of soft folded orange mussel flesh, removed from shell, no shell whatsoever |
+| `cut_fish` | one triangular piece of coral-pink filleted fish flesh with a narrow silver skin edge |
+| `fish_boilies` | one single round ochre fish bait boilie ball with a few tiny yellow grain flecks, whole |
+| `krill_boilies` | one single round coral pink krill boilie ball with deep red speckles, whole |
+| `spirulina_pellets` | one short dark leafy-green spirulina cylindrical pellet, seen diagonally, flat end, solid |
+| `halibut_pellets` | one thick brown cylindrical halibut pellet with a visible axial hole, diagonal |
+| `maggot` | one plump short cream colored fishing maggot larva, rounded and curved, tapering tip, soft segments |
+| `caddisfly_larva` | one soft green segmented caddis fly larva with dark brown head and tiny legs curled into a gentle arc, out of its case. No stones or shell |
+| `amphipod` | one single gray-green translucent tiny freshwater amphipod crustacean curved like a comma with short legs |
+| `live_minnow` | one gently arched whole tiny silver bait minnow in side view with green-gray back, pale orange fins. No drop, no bubbles, no water |
+| `krill` | one tiny bright coral-pink krill crustacean with a little black eye, red side spots, small swimmerets, slim and gently curved |
+| `crab_meat` | one short piece of white fibrous crab meat, with a few orange streaks, no claw, absolutely no shell |
+| `scallop_meat` | one ivory cream scallop meat medallion with fine buttery golden striations along edge, a squat puck out of the shell. No shell whatsoever |
+| `squid_strips` | one milky white squid strip shaped like a slightly curved wavy ribbon with lilac freckles |
+| `herring_chunks` | one short thick herring slice, pale rose centre, arched silvery skin along the top |
+| `mackerel_chunks` | one mackerel steak slice showing pink flesh cut face and dark wavy stripes on turquoise skin, three quarter angle |
+| `eel_strips` | one short eel strip with a slightly wavy dark brown back and a cream underside, gently curved like a tilde. Solid centre, no loop |

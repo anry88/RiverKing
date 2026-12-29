@@ -3882,8 +3882,8 @@ private fun FishingStageScene(
                         modifier = Modifier
                             .offset {
                                 IntOffset(
-                                    (bobberPx.x - rigBaitSizePx * 0.42f).roundToInt(),
-                                    (rigTopPx + rigHookSizePx * 0.35f - rigBaitSizePx * 0.45f).roundToInt(),
+                                    (bobberPx.x - rigBaitSizePx * 0.5f).roundToInt(),
+                                    (rigTopPx + rigHookSizePx * 0.53f - rigBaitSizePx * 0.45f).roundToInt(),
                                 )
                             }
                             .size(rigBaitSizeDp),
@@ -8730,7 +8730,7 @@ private fun rodAsset(code: String?): String {
 private val baitCodePattern = Regex("[a-z][a-z0-9_]*")
 
 private fun lureAsset(name: String?, displayName: String?, code: String?): String? {
-    if (code != null && baitCodePattern.matches(code)) return localAsset("baits/$code.webp")
+    if (code != null && baitCodePattern.matches(code)) return localAsset("hook-baits/$code.webp")
     val keys = listOfNotNull(name, displayName)
     val path = keys.firstNotNullOfOrNull { key ->
         when (key) {
