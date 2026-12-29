@@ -202,11 +202,27 @@ class FishingService(
         ),
     )
 
-    private val allDailyRewardLureNames: List<String> =
-        (freshDailyRewards + saltDailyRewards).flatten().map { it.name }.distinct()
+    private fun rewardPlan(hasSaltUnlocked: Boolean): List<List<DailyReward>> {
+        val days = if (hasSaltUnlocked) saltDailyRewards else freshDailyRewards
+        if (!DB.baitFishingEnabled) return days
+        return days.map { day -> day.map { it.copy(name = BaitResolver.rewardName(it.name)) } }
+    }
 
-    private fun rewardPlan(hasSaltUnlocked: Boolean) =
-        if (hasSaltUnlocked) saltDailyRewards else freshDailyRewards
+    // Catalog grants resolve stable codes. Translated labels are never inventory keys.
+    private fun rewardIds(names: List<String>): Map<String, Long> {
+        if (!DB.baitFishingEnabled) {
+            return Lures.selectAll().where { Lures.name inList names }.associate { it[Lures.name] to it[Lures.id].value }
+        }
+        val codes = names.associateWith { requireNotNull(BaitResolver.catalogBait(it)).code }
+        val ids = Lures.selectAll().where { Lures.code inList codes.values.toList() }
+            .associate { it[Lures.code] to it[Lures.id].value }
+        return codes.mapValues { ids.getValue(it.value) }
+    }
+
+    private fun grantBaits(userId: Long, items: List<Pair<String, Int>>): Pair<List<LureDTO>, Long?> {
+        val ids = rewardIds(items.map { it.first })
+        return addLures(userId, items.map { (name, qty) -> ids.getValue(name) to qty })
+    }
 
     private fun hasSaltUnlocked(unlockedKg: Double) =
         (LocationFishWeights innerJoin Locations innerJoin Fish)
@@ -317,8 +333,9 @@ class FishingService(
         registrationSource: String? = null,
     ): Long {
         val now = clock.instant()
-        val freshId = Lures.select { Lures.name eq "Пресная мирная" }.single()[Lures.id].value
-        val predId = Lures.select { Lures.name eq "Пресная хищная" }.single()[Lures.id].value
+        val starter = rewardIds(listOf("Пресная мирная", "Пресная хищная"))
+        val freshId = starter.getValue("Пресная мирная")
+        val predId = starter.getValue("Пресная хищная")
         val baseRodId = Rods.select { Rods.code eq DEFAULT_ROD_CODE }.single()[Rods.id].value
         val source = normalizeRegistrationSource(
             registrationSource ?: refToken ?: if (tgId != null) "telegram" else "direct"
@@ -899,7 +916,7 @@ class FishingService(
 
     fun giveDailyBaits(userId: Long): Triple<List<LureDTO>, Long?, Int>? = transaction {
         val tz = ZoneId.of("Europe/Belgrade")
-        val today = LocalDate.now(tz)
+        val today = LocalDate.now(clock.withZone(tz))
         val row = Users.selectAll().where { Users.id eq userId }.forUpdate().single()
         val last = row[Users.lastDailyAt]?.atZone(tz)?.toLocalDate()
         var streak = row[Users.dailyStreak]
@@ -907,69 +924,27 @@ class FishingService(
 
         streak = if (last == today.minusDays(1)) streak + 1 else 1
 
-        val nameToId = Lures.select { Lures.name inList allDailyRewardLureNames }
-            .associate { it[Lures.name] to it[Lures.id].value }
-
-        fun add(id: Long, qty: Int) {
-            val cur = InventoryLures.select {
-                (InventoryLures.userId eq userId) and (InventoryLures.lureId eq id)
-            }.singleOrNull()?.get(InventoryLures.qty)
-            if (cur == null) {
-                InventoryLures.insert {
-                    it[InventoryLures.userId] = userId
-                    it[InventoryLures.lureId] = id
-                    it[InventoryLures.qty] = qty
-                }
-            } else {
-                InventoryLures.update({ (InventoryLures.userId eq userId) and (InventoryLures.lureId eq id) }) {
-                    it[InventoryLures.qty] = cur + qty
-                }
-            }
-        }
-
-        fun addByName(name: String, qty: Int) {
-            val id = nameToId[name]
-            if (id != null) add(id, qty)
-        }
-
-        val unlockedKg = totalKg(userId)
-        val hasSaltUnlocked = hasSaltUnlocked(unlockedKg)
-
         val day = streak.coerceAtMost(7)
-        val dayRewards = rewardPlan(hasSaltUnlocked)[day - 1]
-        dayRewards.forEach { addByName(it.name, it.qty) }
+        val rewards = rewardPlan(hasSaltUnlocked(totalKg(userId)))[day - 1]
+        val (lures, current) = grantBaits(userId, rewards.map { it.name to it.qty })
 
         Users.update({ Users.id eq userId }) {
-            it[lastDailyAt] = Instant.now()
+            it[lastDailyAt] = clock.instant()
             it[dailyStreak] = streak
         }
 
-        val current = ensureCurrentLure(userId)
-        val lures = (InventoryLures innerJoin Lures)
-            .slice(Lures.id, Lures.name, InventoryLures.qty, Lures.predator, Lures.water, Lures.rarityBonus)
-            .select { InventoryLures.userId eq userId }
-            .map {
-                LureDTO(
-                    it[Lures.id].value,
-                    it[Lures.name],
-                    it[InventoryLures.qty],
-                    it[Lures.predator],
-                    it[Lures.water],
-                    it[Lures.rarityBonus],
-                )
-            }
         Triple(lures, current, streak)
     }
 
     fun dailyRewardSchedule(userId: Long): List<List<DailyReward>> = transaction {
         val unlockedKg = totalKg(userId)
         val hasSaltUnlocked = hasSaltUnlocked(unlockedKg)
-        rewardPlan(hasSaltUnlocked).map { day -> day.map { it.copy() } }
+        rewardPlan(hasSaltUnlocked)
     }
 
     fun canClaimDaily(userId: Long): Boolean = transaction {
         val tz = ZoneId.of("Europe/Belgrade")
-        val today = LocalDate.now(tz)
+        val today = LocalDate.now(clock.withZone(tz))
         val row = Users.selectAll().where { Users.id eq userId }.singleOrNull()
         val last = row?.get(Users.lastDailyAt)?.atZone(tz)?.toLocalDate()
         if (row != null && (last == null || last.isBefore(today.minusDays(1)))) {
@@ -1324,7 +1299,7 @@ class FishingService(
         val endDate: LocalDate,
     )
 
-    private val shopCategories = listOf(
+    private val legacyShopCategories = listOf(
         // --- Пресные простые (без изменений) ---
         ShopCategory(
             "fresh_basic",
@@ -1556,6 +1531,42 @@ class FishingService(
         ),
     )
 
+    private val catalogShopCategories by lazy {
+        legacyShopCategories.map { category ->
+            val title = when (category.id) {
+                "fresh_basic" -> "Базовые · кукуруза и червь"
+                "salt_basic" -> "Базовые · мидия и нарезка"
+                "fresh_boost" -> "Крафтовые · бойлы и живец"
+                "salt_boost" -> "Крафтовые · гребешок и кальмар"
+                else -> category.name
+            }
+            category.copy(name = title, packs = category.packs.map { pack ->
+                val size = pack.id.substringAfterLast('_').uppercase()
+                val name = when (category.id) {
+                    "fresh_boost" -> "Бойлы и живец $size"
+                    "salt_boost" -> "Гребешок и кальмар $size"
+                    else -> when (pack.id) {
+                        "micro_pred_fresh" -> "Запас дождевых червей"
+                        "micro_salt_pred_refill" -> "Запас рыбной нарезки"
+                        else -> pack.name
+                    }
+                }
+                val items = pack.items.map { (key, qty) -> BaitResolver.rewardName(key) to qty }
+                val desc = when {
+                    items.isNotEmpty() -> baitContents(items, "ru")
+                    pack.id == "autofish" -> "Автоматические забросы и вываживание на месяц. Возможны забросы без поклёвки."
+                    else -> pack.desc
+                }
+                pack.copy(name = name, desc = desc, items = items)
+            })
+        }
+    }
+
+    private val shopCategories get() = if (DB.baitFishingEnabled) catalogShopCategories else legacyShopCategories
+
+    private fun baitContents(items: List<Pair<String, Int>>, lang: String) =
+        items.joinToString(", ") { (name, qty) -> "${I18n.lure(name, lang)} × $qty" }
+
     fun findPack(id: String): ShopPackage? = shopCategories.flatMap { it.packs }.find { it.id == id }
 
     class CoinPurchaseUnavailableException : RuntimeException()
@@ -1593,7 +1604,8 @@ class FishingService(
                     val discountEnd = if (active) discount!!.endDate else null
                     p.copy(
                         name = I18n.text(p.name, lang),
-                        desc = I18n.text(p.desc, lang),
+                        desc = if (DB.baitFishingEnabled && p.items.isNotEmpty()) baitContents(p.items, lang)
+                            else I18n.text(p.desc, lang),
                         price = finalPrice,
                         items = p.items.map { I18n.lure(it.first, lang) to it.second },
                         originalPrice = originalPrice,
@@ -1663,41 +1675,7 @@ class FishingService(
             unlockRod(userId, pack.rodCode)
             return Pair(emptyList(), null)
         }
-        fun add(id: Long, qty: Int) {
-            val cur = InventoryLures.select {
-                (InventoryLures.userId eq userId) and (InventoryLures.lureId eq id)
-            }.singleOrNull()?.get(InventoryLures.qty)
-            if (cur == null) {
-                InventoryLures.insert {
-                    it[InventoryLures.userId] = userId
-                    it[InventoryLures.lureId] = id
-                    it[InventoryLures.qty] = qty
-                }
-            } else {
-                InventoryLures.update({ (InventoryLures.userId eq userId) and (InventoryLures.lureId eq id) }) {
-                    it[InventoryLures.qty] = cur + qty
-                }
-            }
-        }
-        for ((name, qty) in pack.items) {
-            val id = Lures.select { Lures.name eq name }.single()[Lures.id].value
-            add(id, qty)
-        }
-        val current = ensureCurrentLure(userId)
-        val lures = (InventoryLures innerJoin Lures)
-            .slice(Lures.id, Lures.name, InventoryLures.qty, Lures.predator, Lures.water, Lures.rarityBonus)
-            .select { InventoryLures.userId eq userId }
-            .map {
-                LureDTO(
-                    it[Lures.id].value,
-                    it[Lures.name],
-                    it[InventoryLures.qty],
-                    it[Lures.predator],
-                    it[Lures.water],
-                    it[Lures.rarityBonus],
-                )
-            }
-        return Pair(lures, current)
+        return grantBaits(userId, pack.items)
     }
 
     private fun unlockRod(userId: Long, rodCode: String) {
@@ -1778,7 +1756,7 @@ class FishingService(
                 }
             } else {
                 InventoryLures.update({ (InventoryLures.userId eq userId) and (InventoryLures.lureId eq id) }) {
-                    it[InventoryLures.qty] = cur + qty
+                    it[InventoryLures.qty] = Math.addExact(cur, qty)
                 }
             }
         }

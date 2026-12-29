@@ -16,8 +16,8 @@ Manages the player lifecycle and fishing process.
 - **Fishing:** `startCast`, `hook`, `catch` manage the cast→hook→catch flow; `hook` now stores the pending catch and returns the hooked fish plus tap goal, duration, and struggle intensity for both clients; `resetStaleCasting`, `resetCasting`, and `restoreCastingLuresOnStartup` clear stuck states without interrupting fresh active casts.
 - **Fishing balance:** regular and event fish pools use rarity weight boosts of `rare ×1.3`, `epic ×2`, `mythic ×3`, and `legendary ×3` before normalization, including auto-fishing. Base escape risk increases by `2` percentage points per regular location tier, capped at `50%`; matching rods halve that risk. Bot casts add `10` percentage points, or `5` with a matching rod. These server-side parameters preserve the existing fishing API and Android compatibility.
 - **Locations and progress:** `locations`, `unlockLocation`, `totalCaughtKg`, `todayCaughtKg`, and `recent` build stats and unlock zones; `locations` can prepend the active special-event location with lock metadata for users outside clubs; `userLanguage` drives localization.
-- **Daily rewards and auto‑fishing:** `dailyRewardSchedule`, `canClaimDaily`, `dailyReward` implement the reward chain; `autoFishUsers` and `applyAutoFishReward` grant scheduled automatic catches.
-- **Shop and monetization:** `listPackages`, `findPack`, `buyPackage`, `buyPackageWithCoins` handle purchases; `todayCoins` and `addCoins` track balances.
+- **Daily rewards** use `dailyRewardSchedule`, `canClaimDaily` and `giveDailyBaits`. New profiles and daily claims follow the same [catalog mapping](../../../../docs/bait-crafting/rewards.md) as shop packages.
+- **Shop and monetization** use `listShop`, `findPack`, `buyPackage` and `buyPackageWithCoins`. Keep package IDs stable for purchases, discounts and pending prizes.
 - **Rods and recommendations:** `listRods`, `setRod`, `recommendRod` suggest rods for the current location and lure.
 
 ## TournamentService, SpecialEventService, PrizeService, RatingPrizeService

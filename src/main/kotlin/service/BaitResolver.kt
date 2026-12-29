@@ -97,6 +97,12 @@ internal class BaitResolver(locationIds: Collection<Long>, private val rules: In
             "Морская мирная" to "mussel_meat", "Морская хищная" to "cut_fish",
             "Пресная мирная+" to "fish_boilies", "Пресная хищная+" to "live_minnow",
             "Морская мирная+" to "scallop_meat", "Морская хищная+" to "squid_strips")
+        // Only future grants are redirected. Existing stacks and active casts migrate separately.
+        fun rewardName(name: String): String {
+            if (!DB.baitFishingEnabled || name !in legacy) return name
+            return requireNotNull(catalogBait(name)).ru.name
+        }
+
         fun catalogBait(name: String): CatalogBait? {
             if (!DB.baitFishingEnabled) return null
             val code = legacy[name]

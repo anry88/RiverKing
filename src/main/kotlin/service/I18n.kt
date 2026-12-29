@@ -388,6 +388,20 @@ object I18n {
     )
 
     private val texts = mapOf(
+        "Базовые · кукуруза и червь" to "Basic · Corn and Worms",
+        "Базовые · мидия и нарезка" to "Basic · Mussels and Cut Fish",
+        "Крафтовые · бойлы и живец" to "Crafted · Boilies and Minnows",
+        "Крафтовые · гребешок и кальмар" to "Crafted · Scallops and Squid",
+        "Бойлы и живец S" to "Boilies and Minnows S",
+        "Бойлы и живец M" to "Boilies and Minnows M",
+        "Бойлы и живец L" to "Boilies and Minnows L",
+        "Гребешок и кальмар S" to "Scallops and Squid S",
+        "Гребешок и кальмар M" to "Scallops and Squid M",
+        "Гребешок и кальмар L" to "Scallops and Squid L",
+        "Запас дождевых червей" to "Earthworm Refill",
+        "Запас рыбной нарезки" to "Cut Fish Refill",
+        "Автоматические забросы и вываживание на месяц. Возможны забросы без поклёвки." to
+            "Automatic casting and reeling for one month. Some casts may get no bites.",
         "Пресные простые" to "Freshwater Basics",
         "Морские простые" to "Saltwater Basics",
         "Пресные улучшенные" to "Freshwater Advanced",
