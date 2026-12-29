@@ -605,7 +605,15 @@ async function bookFlow(browser,mini){
       if(key==='pick') return json({title:'Baits',intro:'',rows:[
         {label:'🔴 Worm ×30 ✓',lureId:1,effectiveness:'weak'},{label:'🟢 Maggot ×30',lureId:2,effectiveness:'good'}]});
       if(key==='keep') return json({title:'Keepnet',rows:['Small 5','Medium 1','Large 0'].map((label,i)=>({label,group:'Freshwater · Predator',image:'keepnet/fresh_predator_'+['small','medium','large'][i]}))});
-      if(key==='baits') return json({title:'Baits',rows:[]});
+      if(key==='baits') return json({title:'Baits',rows:[
+        {label:'Corn',group:'Basic',detail:'Carp in still water',target:'b.corn'},
+        {label:'Maggot',group:'Crafted',target:'b.maggot'}]});
+      if(key==='rods') return json({title:'Rods',rows:[{label:'Test rod'}]});
+      if(key==='fish') return json({title:'Fish',rows:[{label:'Pike',target:'f.1'}]});
+      if(key==='f.1') return json({title:'Pike',intro:'Predator',rows:[
+        {label:'Live bait',target:'b.live',group:'Best baits'},
+        {label:'Eel strips',target:'b.eel',group:'Best baits'},
+        {label:'Pond',target:'w.1',group:'Waters'}]});
       if(key==='waters') return json({title:'Waters',rows:[{label:'Pond',target:'w.1'}]});
       if(key==='w.1') return json({title:'Pond',rows:[{label:'🟡 Corn',target:'b.corn.1'}]});
       if(key==='work') return json({title:'Workshop',rows:[{label:'Maggot',target:'r.2',group:'Ready'}]});
@@ -652,7 +660,18 @@ async function bookFlow(browser,mini){
     await page.keyboard.press('Escape');
     await page.locator('.app-footer button').nth(3).click();
     const guide=page.locator('[data-fishing-book]');
-    await guide.getByRole('button',{name:/Locations|Waters/}).click();
+    await guide.getByText('Carp in still water').waitFor();
+    assert.equal(await guide.getByRole('heading',{name:'Baits'}).count(),0);
+    assert.equal(await guide.locator('.glass').getByText(/Basic|Crafted/).count(),0);
+    await guide.getByRole('button',{name:'Rods',exact:true}).click();
+    await guide.getByText('Test rod').waitFor();
+    assert.equal(await guide.getByRole('heading',{name:'Rods'}).count(),0);
+    await guide.getByRole('button',{name:'Fish',exact:true}).click();
+    await guide.getByText('Pike',{exact:true}).click();
+    await guide.getByText('Eel strips').waitFor();
+    assert.equal(await guide.getByText('Best baits',{exact:true}).count(),1);
+    assert.equal(await guide.getByRole('searchbox').count(),0);
+    await guide.getByRole('button',{name:'Waters',exact:true}).click();
     await guide.getByText('Pond',{exact:true}).click();
     await guide.getByText('🟡 Corn').waitFor();
     assert.equal(await guide.getByText(/Workshop|Keepnet/).count(),0);

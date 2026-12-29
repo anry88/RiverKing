@@ -2486,7 +2486,7 @@ private fun CatalogGearScreen(
     ) {
         item {
             when (section) {
-                GearSection.RODS -> SectionCard(strings.guideRods) {
+                GearSection.RODS -> SectionCard(if (me.capabilities.serverBites) null else strings.guideRods) {
                     guide.guide?.rods?.forEachIndexed { index, rod ->
                         if (index > 0) HorizontalDivider(color = DividerDefaults.color.copy(alpha = 0.25f))
                         GuideRodRow(
@@ -7812,7 +7812,7 @@ private fun RewardContentRow(
 }
 
 @Composable
-private fun SectionCard(title: String, content: @Composable ColumnScope.() -> Unit) {
+private fun SectionCard(title: String?, content: @Composable ColumnScope.() -> Unit) {
     Card(
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = RiverPanel.copy(alpha = 0.90f)),
@@ -7824,7 +7824,7 @@ private fun SectionCard(title: String, content: @Composable ColumnScope.() -> Un
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            if (title != null) Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
             content()
         }
     }

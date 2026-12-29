@@ -6,6 +6,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.*
@@ -56,7 +57,8 @@ internal fun FishingBookScreen(
     var path by rememberSaveable(me.id, initial) { mutableStateOf(listOf(initial)) }
     val key = path.last()
     val compact = key == "pick" || key == "waters" || key.startsWith("w.")
-    val searchable = !compact && key != "keep" && !key.startsWith("r.")
+    val fishCard = key.startsWith("f.")
+    val searchable = !compact && !fishCard && key != "keep" && !key.startsWith("r.")
     var count by rememberSaveable(key) { mutableIntStateOf(1) }
     var revision by remember { mutableIntStateOf(0) }
     var page by remember(key, count, revision, me.language) { mutableStateOf<BookPage?>(null) }
@@ -125,7 +127,7 @@ internal fun FishingBookScreen(
             else -> LazyColumn(Modifier.weight(1f), state = list, contentPadding = PaddingValues(14.dp),
                 verticalArrangement = Arrangement.spacedBy(if (compact) 0.dp else 10.dp)) {
                 item {
-                    Text(data.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    if (key !in sections) Text(data.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     if (notice.isNotEmpty()) Text(notice, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = RiverAmber)
                     if (!compact && data.intro.isNotEmpty()) Text(data.intro, style = MaterialTheme.typography.bodyMedium)
                     data.quote?.let { q ->
@@ -191,7 +193,11 @@ internal fun FishingBookScreen(
                         if (key != "pick") Text("›")
                     }
                     HorizontalDivider(color = RiverOutline)
-                } else items(rows) { row ->
+                } else itemsIndexed(rows) { index, row ->
+                    if (fishCard && row.group.isNotBlank() && row.group != rows.getOrNull(index - 1)?.group) {
+                        Text(row.group, Modifier.padding(top = 6.dp, bottom = 8.dp),
+                            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    }
                     val color = when (row.effectiveness) {
                         "weak", "none" -> RiverAmber
                         null -> RiverMist
@@ -205,7 +211,9 @@ internal fun FishingBookScreen(
                         }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                             if (art != null) AsyncImage(art, contentDescription = null, modifier = Modifier.size(60.dp).padding(end = 8.dp))
                             Column(Modifier.weight(1f)) {
-                                if (row.group.isNotBlank()) Text(row.group, color = color, style = MaterialTheme.typography.labelMedium)
+                                if (!fishCard && key != "baits" && row.group.isNotBlank()) {
+                                    Text(row.group, color = color, style = MaterialTheme.typography.labelMedium)
+                                }
                                 Text(row.label, fontWeight = FontWeight.SemiBold)
                                 if (row.detail.isNotBlank()) Text(row.detail, color = color, style = MaterialTheme.typography.bodySmall)
                             }

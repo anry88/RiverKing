@@ -242,6 +242,15 @@ class AuthRoutesTest {
         val baits = responses.last().second.inline_keyboard.dropLast(1)
         assertEquals(28, baits.size)
         assertTrue(baits.all { it.single().text.take(2) in listOf("🟢", "🟡", "🔴") })
+        val fish = fishing.guide("en", includeEvents = true).fish.first { species ->
+            species.preferences.any { !it.allowed } && species.preferences.any { it.role == "alternatives" }
+        }
+        book.show(uid, 15, "en", "f.${fish.id}")
+        val (description, menu) = responses.last()
+        assertEquals(1, description.lines().count { it == "Best baits" })
+        assertTrue(listOf("Crafted", "Basic", "Preferred", "Alternatives", "rarity range").none { it in description })
+        assertEquals(fish.preferences.filter { it.allowed && it.role == "preferred" }.map { it.name },
+            menu.inline_keyboard.dropLast(1).map { it.single().text }.filterNot { it.startsWith("📍") })
         book.show(uid, 15, "en", "keep")
         assertTrue(responses.last().second.inline_keyboard.isEmpty())
         assertEquals(2, Regex("Freshwater").findAll(responses.last().first).count())
@@ -297,6 +306,11 @@ class AuthRoutesTest {
         val card = book("b.maggot")
         assertTrue(card.getValue("rows").jsonArray.none { it.jsonObject["target"]?.jsonPrimitive?.content?.startsWith("r.") == true })
         assertEquals(batch, book("r.${batch["lureId"]}").getValue("quote"))
+        val fishKey = book("fish").getValue("rows").jsonArray.first().jsonObject.getValue("target").jsonPrimitive.content
+        val recommendations = book(fishKey).getValue("rows").jsonArray.map { it.jsonObject }
+            .filter { it["target"]?.jsonPrimitive?.content?.startsWith("b.") == true }
+        assertEquals(2, recommendations.size)
+        assertTrue(recommendations.all { it["detail"]?.jsonPrimitive?.content.isNullOrEmpty() })
         for (section in listOf("waters", "fish")) {
             val first = book(section).getValue("rows").jsonArray.first().jsonObject
             assertTrue(book(first.getValue("target").jsonPrimitive.content).getValue("rows").jsonArray.isNotEmpty())

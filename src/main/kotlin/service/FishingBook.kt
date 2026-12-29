@@ -55,12 +55,6 @@ internal class FishingBook(private val fishing: FishingService, private val craf
             "moderate" -> "🟡"
             else -> "🔴"
         }
-        fun role(p: FoodPreference) = when {
-            !p.allowed -> t("Не подходит по редкости", "Outside the rarity range")
-            p.role == "preferred" -> t("Любимая пища", "Preferred")
-            p.role == "alternatives" -> t("Альтернативы", "Alternatives")
-            else -> t("Случайный улов", "Occasional catch")
-        }
         fun lines(vararg parts: String?) = parts.filterNotNull().filter { it.isNotBlank() }.joinToString("\n")
         val work = t("Мастерская", "Workshop")
         val keep = t("Садок", "Keepnet")
@@ -151,11 +145,11 @@ internal class FishingBook(private val fishing: FishingService, private val craf
             })
             key.startsWith("f.") -> {
                 val f = guide.fish.singleOrNull { it.id == id.toLongOrNull() } ?: invalid()
-                Page(f.name, lines(rarity(f.rarity), groups[f.id], f.diet,
-                    if (f.rarity in listOf("epic", "mythic", "legendary")) t("Нужна крафтовая приманка.", "Requires crafted bait.") else null),
-                    f.preferences.map { Row(it.name, tier(guide.lures.first { b -> b.code == it.code }.kind),
-                        "b.${it.code}", role(it), "baits/${it.code}") } +
-                        guide.locations.filter { it.id in f.locationIds }.map { site(it) })
+                val best = t("Лучшие приманки", "Best baits")
+                val favorites = f.preferences.filter { it.allowed && it.role == "preferred" }
+                Page(f.name, lines(rarity(f.rarity), groups[f.id], f.diet),
+                    favorites.map { Row(it.name, target = "b.${it.code}", group = best, image = "baits/${it.code}") } +
+                        guide.locations.filter { it.id in f.locationIds }.map { site(it).copy(group = waters) })
             }
             key.startsWith("w.") -> {
                 val w = guide.locations.singleOrNull { it.id == id.toLongOrNull() } ?: invalid()
@@ -169,13 +163,14 @@ internal class FishingBook(private val fishing: FishingService, private val craf
                 val w = if ('.' in id) guide.locations.singleOrNull { it.id == id.substringAfter('.').toLongOrNull() } ?: invalid() else here
                 val local = w.baitForecasts.single { it.code == code }
                 val possible = t("Возможный улов", "Possible catch")
-                Page(b.name, lines(tier(b.kind), b.description, b.allowedRarities.joinToString(" · ", transform = ::rarity),
+                Page(b.name, lines(b.description, b.allowedRarities.joinToString(" · ", transform = ::rarity),
                     "${mark(local)} ${w.name}"),
                     buildList {
                         guide.fish.filter { it.id in local.catchableFishIds }.forEach { add(species(it, "$possible · ${w.name}")) }
                         for (f in guide.fish.filterNot { it.id in local.catchableFishIds }.sortedByDescending { it.rarity in listOf("epic", "mythic", "legendary") }) {
                             val p = f.preferences.firstOrNull { it.code == code && it.allowed && it.role in listOf("preferred", "alternatives") }
-                            if (p != null) add(species(f, role(p)))
+                            if (p != null) add(species(f, if (p.role == "preferred") t("Лучший выбор", "Best match")
+                                else t("Альтернативы", "Alternatives")))
                         }
                         guide.locations.filterNot { it.id == w.id }.map { loc -> site(loc, loc.baitForecasts.single { it.code == code }) }
                             .sortedBy { listOf("good", "moderate", "weak", "none").indexOf(it.effectiveness) }.forEach(::add)

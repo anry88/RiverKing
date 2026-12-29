@@ -19,7 +19,9 @@ function FishingBook({me, initial='baits', onSelect, onClose, onRefresh, achieve
   const top = React.useRef(null);
   const awards = key==='awards';
   const compact = key==='pick' || key==='waters' || key.startsWith('w.');
-  const searchable = !compact && key!=='keep' && !key.startsWith('r.');
+  const fishCard = key.startsWith('f.');
+  const searchable = !compact && !fishCard && key!=='keep' && !key.startsWith('r.');
+  const tabRoot = sections.some(([id])=>id===key);
   React.useEffect(()=>{
     if(awards) achievements.onReloadAchievements?.();
   },[awards]);
@@ -96,9 +98,9 @@ function FishingBook({me, initial='baits', onSelect, onClose, onRefresh, achieve
       {notice && <div role="status" className="p-3 rounded-xl bg-emerald-900">{notice}</div>}
       {failure ? <div role="alert">{t('loadFailed')} <button className={button} onClick={reload}>{tr('Повторить','Retry')}</button></div>
         : !page ? <div role="status">{t('loading')}</div> : <>
-        {!compact && key!=='keep' && <section className="glass p-4 rounded-2xl space-y-2">
+        {!tabRoot && !compact && key!=='keep' && <section className="glass p-4 rounded-2xl space-y-2">
           {(!onClose || key!==initial) && <h2 className="text-lg font-semibold">{page.title}</h2>}
-          <p className="whitespace-pre-line leading-relaxed">{page.intro}</p>
+          {page.intro && <p className="whitespace-pre-line leading-relaxed">{page.intro}</p>}
           {quote && <>
             <div className="flex flex-wrap items-center gap-2">
               <button className={button} disabled={busy||pending||count<=1} onClick={()=>setCount(count-1)}>−</button>
@@ -148,18 +150,22 @@ function FishingBook({me, initial='baits', onSelect, onClose, onRefresh, achieve
             const art=r.image?'/app/assets/'+r.image+'.png':r.target?.startsWith('f.')?FISH_IMG[r.label]:null;
             const tone=['weak','none'].includes(r.effectiveness)?'text-amber-200':r.effectiveness?'text-emerald-300':'opacity-80';
             const Element=r.target?'button':'div';
-            return <div key={i} className="glass rounded-2xl p-3 flex flex-col gap-2">
-              <Element className="flex items-center gap-3 text-left w-full min-h-[44px]" disabled={busy||pending}
-                onClick={r.target?()=>navigate([...stack,r.target]):undefined}>
-                {art && <AssetImage src={art} artSize="thumb" alt="" loading="lazy" className="w-14 h-14 shrink-0 object-contain"/>}
-                <span className="flex-1 min-w-0 break-words">
-                  {r.group && <span className={'block text-xs '+tone}>{r.group}</span>}
-                  <strong className="block my-1">{r.label}</strong>
-                  {r.detail && <span className={'block whitespace-pre-line '+tone}>{r.detail}</span>}
-                </span>
-                {r.target && <span aria-hidden="true">›</span>}
-              </Element>
-            </div>;
+            return <React.Fragment key={r.target ?? i}>
+              {fishCard && r.group && matches[i-1]?.group!==r.group &&
+                <h3 className="col-span-full mt-2 font-semibold">{r.group}</h3>}
+              <div className="glass rounded-2xl p-3 flex flex-col gap-2">
+                <Element className="flex items-center gap-3 text-left w-full min-h-[44px]" disabled={busy||pending}
+                  onClick={r.target?()=>navigate([...stack,r.target]):undefined}>
+                  {art && <AssetImage src={art} artSize="thumb" alt="" loading="lazy" className="w-14 h-14 shrink-0 object-contain"/>}
+                  <span className="flex-1 min-w-0 break-words">
+                    {!fishCard && key!=='baits' && r.group && <span className={'block text-xs '+tone}>{r.group}</span>}
+                    <strong className="block my-1">{r.label}</strong>
+                    {r.detail && <span className={'block whitespace-pre-line '+tone}>{r.detail}</span>}
+                  </span>
+                  {r.target && <span aria-hidden="true">›</span>}
+                </Element>
+              </div>
+            </React.Fragment>;
           })}
         </div>}
       </>}
