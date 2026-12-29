@@ -606,10 +606,10 @@ async function bookFlow(browser,mini){
         {label:'🔴 Worm ×30 ✓',lureId:1,image:'baits/earthworm',effectiveness:'weak'},{label:'🟢 Maggot ×30',lureId:2,image:'baits/maggot',effectiveness:'good'}]});
       if(key==='keep') return json({title:'Keepnet',rows:['Small 5','Medium 1','Large 0'].map((label,i)=>({label,group:'Freshwater · Predator',image:'keepnet/fresh_predator_'+['small','medium','large'][i]}))});
       if(key==='baits') return json({title:'Baits',rows:[
-        {label:'Corn',group:'Basic',detail:'Carp in still water',target:'b.corn'},
+        {label:'Corn',group:'Basic',detail:'Carp in still water',target:'b.sweet_corn'},
         {label:'Maggot',group:'Crafted',target:'b.maggot'}]});
       if(key==='rods') return json({title:'Rods',rows:[{label:'Test rod'}]});
-      if(key==='b.corn') return json({title:'Corn',intro:'Catch rarity — common, uncommon, rare.',rows:[
+      if(key==='b.sweet_corn') return json({title:'Corn',intro:'Catch rarity — common, uncommon, rare.',rows:[
         {label:'🟢 Pond',target:'w.1'},{label:'🟡 Lake',target:'w.2'},{label:'🔴 Ocean',target:'w.3'}]});
       if(key==='fish') return json({title:'Fish',rows:[
         {label:'Pike',target:'f.1',group:'Rare'},{label:'Roach',target:'f.2',group:'Common'}],
@@ -619,7 +619,7 @@ async function bookFlow(browser,mini){
         {label:'Eel strips',target:'b.eel',group:'Best baits'},
         {label:'Pond',target:'w.1',group:'Waters'}]});
       if(key==='waters') return json({title:'Waters',rows:[{label:'Pond',target:'w.1'}]});
-      if(key==='w.1') return json({title:'Pond',rows:[{label:'🟡 Corn',target:'b.corn',image:'baits/sweet_corn'}]});
+      if(key==='w.1') return json({title:'Pond',rows:[{label:'🟡 Corn',target:'b.sweet_corn',image:'baits/sweet_corn'}]});
       if(key==='work') return json({title:'Workshop',rows:[{label:'Maggot',target:'r.2',group:'Ready'}]});
       if(key==='r.2') return json({title:'Maggot',rows:[],quote:{version:1,lureId:2,batches,quantity:batches*5,availableBatches:3}});
     }
@@ -680,7 +680,9 @@ async function bookFlow(browser,mini){
     assert.equal(await guide.getByText('Carp in still water').count(),0);
     await guide.getByText('Corn',{exact:true}).click();
     await guide.getByText('🔴 Ocean').waitFor();
-    assert.deepEqual(await guide.locator('button').filter({hasText:/🟢|🟡|🔴/}).allTextContents(),
+    const waitForBaitArt=()=>page.waitForFunction(()=>document.querySelector('[data-fishing-book] section.glass img')?.naturalWidth>1);
+    await waitForBaitArt();
+    assert.deepEqual(await guide.locator('.glass button').filter({hasText:/🟢|🟡|🔴/}).allTextContents(),
       ['🟢 Pond›','🟡 Lake›','🔴 Ocean›']);
     assert.equal(await guide.getByRole('searchbox').count(),0);
     await guide.getByRole('button',{name:'Rods',exact:true}).click();
@@ -701,6 +703,9 @@ async function bookFlow(browser,mini){
     assert.equal(await guide.locator('.glass img').count(),1);
     assert.equal(await guide.getByRole('heading',{name:'Pond'}).count(),1);
     assert.equal(await guide.getByRole('searchbox').count(),0);
+    await guide.getByText('🟡 Corn').click();
+    await guide.locator('.glass').getByText('🟢 Pond').waitFor();
+    await waitForBaitArt();
     assert.equal(await guide.getByText(/Workshop|Keepnet/).count(),0);
     assert.ok(!pages.includes('tip'));
     console.log(mini?'Mini App':'Browser','separate picker, keepnet, workshop MAX/retry and waters OK');

@@ -129,9 +129,17 @@ internal fun FishingBookScreen(
             data == null -> CircularProgressIndicator(Modifier.padding(16.dp))
             else -> LazyColumn(Modifier.weight(1f, fill = false), state = list, contentPadding = PaddingValues(
                 horizontal = if (key == "pick" || key == "keep") 20.dp else 14.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(if (baitCard) 0.dp else 10.dp)) {
+                verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 item {
-                    if (key !in sections) Text(data.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    if (key !in sections) Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (baitCard) {
+                            val code = key.substringAfter('.').substringBefore('.')
+                            AsyncImage("file:///android_asset/baits/$code.webp", contentDescription = null,
+                                modifier = Modifier.size(64.dp))
+                            Spacer(Modifier.width(12.dp))
+                        }
+                        Text(data.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    }
                     if (notice.isNotEmpty()) Text(notice, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = RiverAmber)
                     if (data.intro.isNotEmpty()) {
                         Text(data.intro, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodyMedium)
@@ -200,14 +208,6 @@ internal fun FishingBookScreen(
                         selected = me.currentLureId == row.lureId, image = row.image) {
                         row.lureId?.let { select?.invoke(it) }
                     }
-                } else if (baitCard) items(rows) { row ->
-                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(enabled = !locked) {
-                        row.target?.let { navigate(path + it) }
-                    }.padding(horizontal = 6.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(row.label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                        Text("›")
-                    }
-                    HorizontalDivider(color = RiverOutline)
                 } else itemsIndexed(rows) { index, row ->
                     if (fishCard && row.group.isNotBlank() && row.group != rows.getOrNull(index - 1)?.group) {
                         Text(row.group, Modifier.padding(top = 6.dp, bottom = 8.dp),

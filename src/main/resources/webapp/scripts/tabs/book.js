@@ -20,9 +20,9 @@ function FishingBook({me, initial='baits', onSelect, onClose, onRefresh, achieve
   const awards = key==='awards';
   const baitCard = key.startsWith('b.');
   const waterPage = key==='waters' || key.startsWith('w.');
-  const compact = baitCard || key==='pick';
+  const picker = key==='pick';
   const fishCard = key.startsWith('f.');
-  const searchable = !compact && !waterPage && !fishCard && key!=='keep' && !key.startsWith('r.');
+  const searchable = !picker && !baitCard && !waterPage && !fishCard && key!=='keep' && !key.startsWith('r.');
   const tabRoot = sections.some(([id])=>id===key);
   React.useEffect(()=>{
     if(awards) achievements.onReloadAchievements?.();
@@ -103,7 +103,7 @@ function FishingBook({me, initial='baits', onSelect, onClose, onRefresh, achieve
       {notice && <div role="status" className="p-3 rounded-xl bg-emerald-900">{notice}</div>}
       {failure ? <div role="alert">{t('loadFailed')} <button className={button} onClick={reload}>{tr('Повторить','Retry')}</button></div>
         : !page ? <div role="status">{t('loading')}</div> : <>
-        {!tabRoot && !compact && !waterPage && key!=='keep' && <section className="glass p-4 rounded-2xl space-y-2">
+        {!tabRoot && !picker && !baitCard && !waterPage && key!=='keep' && <section className="glass p-4 rounded-2xl space-y-2">
           {(!onClose || key!==initial) && <h2 className="text-lg font-semibold">{page.title}</h2>}
           {page.intro && <p className="whitespace-pre-line leading-relaxed">{page.intro}</p>}
           {quote && <>
@@ -120,7 +120,11 @@ function FishingBook({me, initial='baits', onSelect, onClose, onRefresh, achieve
         </section>}
         {baitCard && <>
           <section className="glass p-4 rounded-2xl space-y-2">
-            <h2 className="text-lg font-semibold">{page.title}</h2>
+            <div className="flex items-center gap-3">
+              <AssetImage src={'/app/assets/baits/'+key.split('.')[1]+'.png'} artSize="thumb" alt=""
+                className="w-16 h-16 shrink-0 object-contain"/>
+              <h2 className="text-lg font-semibold">{page.title}</h2>
+            </div>
             <p className="whitespace-pre-line leading-relaxed">{page.intro}</p>
           </section>
           <h3 className="font-semibold">{tr('Водоёмы','Waters')}</h3>
@@ -146,21 +150,19 @@ function FishingBook({me, initial='baits', onSelect, onClose, onRefresh, achieve
               <div>{row.label}</div>
             </div>)}
           </div>
-        </section>) : compact ? <div className={key==='pick'?'space-y-2':'divide-y divide-white/10'}>
-          {matches.map(r=><button key={r.lureId ?? r.target} disabled={busy}
-            aria-pressed={key==='pick'?me.currentLureId===r.lureId:undefined}
-            className={'w-full flex items-center gap-2 text-left min-h-[44px] '+(key==='pick'
-              ? 'p-3 rounded-xl border '+(me.currentLureId===r.lureId?'border-emerald-500 bg-emerald-500/10':'border-white/10 hover:bg-white/5')
-              : 'justify-between px-2 py-2 hover:bg-white/10')}
+        </section>) : picker ? <div className="space-y-2">
+          {matches.map(r=><button key={r.lureId} disabled={busy}
+            aria-pressed={me.currentLureId===r.lureId}
+            className={'w-full flex items-center gap-2 text-left min-h-[44px] p-3 rounded-xl border '+
+              (me.currentLureId===r.lureId?'border-emerald-500 bg-emerald-500/10':'border-white/10 hover:bg-white/5')}
             onClick={async()=>{
-              if(key!=='pick') return navigate([...stack,r.target]);
               setBusy(true);
               try{ if(await onSelect(r.lureId)!==false) onClose(); else setNotice(t('selectBaitFailed')); }
               finally{ setBusy(false); }
             }}>
-            {key==='pick' && r.image && <AssetImage src={'/app/assets/'+r.image+'.png'} artSize="thumb" alt=""
+            {r.image && <AssetImage src={'/app/assets/'+r.image+'.png'} artSize="thumb" alt=""
               className="w-10 h-10 shrink-0 object-contain"/>}
-            <span>{r.label}</span>{key!=='pick' && <span aria-hidden="true">›</span>}
+            <span>{r.label}</span>
           </button>)}
         </div> : <div className="grid gap-2 md:grid-cols-2">
           {matches.map((r,i)=>{
