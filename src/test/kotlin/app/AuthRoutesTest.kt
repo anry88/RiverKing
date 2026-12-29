@@ -174,6 +174,60 @@ class AuthRoutesTest {
     }
 
     @Test
+    fun `crafting routes use player language and private balances`() = testApplication {
+        val env = baitDatabase.configure(testEnv("crafting-http")).copy(devMode = false, baitFishingEnabled = true)
+        application { installAuthTestModule(env) }
+        val path = "/api/crafting"
+        assertEquals(HttpStatusCode.Unauthorized, client.get("$path/recipes") { androidClientHeaders() }.status)
+        val player = registerPasswordUser(client, "craft.qa", "password123", "ru")
+        val other = registerPasswordUser(client, "craft.en", "password123", "en")
+        val uid = player.user.id
+        transaction {
+            Users.update({ Users.id eq uid }) { it[coins] = 12L }
+            KeepnetInventory.insert {
+                it[user] = uid
+                it[category] = "fresh_predator_large"
+                it[units] = 10L
+            }
+        }
+        suspend fun recipes(auth: AuthResponse) = json.parseToJsonElement(client.get("$path/recipes") {
+            androidClientHeaders()
+            bearerAuth(auth.accessToken)
+        }.bodyAsText()).jsonObject
+        val workshop = recipes(player)
+        val items = workshop.getValue("recipes").jsonArray
+        assertEquals(24, items.size)
+        assertEquals(12, workshop.getValue("categories").jsonArray.size)
+        val recipe = items.single { it.jsonObject["code"]?.jsonPrimitive?.content == "maggot" }.jsonObject
+        assertTrue(recipe.getValue("targets").jsonArray.isNotEmpty())
+        val en = recipes(other).getValue("recipes").jsonArray.single { it.jsonObject["code"] == recipe["code"] }.jsonObject
+        assertTrue(recipe["name"] != en["name"])
+        val batch = recipe.getValue("batch").jsonObject
+        val op = java.util.UUID.randomUUID()
+        val body = """{"version":${workshop["version"]},"lureId":${batch["lureId"]},"batches":1,"operationId":"$op"}"""
+        suspend fun post(action: String, auth: AuthResponse, payload: String) = client.post("$path/$action") {
+            androidClientHeaders()
+            bearerAuth(auth.accessToken)
+            header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+            setBody(payload)
+        }
+        val preview = post("preview", player, body)
+        assertEquals(HttpStatusCode.OK, preview.status)
+        assertEquals(batch, json.parseToJsonElement(preview.bodyAsText()))
+        assertEquals(HttpStatusCode.BadRequest, post("execute", player, "{}").status)
+        val denied = post("execute", other, body)
+        assertEquals(HttpStatusCode.Conflict, denied.status)
+        assertEquals("Not enough fish or coins.", json.parseToJsonElement(denied.bodyAsText()).jsonObject["message"]?.jsonPrimitive?.content)
+        val done = post("execute", player, body)
+        assertEquals(HttpStatusCode.OK, done.status)
+        assertEquals(done.bodyAsText(), post("execute", player, body).bodyAsText())
+        assertEquals("0", recipes(player).getValue("coins").jsonPrimitive.content)
+        val failed = post("execute", player, body.replace(op.toString(), java.util.UUID.randomUUID().toString()))
+        assertEquals(HttpStatusCode.Conflict, failed.status)
+        assertEquals("Не хватает рыбы или монет.", json.parseToJsonElement(failed.bodyAsText()).jsonObject["message"]?.jsonPrimitive?.content)
+    }
+
+    @Test
     fun `planned casts give the client one timer but keep the species private`() = testApplication {
         val env = baitDatabase.configure(testEnv("planned-http")).copy(botToken = "test-bot-token", botName = "river_king_bot",
             devMode = false, baitFishingEnabled = true)

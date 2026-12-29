@@ -1720,8 +1720,8 @@ class FishingService(
     }
 
     fun buyPackage(userId: Long, packageId: String): Pair<List<LureDTO>, Long?> = transaction {
+        val row = Users.select { Users.id eq userId }.forUpdate().single()
         if (packageId == "autofish" || packageId == "autofish_week") {
-            val row = Users.select { Users.id eq userId }.forUpdate().single()
             val cur = row[Users.autoFishUntil]
             val base = if (cur != null && cur.isAfter(Instant.now())) cur else Instant.now()
             val newUntil = if (packageId == "autofish") {
@@ -1765,6 +1765,7 @@ class FishingService(
     }
 
     fun addLures(userId: Long, items: List<Pair<Long, Int>>): Pair<List<LureDTO>, Long?> = transaction {
+        Users.select(Users.id).where { Users.id eq userId }.forUpdate().single()
         fun add(id: Long, qty: Int) {
             val cur = InventoryLures.select {
                 (InventoryLures.userId eq userId) and (InventoryLures.lureId eq id)

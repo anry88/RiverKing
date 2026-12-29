@@ -5,6 +5,8 @@ import db.AccountLinkSessions
 import db.AchievementProgress
 import db.AuthIdentities
 import db.AuthSessions
+import db.BaitCraftInputs
+import db.BaitCraftLog
 import db.BrowserSessions
 import db.ClubMembers
 import db.ClubQuestMemberProgress
@@ -31,6 +33,7 @@ import db.TelegramOidcStates
 import db.UserPrizes
 import db.Users
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.inSubQuery
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.deleteWhere
 import org.jetbrains.exposed.sql.insertAndGetId
@@ -75,6 +78,9 @@ class AccountDeletionService(
             InventoryRods.deleteWhere { InventoryRods.userId eq userId }
             // SQLite can run without FK cascades after a feature rollback.
             if (DB.hasBaitSchema) {
+                val crafts = BaitCraftLog.select(BaitCraftLog.id).where { BaitCraftLog.user eq userId }
+                BaitCraftInputs.deleteWhere { BaitCraftInputs.craft inSubQuery crafts }
+                BaitCraftLog.deleteWhere { BaitCraftLog.user eq userId }
                 KeepnetCatchCredits.deleteWhere { KeepnetCatchCredits.user eq userId }
                 KeepnetInventory.deleteWhere { KeepnetInventory.user eq userId }
             }

@@ -14,6 +14,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.coroutines.withContext
 import org.jetbrains.exposed.sql.*
 import org.slf4j.LoggerFactory
+import service.CraftingService
 import service.DurableFishingService
 import service.FishingService
 import service.KeepnetService
@@ -155,6 +156,7 @@ fun Application.apiRoutes(
 ) {
     val fishing = FishingService(clock)
     val durableFishing = DurableFishingService(fishing)
+    val crafting = CraftingService(clock)
     val auth = AuthService(env, fishing)
     val browserSessions = BrowserSessionService(env)
     val telegramLinks = TelegramLinkService(env, fishing, auth)
@@ -1000,7 +1002,61 @@ fun Application.apiRoutes(
         }
     }
 
+    @Serializable
+    data class CraftError(val error: String, val message: String, val quote: CraftingService.Quote? = null)
+
+    suspend fun ApplicationCall.craftingCall(action: suspend (Long) -> Unit) {
+        response.header(HttpHeaders.CacheControl, "no-store")
+        val uid = requireUserId() ?: return respond(HttpStatusCode.Unauthorized)
+        if (!env.baitFishingEnabled) return respond(HttpStatusCode.NotFound)
+        try {
+            action(uid)
+        } catch (e: CraftingService.Rejected) {
+            val en = fishingLanguage(uid) == "en"
+            val status = when (e.code) {
+                "invalid_request" -> HttpStatusCode.BadRequest
+                "recipe_not_found" -> HttpStatusCode.NotFound
+                else -> HttpStatusCode.Conflict
+            }
+            val message = when (e.code) {
+                "recipe_changed" -> if (en) "Refresh the recipes." else "Обновите список рецептов."
+                "recipe_not_found" -> if (en) "Recipe not found." else "Рецепт не найден."
+                "operation_conflict" -> if (en) "This operation ID is already in use." else "Этот ID операции уже использован."
+                "insufficient_resources" -> if (en) "Not enough fish or coins." else "Не хватает рыбы или монет."
+                "inventory_full" -> if (en) "Too many baits for this inventory." else "В инвентаре не хватит места."
+                else -> if (en) "Invalid crafting request." else "Некорректный запрос на изготовление."
+            }
+            respond(status, CraftError(e.code, message, e.quote))
+        }
+    }
+
+    suspend fun ApplicationCall.craftingRequest(): CraftingService.Request = try {
+        receive<CraftingService.Request>()
+    } catch (_: io.ktor.server.plugins.BadRequestException) {
+        throw CraftingService.Rejected("invalid_request")
+    } catch (_: ContentTransformationException) {
+        throw CraftingService.Rejected("invalid_request")
+    }
+
     routing {
+        route("/api/crafting") {
+            get("/recipes") {
+                call.craftingCall { uid -> call.respond(onDb { crafting.workshop(uid) }) }
+            }
+            post("/preview") {
+                call.craftingCall { uid ->
+                    val request = call.craftingRequest()
+                    call.respond(onDb { crafting.preview(uid, request) })
+                }
+            }
+            post("/execute") {
+                call.craftingCall { uid ->
+                    val request = call.craftingRequest()
+                    call.respond(onDb { crafting.execute(uid, request) })
+                }
+            }
+        }
+
         route("/api/fishing/v2") {
             post("/start") {
                 call.durableFishingCall { uid ->

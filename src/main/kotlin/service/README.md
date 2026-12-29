@@ -2,6 +2,10 @@
 
 Services encapsulate business logic and database access through Exposed. Below are the key classes and the main functions most frequently called by routes and background tasks.
 
+## CraftingService
+
+[The workshop](../../../../docs/bait-crafting/crafting.md) calculates batch costs for preview and execution. Lock Users before changing lure quantities or coins. Keep BaitCraftLog and BaitCraftInputs in the same transaction as all three inventory changes.
+
 ## FishingService
 The default guide lists legacy lures only. With `BAIT_FISHING_ENABLED`, BaitResolver supplies probabilities to both FishingService and BaitGuide. See [RIV-32](../../../../docs/bait-crafting/cast-plan.md) for timers, recovery and outcomes. With the experimental bait catalog enabled, SpecialEventService validates event species against the server matrix and binds the event biome. See [RIV-31](../../../../docs/bait-crafting/catalog-schema.md).
 Manages the player lifecycle and fishing process.
