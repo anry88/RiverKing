@@ -138,9 +138,12 @@ internal class FishingBook(private val fishing: FishingService, private val craf
             key == "fish" -> Page(fish, "", guide.fish.sortedBy { it.name }.map { species(it) })
             key == "waters" -> Page(waters, "", guide.locations.map { site(it) })
             key == "baits" -> Page(baits, "", guide.lures.map(::bait))
-            key == "rods" -> Page(t("Удочки", "Rods"), "", guide.rods.map {
-                Row(it.name, listOfNotNull("${it.unlockKg} ${t("кг", "kg")}", it.bonusWater?.let(::water),
-                    it.bonusPredator?.let { pred -> type(if (pred) "predator" else "peaceful") }).joinToString(" · "), image = "rods/${rodArt[it.code] ?: "yellow"}_rod")
+            key == "rods" -> Page(t("Удочки", "Rods"), "", guide.rods.map { rod ->
+                val specs = listOfNotNull("${rod.unlockKg} ${t("кг", "kg")}", rod.bonusWater?.let(::water),
+                    rod.bonusPredator?.let { type(if (it) "predator" else "peaceful") }).joinToString(" · ")
+                val bonus = if (rod.bonusWater != null || rod.bonusPredator != null)
+                    t("Вдвое снижает базовый шанс сорваться", "Halves the base chance of escape") else null
+                Row(rod.name, listOfNotNull(specs, bonus).joinToString("\n"), image = "rods/${rodArt[rod.code] ?: "yellow"}_rod")
             })
             key.startsWith("f.") -> {
                 val f = guide.fish.singleOrNull { it.id == id.toLongOrNull() } ?: invalid()
@@ -153,7 +156,7 @@ internal class FishingBook(private val fishing: FishingService, private val craf
             key.startsWith("w.") -> {
                 val w = guide.locations.singleOrNull { it.id == id.toLongOrNull() } ?: invalid()
                 Page(w.name, "", w.baitForecasts.map {
-                    Row("${mark(it)} ${it.name}", target = "b.${it.code}", effectiveness = it.effectiveness)
+                    Row("${mark(it)} ${it.name}", target = "b.${it.code}", image = "baits/${it.code}", effectiveness = it.effectiveness)
                 })
             }
             key.startsWith("b.") -> {

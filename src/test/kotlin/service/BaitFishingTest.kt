@@ -349,6 +349,17 @@ class BaitFishingTest {
         assertEmptyKeepnet()
     }
 
+    @Test fun guideExplainsOnlySpecializedRodBonuses() {
+        val book = FishingBook(fishing, CraftingService(clock))
+        for ((lang, bonus) in listOf("ru" to "Вдвое снижает базовый шанс сорваться", "en" to "Halves the base chance of escape")) {
+            fishing.setLanguage(uid, lang)
+            val rods = book.page(uid, "rods").rows
+            assertFalse(rods.single { it.image == "rods/yellow_rod" }.detail.contains(bonus))
+            val specialized = rods.filterNot { it.image == "rods/yellow_rod" }
+            assertTrue(specialized.isNotEmpty() && specialized.all { it.detail.lines().last() == bonus })
+        }
+    }
+
     @Test fun trophyEventCreditsCraftedCatchButNeverEmptyBasicCast() {
         val trophy = transaction {
             val club = Clubs.insertAndGetId {
@@ -374,7 +385,9 @@ class BaitFishingTest {
         val eventCard = book.page(uid, "w.$site")
         assertEquals("none", eventCard.rows.single { it.target == "b.sweet_corn" }.effectiveness)
         assertEquals(28, eventCard.rows.size)
-        assertTrue(eventCard.rows.all { it.target?.startsWith("b.") == true && it.detail.isEmpty() })
+        assertTrue(eventCard.rows.all {
+            it.target?.startsWith("b.") == true && it.detail.isEmpty() && it.image == "baits/${it.target.removePrefix("b.")}"
+        })
         assertTrue(eventCard.rows.single { it.target == "b.sweet_corn" }.label.startsWith("🔴"))
         assertTrue(book.page(uid, "pick").rows.any { it.lureId != null && it.effectiveness == "none" && it.image == "baits/sweet_corn" })
         val corn = book.page(uid, "b.sweet_corn")

@@ -617,7 +617,7 @@ async function bookFlow(browser,mini){
         {label:'Eel strips',target:'b.eel',group:'Best baits'},
         {label:'Pond',target:'w.1',group:'Waters'}]});
       if(key==='waters') return json({title:'Waters',rows:[{label:'Pond',target:'w.1'}]});
-      if(key==='w.1') return json({title:'Pond',rows:[{label:'🟡 Corn',target:'b.corn'}]});
+      if(key==='w.1') return json({title:'Pond',rows:[{label:'🟡 Corn',target:'b.corn',image:'baits/sweet_corn'}]});
       if(key==='work') return json({title:'Workshop',rows:[{label:'Maggot',target:'r.2',group:'Ready'}]});
       if(key==='r.2') return json({title:'Maggot',rows:[],quote:{version:1,lureId:2,batches,quantity:batches*5,availableBatches:3}});
     }
@@ -690,8 +690,11 @@ async function bookFlow(browser,mini){
     assert.equal(await guide.getByText('Best baits',{exact:true}).count(),1);
     assert.equal(await guide.getByRole('searchbox').count(),0);
     await guide.getByRole('button',{name:'Waters',exact:true}).click();
-    await guide.getByText('Pond',{exact:true}).click();
-    await guide.getByText('🟡 Corn').waitFor();
+    await guide.locator('.glass').getByText('Pond',{exact:true}).click();
+    await guide.locator('.glass').getByText('🟡 Corn').waitFor();
+    assert.equal(await guide.locator('.glass img').count(),1);
+    assert.equal(await guide.getByRole('heading',{name:'Pond'}).count(),1);
+    assert.equal(await guide.getByRole('searchbox').count(),0);
     assert.equal(await guide.getByText(/Workshop|Keepnet/).count(),0);
     assert.ok(!pages.includes('tip'));
     console.log(mini?'Mini App':'Browser','separate picker, keepnet, workshop MAX/retry and waters OK');

@@ -19,9 +19,10 @@ function FishingBook({me, initial='baits', onSelect, onClose, onRefresh, achieve
   const top = React.useRef(null);
   const awards = key==='awards';
   const baitCard = key.startsWith('b.');
-  const compact = baitCard || key==='pick' || key==='waters' || key.startsWith('w.');
+  const waterPage = key==='waters' || key.startsWith('w.');
+  const compact = baitCard || key==='pick';
   const fishCard = key.startsWith('f.');
-  const searchable = !compact && !fishCard && key!=='keep' && !key.startsWith('r.');
+  const searchable = !compact && !waterPage && !fishCard && key!=='keep' && !key.startsWith('r.');
   const tabRoot = sections.some(([id])=>id===key);
   React.useEffect(()=>{
     if(awards) achievements.onReloadAchievements?.();
@@ -101,7 +102,7 @@ function FishingBook({me, initial='baits', onSelect, onClose, onRefresh, achieve
       {notice && <div role="status" className="p-3 rounded-xl bg-emerald-900">{notice}</div>}
       {failure ? <div role="alert">{t('loadFailed')} <button className={button} onClick={reload}>{tr('Повторить','Retry')}</button></div>
         : !page ? <div role="status">{t('loading')}</div> : <>
-        {!tabRoot && !compact && key!=='keep' && <section className="glass p-4 rounded-2xl space-y-2">
+        {!tabRoot && !compact && !waterPage && key!=='keep' && <section className="glass p-4 rounded-2xl space-y-2">
           {(!onClose || key!==initial) && <h2 className="text-lg font-semibold">{page.title}</h2>}
           {page.intro && <p className="whitespace-pre-line leading-relaxed">{page.intro}</p>}
           {quote && <>

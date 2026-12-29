@@ -59,9 +59,9 @@ internal fun FishingBookScreen(
     var path by rememberSaveable(me.id, initial) { mutableStateOf(listOf(initial)) }
     val key = path.last()
     val baitCard = key.startsWith("b.")
-    val compact = key == "waters" || key.startsWith("w.") || baitCard
+    val waterPage = key == "waters" || key.startsWith("w.")
     val fishCard = key.startsWith("f.")
-    val searchable = !compact && key != "pick" && !fishCard && key != "keep" && !key.startsWith("r.")
+    val searchable = !waterPage && !baitCard && key != "pick" && !fishCard && key != "keep" && !key.startsWith("r.")
     var count by rememberSaveable(key) { mutableIntStateOf(1) }
     var revision by remember { mutableIntStateOf(0) }
     var page by remember(key, count, revision, me.language) { mutableStateOf<BookPage?>(null) }
@@ -129,11 +129,11 @@ internal fun FishingBookScreen(
             data == null -> CircularProgressIndicator(Modifier.padding(16.dp))
             else -> LazyColumn(Modifier.weight(1f, fill = false), state = list, contentPadding = PaddingValues(
                 horizontal = if (key == "pick" || key == "keep") 20.dp else 14.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(if (compact) 0.dp else 10.dp)) {
+                verticalArrangement = Arrangement.spacedBy(if (baitCard) 0.dp else 10.dp)) {
                 item {
                     if (key !in sections) Text(data.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     if (notice.isNotEmpty()) Text(notice, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = RiverAmber)
-                    if ((!compact || baitCard) && data.intro.isNotEmpty()) {
+                    if (data.intro.isNotEmpty()) {
                         Text(data.intro, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodyMedium)
                     }
                     if (baitCard) Text(t("Водоёмы", "Waters"), Modifier.padding(top = 16.dp),
@@ -197,7 +197,7 @@ internal fun FishingBookScreen(
                         selected = me.currentLureId == row.lureId, image = row.image) {
                         row.lureId?.let { select?.invoke(it) }
                     }
-                } else if (compact) items(rows) { row ->
+                } else if (baitCard) items(rows) { row ->
                     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(enabled = !locked) {
                         row.target?.let { navigate(path + it) }
                     }.padding(horizontal = 6.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
