@@ -14,7 +14,13 @@ internal object KeepnetService {
         val size: String,
         val unitsPerCatch: Int,
         val units: Long,
-    )
+        val fishCount: Long,
+    ) {
+        // Existing balances include change left from a previous recipe.
+        val remainder get() = units % unitsPerCatch
+
+        fun fishUsed(debit: Long) = fishCount - (units - debit) / unitsPerCatch
+    }
 
     @Serializable
     data class Inventory(val categories: List<Balance>)
@@ -32,9 +38,11 @@ internal object KeepnetService {
                 KeepnetCategories.units to SortOrder.ASC,
             )
             .map { row ->
+                val units = row.getOrNull(KeepnetInventory.units) ?: 0L
+                val perFish = row[KeepnetCategories.units]
                 Balance(
                     row[KeepnetCategories.code], row[KeepnetCategories.water], row[KeepnetCategories.group],
-                    row[KeepnetCategories.size], row[KeepnetCategories.units], row.getOrNull(KeepnetInventory.units) ?: 0L,
+                    row[KeepnetCategories.size], perFish, units, units / perFish,
                 )
             },
     )

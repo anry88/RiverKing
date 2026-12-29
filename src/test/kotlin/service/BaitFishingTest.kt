@@ -373,7 +373,9 @@ class BaitFishingTest {
         val book = FishingBook(fishing, CraftingService(clock))
         val eventCard = book.page(uid, "w.$site")
         assertEquals("none", eventCard.rows.single { it.target == "b.sweet_corn.$site" }.effectiveness)
-        assertTrue(eventCard.rows.any { it.target == "f.$trophy" })
+        assertEquals(28, eventCard.rows.size)
+        assertTrue(eventCard.rows.all { it.target?.startsWith("b.") == true && it.detail.isEmpty() })
+        assertTrue(eventCard.rows.single { it.target == "b.sweet_corn.$site" }.label.startsWith("🔴"))
         assertTrue(book.page(uid, "pick").rows.any { it.lureId != null && it.effectiveness == "none" })
         val info = fishing.eventGuideLocations("en").locations.single().baitForecasts.single { it.code == "sweet_corn" }
         assertEquals("none", info.effectiveness)

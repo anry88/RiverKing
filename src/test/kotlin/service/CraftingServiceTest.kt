@@ -43,6 +43,29 @@ class CraftingServiceTest {
         }
     }
 
+    @Test fun `keepnet counts whole fish and only the workshop uses conversion and change`() {
+        seed(18L, "fresh_peaceful_medium" to 2L, "fresh_peaceful_large" to 30L)
+        val book = FishingBook(fishing, service)
+        fun stock() = book.page(uid, "keep").rows.associateBy { it.image }
+        val medium = "keepnet/fresh_peaceful_medium"
+        val large = "keepnet/fresh_peaceful_large"
+        assertEquals("Средняя 1", stock().getValue(medium).label)
+        assertEquals("Крупная 10", stock().getValue(large).label)
+        val plan = book.page(uid, "r.$lure")
+        assertTrue(plan.intro.contains("Средняя = 2"))
+        assertTrue(plan.rows.single { it.image == medium }.label.endsWith("−1 шт."))
+        val debit = plan.rows.single { it.image == large }
+        assertTrue(debit.label.endsWith("−3 шт."))
+        assertEquals("Остаток сырья 0 → 1 ед.", debit.detail)
+        service.execute(uid, request())
+        assertEquals("Средняя 0", stock().getValue(medium).label)
+        assertEquals("Крупная 7", stock().getValue(large).label)
+        val next = book.page(uid, "r.$lure").rows.single { it.image == large }
+        assertEquals("Остаток сырья 1 → 0 ед.", next.detail)
+        service.execute(uid, request())
+        assertEquals("Крупная 4", stock().getValue(large).label)
+    }
+
     private fun request(n: Int = 1) = CraftingService.Request(BaitCatalog.VERSION, lure, n, UUID.randomUUID().toString())
     private fun lures() = transaction {
         InventoryLures.selectAll().where { InventoryLures.userId eq uid }

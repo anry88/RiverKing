@@ -549,7 +549,7 @@ function buildFishingOutcomeLines(result) {
   return lines.slice(0, 7);
 }
 
-function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity = 0, castReady, onCast, onHook, onTap, castSpot, proMode = true, autoCast, setAutoCast, autoCastRef, autoCastTimeoutRef, result, error, onClearError, hasCatchAnimationBeenShown, markCatchAnimationShown, onOpenQuests, onOpenClub, onOpenLocations, onOpenBaits, onOpenRods }) {
+function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity = 0, castReady, onCast, onHook, onTap, castSpot, proMode = true, autoCast, setAutoCast, autoCastRef, autoCastTimeoutRef, result, error, onClearError, hasCatchAnimationBeenShown, markCatchAnimationShown, onOpenQuests, onOpenWorkshop, onOpenClub, onOpenLocations, onOpenBaits, onOpenRods }) {
   const stageRef = React.useRef(null);
   const { w, h } = useResizeObserver(stageRef);
   const isSmall = w < 420;
@@ -1413,6 +1413,10 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
       >
         {t('quests')}
       </button>
+      {onOpenWorkshop && <button type="button" data-pro-ui="true" onClick={onOpenWorkshop}
+        className="absolute top-3 left-1/2 -translate-x-1/2 z-10 px-3 py-1.5 rounded-xl glass border border-white/10 text-sm">
+        {me.language==='ru'?'Мастерская':'Workshop'}
+      </button>}
       <button
         type="button"
         data-pro-ui="true"
@@ -1629,6 +1633,7 @@ function FishingTab({
   markCatchAnimationShown,
   onCatchClick,
   onOpenQuests,
+  onOpenWorkshop,
   onOpenClub,
   onOpenLocations,
   onOpenBaits,
@@ -1673,7 +1678,6 @@ function FishingTab({
 
   return (
     <>
-      {me.capabilities?.serverBites && me.currentLureId!=null && <BaitTip me={me} onOpen={onOpenBaits} hidden={casting}/>}
       <div className="rk-fishing-stage-frame mt-3 md:mt-4">
         <FishingStage
           me={me}
@@ -1698,6 +1702,7 @@ function FishingTab({
           hasCatchAnimationBeenShown={hasCatchAnimationBeenShown}
           markCatchAnimationShown={markCatchAnimationShown}
           onOpenQuests={onOpenQuests}
+          onOpenWorkshop={onOpenWorkshop}
           onOpenClub={onOpenClub}
           onOpenLocations={onOpenLocations}
           onOpenBaits={onOpenBaits}

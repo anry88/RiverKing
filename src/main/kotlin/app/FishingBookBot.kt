@@ -18,8 +18,6 @@ internal class FishingBookBot(private val bot: TelegramBot, private val fishing:
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Menu>?) = size > 2048
     }
 
-    fun tip(uid: Long) = book.page(uid, "tip").intro
-
     suspend fun show(uid: Long, chat: Long, lang: String, page: String = "pick", query: String = "",
                      edit: Long? = null, callback: String? = null, prefix: String? = null, reply: Long? = null) {
         fun t(ru: String, en: String) = if (lang == "en") en else ru
@@ -69,37 +67,55 @@ internal class FishingBookBot(private val bot: TelegramBot, private val fishing:
                     craft = CraftingService.Request(q.version, q.lureId, q.batches, UUID.randomUUID().toString()))))
             })
         }
+        val pick = v.page == "pick"
+        val waters = v.page == "waters" || v.page.startsWith("w.")
+        val workshop = v.page == "work" || data.quote != null
+        val compact = pick || waters || v.page == "keep" || data.quote != null
         val groups = data.rows.map { it.group }.distinct().filter { it.isNotBlank() }
-        if (groups.size > 1) {
+        if (!compact && groups.size > 1) {
             val next = groups.getOrNull(groups.indexOf(v.group) + 1).orEmpty()
             keyboard.add(listOf(link(t("Фильтр", "Filter") + " · " + v.group.ifEmpty { t("Все", "All") } + " ›",
                 v.copy(offset = 0, group = next)), link(t("Все", "All"), v.copy(offset = 0, group = "", search = ""))))
         }
-        val rows = data.rows.filter { (v.group.isBlank() || it.group == v.group) &&
+        val rows = if (compact && v.page != "waters") data.rows else data.rows.filter { (v.group.isBlank() || it.group == v.group) &&
             listOf(it.label, it.detail, it.group).any { s -> s.contains(v.search, ignoreCase = true) } }
         val offset = if (v.offset in rows.indices) v.offset else 0
-        if (rows.isEmpty()) text.appendLine(t("Ничего не найдено", "No matches"))
-        rows.drop(offset).take(5).forEachIndexed { index, row ->
+        if (rows.isEmpty() && data.quote == null) text.appendLine(t("Ничего не найдено", "No matches"))
+        val visible = if (compact) rows else rows.drop(offset).take(5)
+        visible.forEachIndexed { index, row ->
             val n = index + 1
-            text.appendLine("\n$n. ${row.label} · ${row.group}")
-            if (row.detail.isNotBlank()) text.appendLine(row.detail.take(380))
-            if (row.target != null) keyboard.add(buildList {
-                add(link("$n. ${row.label} ›", View(row.target)))
-                if (row.lureId != null) add(button(t("Выбрать", "Select"), Action(View("pick"), select = row.lureId)))
-            })
+            when {
+                pick && row.lureId != null -> keyboard.add(listOf(button(row.label, Action(View("pick"), select = row.lureId))))
+                waters && row.target != null -> keyboard.add(listOf(link(row.label, View(row.target))))
+                v.page == "work" && row.target != null -> keyboard.add(listOf(link(row.label + " · " + row.detail.substringAfter(" · "), View(row.target))))
+                v.page == "keep" -> {
+                    if (rows.getOrNull(index - 1)?.group != row.group) text.appendLine().appendLine(row.group)
+                    text.append(row.label)
+                    if (rows.getOrNull(index + 1)?.group == row.group) text.append(" · ") else text.appendLine()
+                }
+                data.quote != null -> {
+                    text.appendLine(row.label)
+                    if (row.detail.isNotBlank()) text.appendLine(row.detail)
+                }
+                else -> {
+                    text.appendLine("\n$n. ${row.label}" + if (row.group.isBlank()) "" else " · ${row.group}")
+                    if (row.detail.isNotBlank()) text.appendLine(row.detail.take(380))
+                    if (row.target != null) keyboard.add(listOf(link("$n. ${row.label} ›", View(row.target))))
+                }
+            }
         }
-        if (rows.size > 5) {
+        if (!compact && rows.size > 5) {
             text.appendLine("\n${offset + 1}–${minOf(rows.size, offset + 5)} / ${rows.size}")
             keyboard.add(buildList {
                 if (offset > 0) add(link("‹", v.copy(offset = offset - 5)))
                 if (offset + 5 < rows.size) add(link("›", v.copy(offset = offset + 5)))
             })
         }
-        text.appendLine(t("Поиск — /guide рыба, /craft слово, /bait слово", "Search with /guide fish, /craft word, /bait word"))
-        keyboard.add(listOf(link(t("Выбор", "Select"), View("pick")), link(t("Садок", "Keepnet"), View("keep")),
-            link(t("Мастерская", "Workshop"), View("work"))))
-        keyboard.add(listOf(link(t("Приманки", "Baits"), View("baits")), link(t("Рыбы", "Fish"), View("fish")),
-            link(t("Водоёмы", "Waters"), View("waters")), link(t("Удочки", "Rods"), View("rods"))))
+        if (data.quote != null) keyboard.add(listOf(link("‹ " + t("Мастерская", "Workshop"), View("work"))))
+        if (!pick && !workshop && v.page != "keep") {
+            keyboard.add(listOf(link(t("Приманки", "Baits"), View("baits")), link(t("Рыбы", "Fish"), View("fish")),
+                link(t("Водоёмы", "Waters"), View("waters")), link(t("Удочки", "Rods"), View("rods"))))
+        }
         synchronized(menus) { menus[token] = Menu(uid, chat, actions) }
         val markup = Json.encodeToString(InlineKeyboardMarkup(keyboard.filter { it.isNotEmpty() }))
         if (edit != null) bot.editBook(chat, edit, text.toString(), markup)

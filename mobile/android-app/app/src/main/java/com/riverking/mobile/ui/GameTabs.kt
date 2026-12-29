@@ -237,6 +237,7 @@ private enum class FishingSheetType {
     LOCATIONS,
     RODS,
     LURES,
+    WORKSHOP,
     QUESTS,
 }
 
@@ -413,6 +414,7 @@ fun MainShell(
     val clipboard = LocalClipboardManager.current
     var selectedTab by rememberSaveable { mutableStateOf(MainTab.FISHING) }
     var showNicknameDialog by rememberSaveable { mutableStateOf(false) }
+    var showKeepnet by rememberSaveable(me.id) { mutableStateOf(false) }
     var showCatchStats by rememberSaveable { mutableStateOf(false) }
     var showDailyRewardSheet by rememberSaveable { mutableStateOf(false) }
     var showTelegramAccountSheet by rememberSaveable { mutableStateOf(false) }
@@ -489,6 +491,7 @@ fun MainShell(
                     showReferralSheet = true
                     onLoadReferrals(false)
                 },
+                onOpenKeepnet = if (me.capabilities.serverBites) ({ showKeepnet = true }) else null,
                 onOpenCatchStats = {
                     showCatchStats = true
                     onLoadCatchStats("all")
@@ -689,6 +692,7 @@ fun MainShell(
         )
     }
 
+    if (showKeepnet) FishingBookSheet(me, book, "keep", dismiss = { showKeepnet = false })
     if (showCatchStats) {
         CatchStatsSheet(
             state = state.catchStats,
@@ -1100,6 +1104,7 @@ private fun HeaderBar(
     onOpenTelegramAccount: () -> Unit,
     showReferralEntry: Boolean,
     onOpenReferrals: () -> Unit,
+    onOpenKeepnet: (() -> Unit)?,
     onOpenCatchStats: () -> Unit,
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
@@ -1230,6 +1235,17 @@ private fun HeaderBar(
             ) {
                 DailyStreakChip(me = me, onClick = onOpenDaily)
                 HeaderCounterChip(icon = "\uD83E\uDE99", value = me.coins.toString())
+            }
+        }
+        if (onOpenKeepnet != null) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val ru = me.language == "ru"
+                listOf((if (ru) "Всего" else "Total") to me.totalWeight,
+                    (if (ru) "Сегодня" else "Today") to me.todayWeight).forEach { (label, amount) ->
+                    TextButton(onClick = onOpenKeepnet, modifier = Modifier.weight(1f), contentPadding = PaddingValues(2.dp)) {
+                        Text("$label  ${amount.asKgCompact(strings)}", style = MaterialTheme.typography.labelMedium)
+                    }
+                }
             }
         }
     }
@@ -1419,6 +1435,7 @@ private fun FishingScreen(
             onOpenLocations = { activeSheet = FishingSheetType.LOCATIONS },
             onOpenLures = { activeSheet = FishingSheetType.LURES },
             onOpenRods = { activeSheet = FishingSheetType.RODS },
+            onOpenWorkshop = { activeSheet = FishingSheetType.WORKSHOP },
             onOpenQuests = {
                 activeSheet = FishingSheetType.QUESTS
                 if (state.guide.quests == null) {
@@ -1429,11 +1446,6 @@ private fun FishingScreen(
             onHookFish = onHookFish,
             onTapChallenge = onTapChallenge,
         )
-        if (me.capabilities.serverBites && setupEnabled && me.currentLureId != null && !state.fishing.recovering) {
-            FishingBookTip(me, book, Modifier.align(Alignment.TopCenter).padding(top = 84.dp).fillMaxWidth(0.85f)) {
-                activeSheet = FishingSheetType.LURES
-            }
-        }
         if (state.fishing.recovering) {
             CircularProgressIndicator(
                 modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).size(14.dp),
@@ -1463,7 +1475,7 @@ private fun FishingScreen(
             },
         )
         FishingSheetType.LURES -> if (me.capabilities.serverBites) {
-            FishingBookSheet(me, book, dismiss = { activeSheet = null }) { id ->
+            FishingBookSheet(me, book, "pick", dismiss = { activeSheet = null }) { id ->
                 activeSheet = null
                 onSelectLure(id)
             }
@@ -1476,6 +1488,7 @@ private fun FishingScreen(
                 onSelectLure(lureId)
             },
         )
+        FishingSheetType.WORKSHOP -> FishingBookSheet(me, book, "work", dismiss = { activeSheet = null })
         FishingSheetType.QUESTS -> QuestSheet(
             strings = strings,
             quests = state.guide.quests,
@@ -3091,6 +3104,7 @@ private fun FishingStageScene(
     onOpenLures: () -> Unit = {},
     onOpenRods: () -> Unit = {},
     onOpenQuests: () -> Unit = {},
+    onOpenWorkshop: () -> Unit = {},
     onBeginCast: (FishingCastSpot?) -> Unit = {},
     onHookFish: () -> Unit = {},
     onTapChallenge: () -> Unit = {},
@@ -4016,6 +4030,11 @@ private fun FishingStageScene(
                     modifier = Modifier
                         .align(Alignment.TopStart)
                         .padding(start = 12.dp, top = 86.dp),
+                )
+                if (me.capabilities.serverBites) FishingOverlayAction(
+                    label = if (me.language == "ru") "Мастерская" else "Workshop",
+                    onClick = onOpenWorkshop,
+                    modifier = Modifier.align(Alignment.TopEnd).padding(end = 12.dp, top = 86.dp),
                 )
                 if (proNotice != null && proNoticeAlpha > 0.01f) {
                     Text(

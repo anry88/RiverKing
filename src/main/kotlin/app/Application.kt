@@ -57,8 +57,8 @@ fun main() {
 
         runBlocking {
             try {
-                val englishCommands = defaultBotCommands()
-                val russianCommands = russianBotCommands()
+                val englishCommands = defaultBotCommands(env.baitFishingEnabled)
+                val russianCommands = russianBotCommands(env.baitFishingEnabled)
 
                 bot.setMyCommands(englishCommands)
                 bot.setMyCommands(englishCommands, scope = BotCommandScope.AllPrivateChats)
@@ -166,13 +166,16 @@ fun main() {
     }.start(wait = true)
 }
 
-private fun defaultBotCommands(): List<BotCommand> = listOf(
+private fun defaultBotCommands(baitEnabled: Boolean): List<BotCommand> = listOfNotNull(
     BotCommand("start", "Show the command list and launch links"),
     BotCommand("startapp", "Open the game"),
     BotCommand("cast", "Cast your line"),
     BotCommand("autocast", "Start auto casting"),
     BotCommand("stop_autocast", "Stop auto casting"),
     BotCommand("bait", "Change your bait"),
+    if (baitEnabled) BotCommand("guide", "Guide") else null,
+    if (baitEnabled) BotCommand("keepnet", "Keepnet") else null,
+    if (baitEnabled) BotCommand("craft", "Workshop") else null,
     BotCommand("rod", "Choose your rod"),
     BotCommand("location", "Change your location"),
     BotCommand("daily", "Claim your daily reward"),
@@ -191,13 +194,16 @@ private fun defaultBotCommands(): List<BotCommand> = listOf(
     BotCommand("nickname", "Change your nickname"),
 )
 
-private fun russianBotCommands(): List<BotCommand> = listOf(
+private fun russianBotCommands(baitEnabled: Boolean): List<BotCommand> = listOfNotNull(
     BotCommand("start", "Показать список команд и ссылки запуска"),
     BotCommand("startapp", "Открыть игру"),
     BotCommand("cast", "Сделать заброс"),
     BotCommand("autocast", "Запустить автоловлю"),
     BotCommand("stop_autocast", "Остановить автоловлю"),
     BotCommand("bait", "Сменить приманку"),
+    if (baitEnabled) BotCommand("guide", "Справочник") else null,
+    if (baitEnabled) BotCommand("keepnet", "Садок") else null,
+    if (baitEnabled) BotCommand("craft", "Мастерская") else null,
     BotCommand("rod", "Выбрать удочку"),
     BotCommand("location", "Сменить локацию"),
     BotCommand("daily", "Получить ежедневную награду"),

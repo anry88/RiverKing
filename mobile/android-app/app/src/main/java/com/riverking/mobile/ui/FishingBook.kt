@@ -30,49 +30,33 @@ class FishingBookActions(
     val craft: suspend (CraftOrder) -> Crafted,
 )
 
-@Composable
-internal fun FishingBookTip(me: MeResponseDto, book: FishingBookActions, modifier: Modifier, open: () -> Unit) {
-    var hint by remember(me.id, me.locationId, me.currentLureId, me.language) { mutableStateOf("") }
-    LaunchedEffect(me.id, me.locationId, me.currentLureId, me.language) {
-        try {
-            hint = book.load("tip", 1).intro
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            // Advice is optional. A lost connection must not disable the fishing controls.
-        }
-    }
-    if (hint.isNotBlank()) Surface(modifier, color = RiverPanelRaised, shape = MaterialTheme.shapes.medium) {
-        Text(hint, Modifier.clickable(onClick = open).padding(10.dp), style = MaterialTheme.typography.bodySmall)
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun FishingBookSheet(me: MeResponseDto, book: FishingBookActions, dismiss: () -> Unit, select: (Long) -> Unit) {
+internal fun FishingBookSheet(me: MeResponseDto, book: FishingBookActions, initial: String,
+                              dismiss: () -> Unit, select: ((Long) -> Unit)? = null) {
     ModalBottomSheet(onDismissRequest = dismiss, containerColor = RiverPanelRaised,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        FishingBookScreen(me, book, Modifier.fillMaxHeight(0.93f), select)
+        FishingBookScreen(me, book, Modifier.fillMaxHeight(0.93f), initial, select)
     }
 }
 
 @Composable
 internal fun FishingBookScreen(
     me: MeResponseDto, book: FishingBookActions, modifier: Modifier,
-    select: ((Long) -> Unit)? = null, rods: (@Composable () -> Unit)? = null,
+    initial: String = "baits", select: ((Long) -> Unit)? = null, rods: (@Composable () -> Unit)? = null,
 ) {
     fun t(ru: String, en: String) = if (me.language == "en") en else ru
     val sections = buildMap {
-        if (select != null) put("pick", t("Выбор", "Choose"))
-        put("keep", t("Садок", "Keepnet"))
-        put("work", t("Мастерская", "Workshop"))
+        if (initial != "baits") return@buildMap
         put("baits", t("Приманки", "Baits"))
         put("fish", t("Рыбы", "Fish"))
         put("waters", t("Водоёмы", "Waters"))
         if (rods != null) put("rods", t("Удочки", "Rods"))
     }
-    var path by rememberSaveable(me.id) { mutableStateOf(listOf(if (select == null) "baits" else "pick")) }
+    var path by rememberSaveable(me.id, initial) { mutableStateOf(listOf(initial)) }
     val key = path.last()
+    val compact = key == "pick" || key == "waters" || key.startsWith("w.")
+    val searchable = !compact && key != "keep" && !key.startsWith("r.")
     var count by rememberSaveable(key) { mutableIntStateOf(1) }
     var revision by remember { mutableIntStateOf(0) }
     var page by remember(key, count, revision, me.language) { mutableStateOf<BookPage?>(null) }
@@ -139,11 +123,11 @@ internal fun FishingBookScreen(
             failed -> TextButton(onClick = { revision++ }) { Text(t("Не удалось загрузить. Повторить", "Loading failed. Retry")) }
             data == null -> CircularProgressIndicator(Modifier.padding(16.dp))
             else -> LazyColumn(Modifier.weight(1f), state = list, contentPadding = PaddingValues(14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                verticalArrangement = Arrangement.spacedBy(if (compact) 0.dp else 10.dp)) {
                 item {
                     Text(data.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     if (notice.isNotEmpty()) Text(notice, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = RiverAmber)
-                    if (data.intro.isNotEmpty()) Text(data.intro, style = MaterialTheme.typography.bodyMedium)
+                    if (!compact && data.intro.isNotEmpty()) Text(data.intro, style = MaterialTheme.typography.bodyMedium)
                     data.quote?.let { q ->
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.horizontalScroll(rememberScrollState())) {
                             TextButton(enabled = !locked && count > 1, onClick = { count-- }) { Text("−") }
@@ -166,10 +150,10 @@ internal fun FishingBookScreen(
                             Text((if (operation != null) t("Повторить", "Retry") else t("Сделать", "Craft")) + " ×${q.quantity}")
                         }
                     }
-                    OutlinedTextField(value = search, onValueChange = { search = it }, modifier = Modifier.fillMaxWidth(),
+                    if (searchable) OutlinedTextField(value = search, onValueChange = { search = it }, modifier = Modifier.fillMaxWidth(),
                         singleLine = true, label = { Text(t("Поиск", "Search")) })
                     val groups = data.rows.map { it.group }.distinct().filter { it.isNotBlank() }
-                    if (groups.size > 1 || key == "fish") {
+                    if (searchable && (groups.size > 1 || key == "fish")) {
                         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             if (key == "fish") FilterChip(caught, { caught = !caught }, { Text(t("Пойманные", "Caught")) })
                             (listOf("") + groups).forEach { g ->
@@ -183,8 +167,31 @@ internal fun FishingBookScreen(
                         (!caught || r.target?.substringAfter('.')?.toLongOrNull() in me.caughtFishIds) &&
                         listOf(r.label, r.group, r.detail).any { it.contains(search.trim(), ignoreCase = true) }
                 }
-                if (rows.isEmpty()) item { Text(t("Ничего не найдено", "No matches")) }
-                items(rows) { row ->
+                if (rows.isEmpty() && data.quote == null) item { Text(t("Ничего не найдено", "No matches")) }
+                if (key == "keep") {
+                    rows.groupBy { it.group }.forEach { (group, fish) ->
+                        item {
+                            Text(group, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                                fish.forEach { row ->
+                                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                                        AsyncImage("file:///android_asset/${row.image}.webp", null, Modifier.size(42.dp))
+                                        Text(row.label, style = MaterialTheme.typography.labelMedium)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else if (compact) items(rows) { row ->
+                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(enabled = !locked) {
+                        if (key == "pick") row.lureId?.let { select?.invoke(it) }
+                        else row.target?.let { navigate(path + it) }
+                    }.padding(horizontal = 6.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(row.label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                        if (key != "pick") Text("›")
+                    }
+                    HorizontalDivider(color = RiverOutline)
+                } else items(rows) { row ->
                     val color = when (row.effectiveness) {
                         "weak", "none" -> RiverAmber
                         null -> RiverMist
@@ -203,11 +210,6 @@ internal fun FishingBookScreen(
                                 if (row.detail.isNotBlank()) Text(row.detail, color = color, style = MaterialTheme.typography.bodySmall)
                             }
                             if (row.target != null) Text(" ›")
-                        }
-                        if (row.lureId != null && select != null) {
-                            TextButton(onClick = { select(row.lureId) }, modifier = Modifier.fillMaxWidth()) {
-                                Text(t("Выбрать", "Select") + " · " + row.label)
-                            }
                         }
                     }
                 }

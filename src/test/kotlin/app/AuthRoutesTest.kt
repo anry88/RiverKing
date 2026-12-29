@@ -225,6 +225,27 @@ class AuthRoutesTest {
         assertTrue(responses.last().first.startsWith("Crafted +"))
         assertEquals(0L, transaction { Users.selectAll().where { Users.id eq uid }.single()[Users.coins] })
         assertEquals(1L, transaction { BaitCraftLog.selectAll().count() })
+        val fishing = FishingService()
+        val stock = fishing.listLures(uid).filter { it.qty > 0 }
+        book.show(uid, 15, "en", "pick")
+        val choices = responses.last().second.inline_keyboard.map { it.single() }
+        assertEquals(stock.size, choices.size)
+        assertTrue(choices.all { "×" in it.text && it.text.take(2) in listOf("🟢", "🟡", "🔴") })
+        assertEquals("Baits", responses.last().first.trim())
+        press(token("Maggot"))
+        assertTrue(responses.last().second.inline_keyboard.flatten().single { "Maggot" in it.text }.text.endsWith("✓"))
+        book.show(uid, 15, "en", "waters")
+        val waters = responses.last().second.inline_keyboard.dropLast(1)
+        assertTrue(waters.size > 5)
+        assertEquals("Waters", responses.last().first.trim())
+        press(token(waters.first().single().text))
+        val baits = responses.last().second.inline_keyboard.dropLast(1)
+        assertEquals(28, baits.size)
+        assertTrue(baits.all { it.single().text.take(2) in listOf("🟢", "🟡", "🔴") })
+        book.show(uid, 15, "en", "keep")
+        assertTrue(responses.last().second.inline_keyboard.isEmpty())
+        assertEquals(2, Regex("Freshwater").findAll(responses.last().first).count())
+        assertTrue("Per catch" !in responses.last().first)
     }
 
     @Test
@@ -274,7 +295,7 @@ class AuthRoutesTest {
         assertEquals(28, book("baits").getValue("rows").jsonArray.size)
         assertEquals("Workshop", book("work", other).getValue("title").jsonPrimitive.content)
         val card = book("b.maggot")
-        assertTrue(card.getValue("rows").jsonArray.any { it.jsonObject["target"]?.jsonPrimitive?.content == "r.${batch["lureId"]}" })
+        assertTrue(card.getValue("rows").jsonArray.none { it.jsonObject["target"]?.jsonPrimitive?.content?.startsWith("r.") == true })
         assertEquals(batch, book("r.${batch["lureId"]}").getValue("quote"))
         for (section in listOf("waters", "fish")) {
             val first = book(section).getValue("rows").jsonArray.first().jsonObject
@@ -319,6 +340,7 @@ class AuthRoutesTest {
         val categories = get(inventory).getValue("categories").jsonArray.map { it.jsonObject }
         assertEquals(12, categories.map { it.getValue("category") }.distinct().size)
         assertTrue(categories.all { it.getValue("units").jsonPrimitive.content == "0" })
+        assertTrue(categories.all { it.getValue("fishCount").jsonPrimitive.content == "0" })
         assertEquals(setOf("1", "2", "3"), categories.map { it.getValue("unitsPerCatch").jsonPrimitive.content }.toSet())
         val owner = me.getValue("id").jsonPrimitive.content.toLong()
         val other = registerPasswordUser(client, "keepnet.other", "password123").user.id

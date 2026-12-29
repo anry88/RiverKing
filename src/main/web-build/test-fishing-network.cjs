@@ -589,7 +589,7 @@ async function reloadPendingFinish(browser, phase, reopen = false) {
 async function bookFlow(browser,mini){
   const page=await browser.newPage({viewport:{width:360,height:740}});
   const profile={...profileBase,capabilities:{...profileBase.capabilities,serverBites:true}};
-  const purchases=[];
+  const purchases=[], pages=[];
   await page.route('**/*',async route=>{
     const url=new URL(route.request().url()), p=url.pathname;
     const json=data=>route.fulfill({json:data});
@@ -601,9 +601,13 @@ async function bookFlow(browser,mini){
     if(p==='/api/auth/telegram'||p==='/api/me') return json(profile);
     if(p==='/api/fishing/book'){
       const key=url.searchParams.get('page'), batches=Number(url.searchParams.get('batches'));
-      if(key==='tip') return json({intro:'Worm · Weak'});
-      if(key==='pick') return json({title:'Pond',intro:'Try a minnow',rows:[
-        {label:'Worm',target:'b.worm',group:'Basic',lureId:1,effectiveness:'weak'}]});
+      pages.push(key);
+      if(key==='pick') return json({title:'Baits',intro:'',rows:[
+        {label:'🔴 Worm ×30 ✓',lureId:1,effectiveness:'weak'},{label:'🟢 Maggot ×30',lureId:2,effectiveness:'good'}]});
+      if(key==='keep') return json({title:'Keepnet',rows:['Small 5','Medium 1','Large 0'].map((label,i)=>({label,group:'Freshwater · Predator',image:'keepnet/fresh_predator_'+['small','medium','large'][i]}))});
+      if(key==='baits') return json({title:'Baits',rows:[]});
+      if(key==='waters') return json({title:'Waters',rows:[{label:'Pond',target:'w.1'}]});
+      if(key==='w.1') return json({title:'Pond',rows:[{label:'🟡 Corn',target:'b.corn.1'}]});
       if(key==='work') return json({title:'Workshop',rows:[{label:'Maggot',target:'r.2',group:'Ready'}]});
       if(key==='r.2') return json({title:'Maggot',rows:[],quote:{version:1,lureId:2,batches,quantity:batches*5,availableBatches:3}});
     }
@@ -620,10 +624,21 @@ async function bookFlow(browser,mini){
     page.setDefaultTimeout(6500);
     await page.goto(origin+'/app');
     assert.equal(await page.evaluate(()=>window.RK_BROWSER_MODE),!mini);
-    await page.getByText('Worm · Weak').click();
+    await page.getByRole('button',{name:/Baits.*Fixture Worm/i}).click();
     const el=page.locator('dialog[open]');
-    await el.getByText('Try a minnow').waitFor();
-    await el.getByText('Workshop').click();
+    await el.getByText('🔴 Worm ×30 ✓').waitFor();
+    assert.deepEqual(pages,['pick']);
+    assert.equal(await el.getByRole('button').count(),3);
+    await el.getByText('🟢 Maggot ×30').click();
+    await page.getByRole('button',{name:/Baits.*Fixture Maggot/i}).waitFor();
+    for(const stat of ['Total','Today']){
+      await page.locator('.rk-stat-chip').filter({hasText:stat}).click();
+      await el.getByText('Medium 1').waitFor();
+      assert.equal(await el.getByText('Freshwater · Predator').count(),1);
+      assert.equal(await el.getByRole('searchbox').count(),0);
+      await page.keyboard.press('Escape');
+    }
+    await page.getByText('Workshop',{exact:true}).click();
     await el.getByText('Maggot').click();
     await el.getByText('MAX 3').click();
     await el.getByText('Craft ×15').click();
@@ -634,7 +649,15 @@ async function bookFlow(browser,mini){
     assert.ok(purchases[0].operationId);
     assert.deepEqual(purchases[0],purchases[1]);
     assert.ok(await el.evaluate(node=>node.scrollWidth<=node.clientWidth+1));
-    console.log(mini?'Mini App':'Browser','craft MAX, retry and mobile width OK');
+    await page.keyboard.press('Escape');
+    await page.locator('.app-footer button').nth(3).click();
+    const guide=page.locator('[data-fishing-book]');
+    await guide.getByRole('button',{name:/Locations|Waters/}).click();
+    await guide.getByText('Pond',{exact:true}).click();
+    await guide.getByText('🟡 Corn').waitFor();
+    assert.equal(await guide.getByText(/Workshop|Keepnet/).count(),0);
+    assert.ok(!pages.includes('tip'));
+    console.log(mini?'Mini App':'Browser','separate picker, keepnet, workshop MAX/retry and waters OK');
   }finally{await page.close();}
 }
 

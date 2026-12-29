@@ -641,7 +641,6 @@ fun Application.botRoutes(env: Env) {
                 knownFish: MutableSet<Long>,
                 options: CastFlowOptions = CastFlowOptions(),
             ): CastAttemptResult {
-                val baitHint = if (env.baitFishingEnabled && source != "auto") bookBot.tip(uid) else ""
                 val startRes = try {
                     fishing.startCast(uid)
                 } catch (e: Exception) {
@@ -765,7 +764,6 @@ fun Application.botRoutes(env: Env) {
                     trySend(chatId, message, markup, replyToMessageId = replyTo)
                 }
                 val waitMessage = buildString {
-                    if (baitHint.isNotBlank()) appendLine(baitHint)
                     if (!options.startNotification.isNullOrBlank()) {
                         append(options.startNotification)
                         append('\n')

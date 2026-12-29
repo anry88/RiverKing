@@ -1,9 +1,7 @@
 function FishingBook({me, initial='baits', onSelect, onClose, onRefresh, achievements}) {
   const tr = (ru,en)=>me.language==='en'?en:ru;
-  const sections = [
-    ...(onSelect ? [['pick',tr('Выбор','Select')]] : []),
-    ['keep',tr('Садок','Keepnet')], ['work',tr('Мастерская','Workshop')],
-    ['baits',t('baits')], ['fish',t('fish')], ['waters',t('locations')], ['rods',t('rods')],
+  const sections = ['pick','keep','work'].includes(initial) ? [] : [
+    ['baits',t('baits')], ['fish',t('fish')], ['waters',tr('Водоёмы','Waters')], ['rods',t('rods')],
     ...(achievements ? [['awards',t('achievementsTab')+(achievements.achievementsClaimable?' ●':'')]] : [])
   ];
   const [stack,setStack] = React.useState([initial]);
@@ -20,6 +18,8 @@ function FishingBook({me, initial='baits', onSelect, onClose, onRefresh, achieve
   const [caughtOnly,setCaughtOnly] = React.useState(false);
   const top = React.useRef(null);
   const awards = key==='awards';
+  const compact = key==='pick' || key==='waters' || key.startsWith('w.');
+  const searchable = !compact && key!=='keep' && !key.startsWith('r.');
   React.useEffect(()=>{
     if(awards) achievements.onReloadAchievements?.();
   },[awards]);
@@ -36,6 +36,7 @@ function FishingBook({me, initial='baits', onSelect, onClose, onRefresh, achieve
     return ()=>request.abort();
   },[key,count,revision,me.language,me.id]);
   function navigate(next){
+    setPage(null);
     setStack(next.slice(-24));
     setSearch(''); setGroup(''); setCaughtOnly(false); setCount(1); setNotice('');
     reload();
@@ -84,19 +85,19 @@ function FishingBook({me, initial='baits', onSelect, onClose, onRefresh, achieve
     [r.label,r.detail,r.group].join(' ').toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
   const pending=operation.current!=null;
   return <div className="space-y-3 text-sm pb-6 pt-2" ref={top} data-fishing-book={key} aria-busy={busy}>
-    <div className="flex flex-wrap gap-2">
+    {(sections.length>0 || stack.length>1) && <div className="flex flex-wrap gap-2">
       {stack.length>1 && <button className={button} disabled={busy||pending} onClick={()=>navigate(stack.slice(0,-1))}>‹ {tr('Назад','Back')}</button>}
       {sections.map(([id,label])=><button key={id} className={button+(id===stack[0]?' bg-emerald-700 ring-1 ring-emerald-300':'')}
         disabled={busy||pending} aria-pressed={id===stack[0]} onClick={()=>navigate([id])}>{label}</button>)}
-    </div>
+    </div>}
     {awards ? <AchievementsSection achievements={achievements.achievements||[]} loading={achievements.achievementsLoading}
       error={achievements.achievementsError} onReload={achievements.onReloadAchievements}
       onClaim={achievements.onClaimAchievement} claimInProgress={achievements.claimInProgress}/> : <>
       {notice && <div role="status" className="p-3 rounded-xl bg-emerald-900">{notice}</div>}
       {failure ? <div role="alert">{t('loadFailed')} <button className={button} onClick={reload}>{tr('Повторить','Retry')}</button></div>
         : !page ? <div role="status">{t('loading')}</div> : <>
-        <section className="glass p-4 rounded-2xl space-y-2">
-          <h2 className="text-lg font-semibold">{page.title}</h2>
+        {!compact && key!=='keep' && <section className="glass p-4 rounded-2xl space-y-2">
+          {(!onClose || key!==initial) && <h2 className="text-lg font-semibold">{page.title}</h2>}
           <p className="whitespace-pre-line leading-relaxed">{page.intro}</p>
           {quote && <>
             <div className="flex flex-wrap items-center gap-2">
@@ -109,8 +110,9 @@ function FishingBook({me, initial='baits', onSelect, onClose, onRefresh, achieve
               disabled={busy||(!pending && count>quote.availableBatches)} onClick={craft}>
               {pending?tr('Повторить','Retry'):tr('Сделать','Craft')} ×{quote.quantity}</button>
           </>}
-        </section>
-        <div className="flex flex-wrap gap-2">
+        </section>}
+        {key.startsWith('w.') && <h2 className="text-lg font-semibold">{page.title}</h2>}
+        {searchable && <div className="flex flex-wrap gap-2">
           <input type="search" aria-label={tr('Поиск','Search')} placeholder={tr('Поиск','Search')} value={search}
             onChange={e=>setSearch(e.target.value)} className="min-w-0 flex-1 rounded-xl bg-black/30 px-3 min-h-[44px]"/>
           {key==='fish' && <label className="flex gap-2 items-center min-h-[44px]">
@@ -120,9 +122,28 @@ function FishingBook({me, initial='baits', onSelect, onClose, onRefresh, achieve
             value={group} onChange={e=>setGroup(e.target.value)}>
             <option value="">{tr('Все','All')}</option>{groups.map(g=><option key={g}>{g}</option>)}
           </select>}
-        </div>
-        {!matches.length && <p>{tr('Ничего не найдено','No matches')}</p>}
-        <div className="grid gap-2 md:grid-cols-2">
+        </div>}
+        {!matches.length && !quote && <p>{tr('Ничего не найдено','No matches')}</p>}
+        {key==='keep' ? groups.map(name=><section key={name} className="rounded-xl glass p-3">
+          <h3 className="font-semibold mb-2">{name}</h3>
+          <div className="grid grid-cols-3 gap-1">
+            {matches.filter(row=>row.group===name).map(row=><div key={row.image} className="text-center text-xs">
+              <AssetImage src={'/app/assets/'+row.image+'.png'} alt="" artSize="thumb" className="w-12 h-12 object-contain mx-auto"/>
+              <div>{row.label}</div>
+            </div>)}
+          </div>
+        </section>) : compact ? <div className="divide-y divide-white/10">
+          {matches.map(r=><button key={r.lureId ?? r.target} disabled={busy}
+            className="w-full flex items-center justify-between gap-2 text-left min-h-[44px] px-2 py-2 hover:bg-white/10"
+            onClick={async()=>{
+              if(key!=='pick') return navigate([...stack,r.target]);
+              setBusy(true);
+              try{ if(await onSelect(r.lureId)!==false) onClose(); else setNotice(t('selectBaitFailed')); }
+              finally{ setBusy(false); }
+            }}>
+            <span>{r.label}</span>{key!=='pick' && <span aria-hidden="true">›</span>}
+          </button>)}
+        </div> : <div className="grid gap-2 md:grid-cols-2">
           {matches.map((r,i)=>{
             const art=r.image?'/app/assets/'+r.image+'.png':r.target?.startsWith('f.')?FISH_IMG[r.label]:null;
             const tone=['weak','none'].includes(r.effectiveness)?'text-amber-200':r.effectiveness?'text-emerald-300':'opacity-80';
@@ -132,20 +153,15 @@ function FishingBook({me, initial='baits', onSelect, onClose, onRefresh, achieve
                 onClick={r.target?()=>navigate([...stack,r.target]):undefined}>
                 {art && <AssetImage src={art} artSize="thumb" alt="" loading="lazy" className="w-14 h-14 shrink-0 object-contain"/>}
                 <span className="flex-1 min-w-0 break-words">
-                  <span className={'block text-xs '+tone}>{r.group}</span>
+                  {r.group && <span className={'block text-xs '+tone}>{r.group}</span>}
                   <strong className="block my-1">{r.label}</strong>
-                  <span className={'block whitespace-pre-line '+tone}>{r.detail}</span>
+                  {r.detail && <span className={'block whitespace-pre-line '+tone}>{r.detail}</span>}
                 </span>
                 {r.target && <span aria-hidden="true">›</span>}
               </Element>
-              {r.lureId!=null && onSelect && <button disabled={busy} className={button+' mt-auto'} onClick={async()=>{
-                setBusy(true);
-                try{ if(await onSelect(r.lureId)!==false) onClose(); else setNotice(t('selectBaitFailed')); }
-                finally{ setBusy(false); }
-              }}>{tr('Выбрать','Select')} · {r.label}</button>}
             </div>;
           })}
-        </div>
+        </div>}
       </>}
     </>}
   </div>;
@@ -156,37 +172,27 @@ function Guide(props){
   return <FishingBook me={props.me} achievements={props} onRefresh={props.onRefresh}/>;
 }
 
-function BookDrawer(props){
+function BookDrawer({initial='pick', ...props}){
+  const ru = props.me.language==='ru';
+  const title = initial==='pick' ? t('baits') : initial==='work' ? (ru?'Мастерская':'Workshop') : (ru?'Садок':'Keepnet');
   const dialog=React.useRef(null);
   React.useEffect(()=>{
     const el=dialog.current;
     el.showModal();
     return ()=>el.close();
   },[]);
-  return <dialog ref={dialog} onCancel={props.onClose} aria-label={t('baits')}
+  return <dialog ref={dialog} onCancel={props.onClose} aria-label={title}
     className="bg-slate-900 text-white w-full max-w-lg rounded-2xl p-4 backdrop:bg-black/60"
     style={{maxHeight:'calc(92dvh - var(--safe-top-ui))'}}>
     <div className="flex justify-between items-center">
-      <h2 className="text-lg font-semibold">{t('baits')}</h2>
+      <h2 className="text-lg font-semibold">{title}</h2>
       <button className="w-11 h-11 rounded-xl bg-white/10" aria-label={t('close')} onClick={props.onClose}>✕</button>
     </div>
-    <FishingBook {...props} initial="pick"/>
+    <FishingBook {...props} initial={initial}/>
   </dialog>;
 }
 
 function BaitsDrawer(props){
   if(!props.me.capabilities?.serverBites) return <LegacyBaitsDrawer {...props}/>;
   return props.open ? <BookDrawer {...props}/> : null;
-}
-
-function BaitTip({me,onOpen,hidden}){
-  const [tip,setTip]=React.useState('');
-  React.useEffect(()=>{
-    let active=true;
-    setTip('');
-    fetch('/api/fishing/book?page=tip',{credentials:'include'}).then(r=>r.ok?r.json():null)
-      .then(d=>{ if(active && d?.intro) setTip(d.intro); }).catch(()=>{});
-    return ()=>{active=false;};
-  },[me.locationId,me.currentLureId,me.language]);
-  return tip && !hidden?<button className="w-full text-sm rounded-xl bg-black/40 p-2 whitespace-pre-line" onClick={onOpen}>{tip}</button>:null;
 }

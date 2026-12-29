@@ -4,7 +4,7 @@ Services encapsulate business logic and database access through Exposed. Below a
 
 ## FishingBook
 
-[Shared client pages](../../../../docs/bait-crafting/clients.md) link the bilingual guide, current stock and workshop. Derive forecasts from BaitGuide and prices from CraftingService. Keep cast outcomes private until the waiting period ends.
+[Shared client pages](../../../../docs/bait-crafting/clients.md) serve the bilingual guide, bait picker, whole fish counts and workshop independently. Derive forecasts from BaitGuide and prices from CraftingService. Keep cast outcomes private until the waiting period ends.
 
 ## CraftingService
 

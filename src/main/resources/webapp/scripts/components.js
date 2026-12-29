@@ -28,7 +28,7 @@ function StatChip({icon,label,value,active=false,onClick}){
   );
 }
 
-function Header({me,castLureId,lang,onEditNickname,onOpenLocations,onOpenBaits,onOpenRods,onToggleLanguage,onOpenAccount}){
+function Header({me,castLureId,lang,onEditNickname,onOpenLocations,onOpenBaits,onOpenRods,onOpenKeepnet,onToggleLanguage,onOpenAccount}){
   const currentLoc = (me.locations.find(x=>x.id===me.locationId)||{}).name||'—';
   const curLure = me.lures.find(l=>l.id===(castLureId ?? me.currentLureId));
   const lureName = curLure?.displayName || (curLure ? translateLure(curLure.name) : null);
@@ -93,8 +93,8 @@ function Header({me,castLureId,lang,onEditNickname,onOpenLocations,onOpenBaits,o
           <StatChip icon={'📍'} label={t('location')} value={currentLoc} onClick={onOpenLocations} />
           <StatChip icon={'🎣'} label={t('rod')} value={rodVal} onClick={onOpenRods} />
           <StatChip icon={lureIconPath ? <AssetImage src={lureIconPath} alt="" className="w-5 h-5 object-contain" /> : '🪱'} label={t('baits')} value={lureVal} onClick={onOpenBaits} />
-          <StatChip icon={'🐟'} label={t('total')} value={`${Number(me.totalWeight||0).toFixed(1)} ${t('kg')}`} />
-          <StatChip icon={'📅'} label={t('today')} value={`${Number(me.todayWeight||0).toFixed(1)} ${t('kg')}`} />
+          <StatChip icon={'🐟'} label={t('total')} onClick={onOpenKeepnet} value={`${Number(me.totalWeight||0).toFixed(1)} ${t('kg')}`} />
+          <StatChip icon={'📅'} label={t('today')} onClick={onOpenKeepnet} value={`${Number(me.todayWeight||0).toFixed(1)} ${t('kg')}`} />
           <StatChip icon={'🪙'} label={t('coins')} value={Number(me.coins||0).toLocaleString(lang==='ru'?'ru-RU':'en-US')} />
         </div>
       </div>
