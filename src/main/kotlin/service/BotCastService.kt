@@ -30,6 +30,8 @@ class BotCastService(
         }
         Metrics.counter("cast_total", mapOf("caught" to result.caught.toString()))
         Metrics.counter("bot_cast_total", mapOf("caught" to result.caught.toString()))
+        Metrics.counter("bot_cast_outcome_total", mapOf("outcome" to
+            (result.outcome ?: if (result.caught) "CAUGHT" else "ESCAPED")))
         result.catch?.let { catch ->
             val tags = mapOf("fish" to catch.fish, "location" to catch.location, "rarity" to catch.rarity)
             Metrics.counter("fish_caught_total", tags)

@@ -50,13 +50,15 @@ fun main(args: Array<String>) {
                                 log.info("Schedule group={} window={} userIds={}", shift, shift.window,
                                     ids.filter { schedule.shift(it) == shift }.joinToString(","))
                             }
+                            val recipes = RecipeCache()
+                            val noBites = AtomicLong()
                             val completed = AtomicLong()
                             val caught = AtomicLong()
                             val failed = AtomicLong()
                             val heartbeat = launch(Dispatchers.IO) {
                                 while (isActive) {
                                     val tmp = state.resolve("heartbeat.tmp")
-                                    Files.writeString(tmp, "at=${Instant.now()} accounts=50 activeAccounts=${ids.count(schedule::isActive)} scheduleTimeZone=$scheduleZone cycles=${completed.get()} caught=${caught.get()} errors=${failed.get()}\n")
+                                    Files.writeString(tmp, "at=${Instant.now()} accounts=50 activeAccounts=${ids.count(schedule::isActive)} scheduleTimeZone=$scheduleZone cycles=${completed.get()} caught=${caught.get()} noBites=${noBites.get()} errors=${failed.get()}\n")
                                     Files.move(tmp, state.resolve("heartbeat"), StandardCopyOption.REPLACE_EXISTING)
                                     delay(15_000)
                                 }
@@ -68,7 +70,8 @@ fun main(args: Array<String>) {
                                 ) { uid ->
                                     val account = store.get(uid)
                                     log.info("Cycle started userId={} nickname={} language={} group={}", uid, account.nickname, account.language, schedule.shift(uid))
-                                    val result = GameCycle(server.forAccount(uid)).run()
+                                    val result = GameCycle(server.forAccount(uid), recipes).run()
+                                    if (result == GameCycle.Result.NO_BITE) noBites.incrementAndGet()
                                     if (result == GameCycle.Result.CAUGHT) caught.incrementAndGet()
                                     completed.incrementAndGet()
                                     log.info("Cycle complete userId={} result={}", uid, result)
@@ -77,7 +80,7 @@ fun main(args: Array<String>) {
                                 withContext(NonCancellable) {
                                     heartbeat.cancelAndJoin()
                                     Files.deleteIfExists(state.resolve("heartbeat"))
-                                    log.info("Worker stopped cycles={} caught={} errors={}", completed.get(), caught.get(), failed.get())
+                                    log.info("Worker stopped cycles={} caught={} noBites={} errors={}", completed.get(), caught.get(), noBites.get(), failed.get())
                                 }
                             }
                         } finally {

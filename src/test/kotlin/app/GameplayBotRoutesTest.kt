@@ -18,6 +18,105 @@ import util.Metrics
 import kotlin.test.*
 
 class GameplayBotRoutesTest {
+    @get:org.junit.Rule val baitDatabase = support.BaitTestDatabase()
+
+    @Test
+    fun oneRecipeListServesFiftyIndependentBotCycles() = testApplication {
+        val env = baitDatabase.configure(testEnv("bot-catalog")).copy(devMode = false, baitFishingEnabled = true)
+        var elapsed = 0L
+        val start = java.time.Instant.now()
+        val clock = object : java.time.Clock() {
+            override fun instant() = start.plusMillis(elapsed)
+            override fun getZone() = java.time.ZoneOffset.UTC
+            override fun withZone(zone: java.time.ZoneId): java.time.Clock = fixed(instant(), zone)
+        }
+        val fishing = FishingService(clock) {
+            object : kotlin.random.Random() {
+                override fun nextBits(bitCount: Int) = error("unexpected draw")
+                override fun nextInt(from: Int, until: Int) = 8
+                override fun nextDouble() = 0.999999
+            }
+        }
+        val waits = mutableListOf<Long>()
+        application {
+            install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true }) }
+            install(DoubleReceive)
+            installSessions(env)
+            DB.init(env)
+            apiRoutes(env, botCasts = BotCastService(fishing, awaitBite = { waits.add(it); elapsed += it }))
+            adminApiRoutes(env)
+        }
+        val response = client.post("/api/admin/gameplay-bots/sessions") {
+            header("X-RiverKing-App-Version-Code", "22")
+            bearerAuth(env.adminApiToken)
+        }
+        assertEquals(HttpStatusCode.OK, response.status)
+        val file = java.nio.file.Files.createTempFile("riverking-recipe-test", ".json")
+        try {
+            java.nio.file.Files.writeString(file, response.bodyAsText())
+            val store = stub.SessionStore(file)
+            val ids = store.accounts().map { it.userId }
+            assertEquals(50, ids.size)
+            transaction {
+                Users.update { it[coins] = 2000L; it[lastDailyAt] = start }
+                for (uid in ids.take(20)) KeepnetInventory.insert {
+                    it[user] = uid
+                    it[category] = "fresh_predator_large"
+                    it[units] = 60L
+                }
+                // Ten bots can craft without any basic bait, ten others need to buy a pack.
+                InventoryLures.update({ InventoryLures.userId inList (ids.take(10) + ids.takeLast(10)) }) { it[qty] = 0 }
+                Users.update({ Users.id inList (ids.take(10) + ids.takeLast(10)) }) { it[currentLureId] = null }
+            }
+            val calls = mutableMapOf<String, Int>()
+            val outcomes = mutableListOf<stub.GameCycle.Result>()
+            stub.GameServer("http://localhost", store, client).use { server ->
+                server.initialize()
+                val cache = stub.RecipeCache(clock)
+                for (uid in ids) {
+                    val api = server.forAccount(uid)
+                    val counted = object : stub.GameApi {
+                        override suspend fun get(path: String): JsonElement {
+                            calls[path] = calls.getOrDefault(path, 0) + 1
+                            return api.get(path)
+                        }
+                        override suspend fun post(path: String, body: JsonObject?): JsonElement {
+                            calls[path] = calls.getOrDefault(path, 0) + 1
+                            return api.post(path, body)
+                        }
+                    }
+                    outcomes += stub.GameCycle(counted, cache).run()
+                }
+            }
+            assertEquals(1, calls["/api/crafting/recipes"])
+            assertEquals(49, calls["/api/keepnet/inventory"])
+            assertEquals(20, calls["/api/crafting/execute"])
+            assertEquals(10, calls.filterKeys { it.endsWith("/coins") }.values.sum())
+            assertNull(calls["/api/crafting/preview"])
+            assertNull(calls["/api/guide"])
+            assertEquals(50, calls["/api/bot/cast"])
+            assertEquals(50, waits.size)
+            assertTrue(outcomes.all { it == stub.GameCycle.Result.NO_BITE || it == stub.GameCycle.Result.CAUGHT ||
+                it == stub.GameCycle.Result.ESCAPED })
+            assertTrue(outcomes.contains(stub.GameCycle.Result.NO_BITE))
+            outcomes.forEachIndexed { i, result -> if (result == stub.GameCycle.Result.NO_BITE) assertEquals(30000L, waits[i]) }
+            transaction {
+                val records = BaitCraftLog.selectAll().toList()
+                assertEquals(ids.take(20).toSet(), records.map { it[BaitCraftLog.user].value }.toSet())
+                assertTrue(records.all { it[BaitCraftLog.batches] in 1..3 })
+                assertTrue(Users.selectAll().all { it[Users.coins] >= 0 && !it[Users.isCasting] })
+                assertTrue(InventoryLures.selectAll().all { it[InventoryLures.qty] >= 0 })
+                assertTrue(KeepnetInventory.selectAll().all { it[KeepnetInventory.units] >= 0 })
+                assertTrue(Payments.selectAll().empty())
+                println("RIV-38 cycles=${outcomes.size} calls=${calls.values.sum()} recipes=${calls["/api/crafting/recipes"]} " +
+                    "orders=${records.size} crafted=${records.sumOf { it[BaitCraftLog.quantity] }} " +
+                    "craftCoins=${records.sumOf { it[BaitCraftLog.coins] }} outcomes=${outcomes.groupingBy { it }.eachCount()} waitMs=$elapsed")
+            }
+        } finally {
+            java.nio.file.Files.deleteIfExists(file)
+        }
+    }
+
     @Test
     fun onlyProvisionedBotSessionsCanPerformServerSideCast() = testApplication {
         val env = testEnv("bot-http-routes").copy(devMode = false)

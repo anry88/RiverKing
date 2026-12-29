@@ -4,7 +4,7 @@ Independent Gradle application that controls 50 persistent player accounts exclu
 
 Server integration tests consume the thin `testApiElements` / `test-api` JAR. The normal executable `jar` still bundles the HTTP client's runtime dependencies for deployment. Do not put that executable JAR on the server test classpath: its embedded libraries lack their original manifest metadata and break Kotlin serialization compilation.
 
-When the profile advertises `serverBites`, bots select basic bait only. The server waits for the plan and can return `NO_BITE` or `CANCELLED` in addition to caught and escaped. See [RIV-32](../docs/bait-crafting/cast-plan.md).
+When the profile advertises `serverBites`, bots [check crafting every cycle](../docs/bait-crafting/bots.md) and randomly select any stocked bait. The server waits for the plan and can return `NO_BITE` or `CANCELLED` in addition to caught and escaped. See [RIV-32](../docs/bait-crafting/cast-plan.md).
 
 ## Server boundary and authorization
 
@@ -14,7 +14,7 @@ The client applies the varied nickname catalog in `BotNicknames.kt` through `/ap
 
 `POST /api/bot/cast` requires an authenticated player with both the server-owned `gameplay-stub` identity and registration source `bot`. Anonymous callers, ordinary player sessions, admin tokens and spoofed client headers do not grant access. The server executes the Telegram `/cast` behavior: consumes bait, waits 5–30 seconds, applies the normal hook/escape rules and finalizes the catch. The client does not call hook/finalize endpoints or simulate taps. Existing Android, Mini App and Telegram contracts remain unchanged.
 
-All HTTP requests pass through the main server metrics. Casts increment `cast_total`, `hook_total`, `fish_caught_total`, `catch_weight_kg` and `bot_cast_total`. New paths appear in `api_call_total` and request status/duration metrics. Registration gauges show source `bot`.
+All HTTP requests pass through the main server metrics. Casts increment `cast_total`, `hook_total`, `fish_caught_total`, `catch_weight_kg` and `bot_cast_total` and `bot_cast_outcome_total`. New paths appear in `api_call_total` and request status/duration metrics. Registration gauges show source `bot`.
 
 ## Cycle
 
@@ -29,15 +29,15 @@ Strictly one account at a time in the existing alternating Russian/English roste
 | 21–35 | 15 | 17:00–01:00 |
 | 36–50 | 15 | 01:00–09:00 |
 
-Start times are inclusive and end times exclusive. All three shifts are eight hours, with no gaps or overlaps: exactly 20 accounts are eligible at any time (five permanent and fifteen on shift). Membership survives restarts and reordered session files. The worker checks the current time before every account; inactive accounts make no cycle HTTP calls and incur no pause. An already started cycle finishes after its window closes. `--once` visits eligible accounts once. Group membership is logged at startup; cycle logs include the group and the heartbeat includes the active-account count.
+Start times are inclusive and end times exclusive. All three shifts are eight hours, with no gaps or overlaps: exactly 20 accounts are eligible at any time (five permanent and fifteen on shift). Membership survives restarts and reordered session files. The worker checks the current time before every account; inactive accounts make no cycle HTTP calls and incur no pause. An already started cycle finishes after its window closes. `--once` visits eligible accounts once. Group membership is logged at startup; cycle logs include the group and the heartbeat includes the active-account count and a separate no-bite count.
 
 `STUB_SCHEDULE_TIME_ZONE` explicitly defaults to UTC; if the game server's time zone changes, update this setting to match it.
 
 1. Read `/api/club`; if absent, search and join an eligible existing club.
 2. Claim prizes, referral rewards, daily bait and available achievements through ordinary player endpoints; load quests (their rewards are automatic).
 3. Read `/api/me` and move to the next location in server order (active event first, then regular locations). Missing/locked next location wraps to the first accessible location. Expired/locked events fall back through the updated server list.
-4. After changing location, check bait compatibility with its fish using `/api/guide` (water type and predator type; event locations support all bait types). Randomly select one compatible bait available in the player's inventory (`qty > 0`), including fresh, salt, and boosted (`+`) variants, and switch to it through `/api/lure/{id}` if different from the currently selected lure. With no compatible bait in stock, buy the largest affordable compatible basic pack through `/api/shop/{id}/coins`, in order L → M → S. The only eligible packs are `fresh_crate_l`, `fresh_stock_m`, `fresh_topup_s`, `salt_crate_l`, `salt_stock_m`, and `salt_topup_s`. When both water types qualify at the same size, choose fresh water. Select a compatible lure from the purchase or skip the cast if no eligible pack is affordable.
-5. Make one `POST /api/bot/cast` request and wait for the server result. Busy casts and unaffordable bait skip the attempt. Catches contribute to normal tournament and club-event standings.
+4. For `serverBites`, the first active cycle loads `/api/crafting/recipes` and refreshes it hourly for the entire worker. Cache only recipe rules. Read this player's categories from the workshop response or `/api/keepnet/inventory`. Check eligible batches locally and submit at most one `/api/crafting/execute` order of up to 1–3 batches per profile. Buy a basic coin pack only if no recipe is feasible and no basic bait remains. Choose randomly from all stocked bait types, including freshly crafted bait, at any location. Use `/api/lure/{id}` to change the selection. On older servers only, keep the legacy location compatibility check via `/api/guide`. Both modes use the existing six coin packs, largest affordable first.
+5. Make one `POST /api/bot/cast` request and wait for the server result. Busy profiles and profiles with no usable stock after crafting and shopping skip the attempt. Catches contribute to normal tournament and club-event standings.
 
 The client refreshes expired access tokens through `/api/auth/refresh` and atomically saves rotated sessions. Mutation requests are not retried after ambiguous transport failures. It reads the server compatibility policy and supplies the required API version header. A file lock in the persistent state directory prevents concurrent clients using the same state.
 
