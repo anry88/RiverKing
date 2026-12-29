@@ -50,10 +50,11 @@ internal class DurableFishingService(
         return start.copy(remainingMillis = plan?.let { fishing.planTiming(it).second } ?: 0L)
     }
 
-    fun start(userId: Long, operation: UUID, issuedAtMs: Long, artHint: Boolean): Start = transaction {
+    fun start(userId: Long, operation: UUID, issuedAtMs: Long, artHint: Boolean, autoCast: Boolean = false): Start = transaction {
         val active = lockUser(userId)
         val now = clock.instant()
-        val fingerprint = hash("$issuedAtMs:$artHint")
+        // Preserve the existing fingerprint for clients without the optional auto-cast flag.
+        val fingerprint = hash("$issuedAtMs:$artHint" + if (autoCast) ":auto" else "")
         val existing = DurableFishingCasts.select {
             (DurableFishingCasts.userId eq userId) and (DurableFishingCasts.operationKey eq operation)
         }.singleOrNull()
@@ -83,7 +84,7 @@ internal class DurableFishingService(
             }
         }
         val castId = UUID.randomUUID()
-        val result = fishing.startCastWithId(userId, artHint, castId)
+        val result = fishing.startCastWithId(userId, artHint, castId, autoCast)
         DurableFishingCasts.insert {
             it[DurableFishingCasts.castId] = castId
             it[DurableFishingCasts.userId] = userId

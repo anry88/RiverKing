@@ -232,6 +232,7 @@ fun RiverKingApp(
                         onToggleAutoCast = viewModel::toggleAutoCast,
                         onSelectLocation = viewModel::selectLocation,
                         onSelectLure = viewModel::selectLure,
+                        book = viewModel.fishingBook,
                         onSelectRod = viewModel::selectRod,
                         onOpenCatch = viewModel::openCatchDetails,
                         onDismissCatch = viewModel::dismissCatchDetails,

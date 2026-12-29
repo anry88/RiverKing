@@ -276,7 +276,7 @@ fun Application.apiRoutes(
     data class CastReq(val wait: Int, val reaction: Double, val success: Boolean)
 
     @Serializable
-    data class DurableStartReq(val operationId: String, val issuedAtMs: Long, val artHint: Boolean = false)
+    data class DurableStartReq(val operationId: String, val issuedAtMs: Long, val artHint: Boolean = false, val autoCast: Boolean = false)
 
     @Serializable
     data class HookReq(val wait: Int, val reaction: Double)
@@ -1077,7 +1077,7 @@ fun Application.apiRoutes(
                 call.durableFishingCall { uid ->
                     val request = call.receive<DurableStartReq>()
                     val operation = parseFishingId(request.operationId)
-                    val result = onDb { durableFishing.start(uid, operation, request.issuedAtMs, request.artHint) }
+                    val result = onDb { durableFishing.start(uid, operation, request.issuedAtMs, request.artHint, request.autoCast) }
                     call.respond(result)
                 }
             }

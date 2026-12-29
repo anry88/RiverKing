@@ -370,6 +370,11 @@ class BaitFishingTest {
             clock.instant().plusSeconds(3600), null, null, listOf(SpecialEventFishSpec(trophy, 1.0)), prizes, prizes, prizes)
         val site = requireNotNull(events.eventLocationId(event))
         fishing.setLocation(uid, site)
+        val book = FishingBook(fishing, CraftingService(clock))
+        val eventCard = book.page(uid, "w.$site")
+        assertEquals("none", eventCard.rows.single { it.target == "b.sweet_corn.$site" }.effectiveness)
+        assertTrue(eventCard.rows.any { it.target == "f.$trophy" })
+        assertTrue(book.page(uid, "pick").rows.any { it.lureId != null && it.effectiveness == "none" })
         val info = fishing.eventGuideLocations("en").locations.single().baitForecasts.single { it.code == "sweet_corn" }
         assertEquals("none", info.effectiveness)
         assertTrue(info.catchableFishIds.isEmpty())
@@ -404,7 +409,9 @@ class BaitFishingTest {
     @Test fun craftedReplacementNeedsActiveAuto() = checkReplacement(true, false)
     @Test fun craftedReplacementWithConsent() = checkReplacement(true, true)
 
-    private fun checkReplacement(allow: Boolean, active: Boolean) {
+    @Test fun manualCastWithSubscriptionDoesNotReplaceCrafted() = checkReplacement(true, true, false)
+
+    private fun checkReplacement(allow: Boolean, active: Boolean, automatic: Boolean = true) {
         if (active) auto()
         FishingBook(fishing, CraftingService(clock)).setAuto(uid, allow)
         val crafted = transaction {
@@ -414,8 +421,8 @@ class BaitFishingTest {
             Lures.selectAll().where { Lures.kind eq "crafted" }.first()[Lures.id].value
         }
         fishing.addLures(uid, listOf(crafted to 4))
-        val cast = fishing.startCast(uid)
-        assertEquals(if (allow && active) crafted else null, cast.currentLureId)
+        val cast = api.start(uid, UUID.randomUUID(), clock.millis(), true, autoCast = automatic).result
+        assertEquals(if (automatic && allow && active) crafted else null, cast.currentLureId)
         assertEquals(4, stock())
     }
 

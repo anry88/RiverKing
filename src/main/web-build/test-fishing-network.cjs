@@ -24,6 +24,7 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
   const durable = empty || recoveryMode>0 || hookLoss>0 || startLoss>0;
   const layoutCheck = !durable && !autoCast && recoveryMode === 0;
   const profile = profileFor(autoCast || (layoutCheck && mini));
+  if(empty) profile.capabilities={...profile.capabilities,serverBites:true};
   if(layoutCheck){
     profile.lures = [profile.lures[1], {id:3,name:'Empty bait',displayName:'Empty bait',qty:0}, profile.lures[0]];
     profile.rods = [{id:2,name:'Locked rod',unlocked:false,unlockKg:50},
@@ -276,7 +277,8 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
     await startSeen;
     if(empty){
       const started=Date.now();
-      const message=page.getByText('No bite',{exact:true});
+      assert.equal((await startSeen).postDataJSON().autoCast,true,'the first cast uses the auto toggle');
+      const message=page.getByText('No bites this time',{exact:true});
       await message.waitFor({timeout:35000});
       assert.ok(Date.now()-started>=29950,'no early message');
       assert.equal(startBodies.length,1);
@@ -493,7 +495,7 @@ async function resetInterruptedCast(browser, reload, planned=false) {
       page = await openPage();
     }
     if(planned){
-      await page.getByText('No bite',{exact:true}).waitFor({timeout:5000});
+      await page.getByText('No bites this time',{exact:true}).waitFor({timeout:5000});
       assert.equal(starts,1);
       assert.equal(reads,1);
       assert.equal(resetAttempts,0);
@@ -580,10 +582,64 @@ async function reloadPendingFinish(browser, phase, reopen = false) {
   } finally { await ctx.close(); }
 }
 
+async function bookFlow(browser,mini){
+  const page=await browser.newPage({viewport:{width:360,height:740}});
+  const profile={...profileBase,capabilities:{...profileBase.capabilities,serverBites:true}};
+  const purchases=[];
+  await page.route('**/*',async route=>{
+    const url=new URL(route.request().url()), p=url.pathname;
+    const json=data=>route.fulfill({json:data});
+    if(url.hostname==='telegram.org') return route.fulfill({contentType:'application/javascript',
+      body:'window.Telegram={WebApp:{initData:"'+(mini?'test':'')+'",ready(){},expand(){}}};'});
+    if(url.origin!==origin) return route.fulfill({status:204});
+    if(p==='/app/config.js') return route.fulfill({contentType:'application/javascript',body:'window.APP_CONFIG={devMode:false};'});
+    if(p==='/api/browser/session') return json({authenticated:true,csrfToken:'fixture-only',profile});
+    if(p==='/api/auth/telegram'||p==='/api/me') return json(profile);
+    if(p==='/api/fishing/book'){
+      const key=url.searchParams.get('page'), batches=Number(url.searchParams.get('batches'));
+      if(key==='tip') return json({intro:'Worm · Weak'});
+      if(key==='pick') return json({title:'Pond',intro:'Try a minnow',autoCrafted:false,rows:[
+        {label:'Worm',target:'b.worm',group:'Basic',lureId:1,effectiveness:'weak'}]});
+      if(key==='work') return json({title:'Workshop',rows:[{label:'Maggot',target:'r.2',group:'Ready'}]});
+      if(key==='r.2') return json({title:'Maggot',rows:[],quote:{version:1,lureId:2,batches,quantity:batches*5,availableBatches:3}});
+    }
+    if(p==='/api/crafting/execute'){
+      purchases.push(route.request().postDataJSON());
+      return purchases.length===1 ? route.abort('connectionreset') : json({quantity:15});
+    }
+    if(p.startsWith('/api/')&&!p.startsWith('/api/assets/')) return json([]);
+    const rel=p==='/app'?'index.html':p.replace(/^\/api\/assets\//,'assets/').replace(/^\/app\//,'');
+    const full=path.resolve(root,rel);
+    return full.startsWith(root+path.sep)&&existsSync(full)?route.fulfill({path:full}):route.fulfill({status:404});
+  });
+  try{
+    page.setDefaultTimeout(6500);
+    await page.goto(origin+'/app');
+    assert.equal(await page.evaluate(()=>window.RK_BROWSER_MODE),!mini);
+    await page.getByText('Worm · Weak').click();
+    const el=page.locator('dialog[open]');
+    await el.getByText('Try a minnow').waitFor();
+    await el.getByText('Workshop').click();
+    await el.getByText('Maggot').click();
+    await el.getByText('MAX 3').click();
+    await el.getByText('Craft ×15').click();
+    await el.getByText('Retry ×15').click();
+    await el.getByText('Crafted +15').waitFor();
+    assert.equal(purchases.length,2);
+    assert.equal(purchases[0].batches,3);
+    assert.ok(purchases[0].operationId);
+    assert.deepEqual(purchases[0],purchases[1]);
+    assert.ok(await el.evaluate(node=>node.scrollWidth<=node.clientWidth+1));
+    console.log(mini?'Mini App':'Browser','craft MAX, retry and mobile width OK');
+  }finally{await page.close();}
+}
+
 (async()=>{
   const executablePath=process.env.RIV_CHROME;
   const browser=await chromium.launch({headless:true,executablePath});
   try {
+    await bookFlow(browser,false);
+    await bookFlow(browser,true);
     await resetInterruptedCast(browser,true,true);
     await scenario(browser,true,false,0,0,0,true,0,true);
     await resetInterruptedCast(browser,true); await resetInterruptedCast(browser,false); await scenario(browser,false,false); await scenario(browser,true,true,0,0,0,false,9/19); await scenario(browser,true,true,0,0,0,true); await scenario(browser,true,false,0,0,0,true,1); await scenario(browser,true,false,-1); await scenario(browser,false,false,1); await scenario(browser,true,false,2); await scenario(browser,false,false,0,1); await scenario(browser,false,false,0,0,1); for(const phase of ["finalized","hooked","other-owner"]) await reloadPendingFinish(browser,phase); for(const phase of ["finalized","hooked"]) await reloadPendingFinish(browser,phase,true); }

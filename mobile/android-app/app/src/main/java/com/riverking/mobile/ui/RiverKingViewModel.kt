@@ -497,6 +497,12 @@ class RiverKingViewModel(
         }
     }
 
+    val fishingBook = FishingBookActions(
+        load = repository::book,
+        craft = { order -> repository.craft(order).also { refreshProfile() } },
+        setAuto = repository::autoBaits,
+    )
+
     fun refreshProfile() {
         if (state.value.profileRefreshing) return
         viewModelScope.launch {
@@ -600,7 +606,7 @@ class RiverKingViewModel(
             }
             try {
                 val start = if (durable) {
-                    val command = DurableStartRequestDto(UUID.randomUUID().toString(), System.currentTimeMillis())
+                    val command = DurableStartRequestDto(UUID.randomUUID().toString(), System.currentTimeMillis(), autoCast = current.fishing.autoCastEnabled && me.capabilities.serverBites)
                     replayDurableFishing(command, waitForPreviousCast = true, submit = repository::durableStart).also {
                         activeDurableCast = UUID.fromString(it.castId).toString()
                     }.result

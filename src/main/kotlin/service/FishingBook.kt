@@ -8,6 +8,8 @@ import service.FishingService.*
 
 /** One localized field guide for chat, web and Compose. Only the crafting service prices orders. */
 internal class FishingBook(private val fishing: FishingService, private val crafting: CraftingService) {
+    private val rodArt = mapOf("spark" to "yellow", "dew" to "green", "stream" to "blue", "abyss" to "black", "storm" to "silver")
+
     @Serializable
     data class Row(
         val label: String, val detail: String = "", val target: String? = null,
@@ -80,7 +82,7 @@ internal class FishingBook(private val fishing: FishingService, private val craf
                 .associate { it[FishDietProfiles.fish].value to category(balances.getValue(it[FishDietProfiles.category])) }
         }
         fun species(f: GuideFishDTO, group: String = rarity(f.rarity)) =
-            Row(f.name, groups.getValue(f.id), "f.${f.id}", group)
+            Row(f.name, listOfNotNull(rarity(f.rarity).takeUnless { it == group }, groups[f.id]).joinToString(" · "), "f.${f.id}", group)
         fun site(w: GuideLocationDTO, forecast: BaitForecast? = null) =
             Row(w.name, w.biome.orEmpty(), "w.${w.id}", forecast?.let(::rating) ?: if (w.isEvent) event else waters,
                 effectiveness = forecast?.effectiveness)
@@ -122,7 +124,8 @@ internal class FishingBook(private val fishing: FishingService, private val craf
                 }, quote = q)
             }
             key == "tip" -> {
-                val location = player[Users.currentLocationId]?.value
+                val location = player[Users.currentLocationId]?.value ?: Locations.selectAll()
+                    .where { Locations.specialEventId.isNull() }.orderBy(Locations.unlockKg).firstOrNull()?.get(Locations.id)?.value
                 val lure = player[Users.currentLureId]?.value
                 val f = if (location == null || lure == null) null else try {
                     fishing.forecast(uid, location, lure, lang)
@@ -148,7 +151,7 @@ internal class FishingBook(private val fishing: FishingService, private val craf
             key == "baits" -> Page(baits, t("Даже любимая еда рыбы не гарантирует улов.", "Even a favourite food is no guarantee of a catch."), guide.lures.map(::bait))
             key == "rods" -> Page(t("Удочки", "Rods"), "", guide.rods.map {
                 Row(it.name, listOfNotNull("${it.unlockKg} ${t("кг", "kg")}", it.bonusWater?.let(::water),
-                    it.bonusPredator?.let { pred -> type(if (pred) "predator" else "peaceful") }).joinToString(" · "), image = "rods/${it.code}")
+                    it.bonusPredator?.let { pred -> type(if (pred) "predator" else "peaceful") }).joinToString(" · "), image = "rods/${rodArt[it.code] ?: "yellow"}_rod")
             })
             key.startsWith("f.") -> {
                 val f = guide.fish.singleOrNull { it.id == id.toLongOrNull() } ?: invalid()
@@ -176,9 +179,10 @@ internal class FishingBook(private val fishing: FishingService, private val craf
                     "${w.name} · $frequency — ${rating(local)}", local.advice,
                     if (local.catchableFishIds.isEmpty()) t("Здесь на эту приманку никто не ловится.", "No fish here take this bait.") else null),
                     buildList {
-                        if (b.kind == "crafted") add(recipe(crafting.workshop(uid).recipes.single { it.code == code }))
+                        if (b.kind == "crafted") add(recipe(crafting.workshop(uid).recipes.single { it.code == code })
+                            .copy(label = t("Открыть рецепт", "Open recipe")))
                         guide.fish.filter { it.id in local.catchableFishIds }.forEach { add(species(it, "$possible · ${w.name}")) }
-                        for (f in guide.fish) {
+                        for (f in guide.fish.sortedByDescending { it.rarity in listOf("epic", "mythic", "legendary") }) {
                             val p = f.preferences.firstOrNull { it.code == code && it.allowed && it.role in listOf("preferred", "alternatives") }
                             if (p != null) add(species(f, role(p)))
                         }

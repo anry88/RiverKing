@@ -2,6 +2,10 @@
 
 Services encapsulate business logic and database access through Exposed. Below are the key classes and the main functions most frequently called by routes and background tasks.
 
+## FishingBook
+
+[Shared client pages](../../../../docs/bait-crafting/clients.md) link the bilingual guide, current stock and workshop. Derive forecasts from BaitGuide and prices from CraftingService. Keep cast outcomes private until the waiting period ends.
+
 ## CraftingService
 
 [The workshop](../../../../docs/bait-crafting/crafting.md) calculates batch costs for preview and execution. Lock Users before changing lure quantities or coins. Keep BaitCraftLog and BaitCraftInputs in the same transaction as all three inventory changes.

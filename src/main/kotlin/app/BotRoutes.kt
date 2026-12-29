@@ -632,9 +632,9 @@ fun Application.botRoutes(env: Env) {
                 knownFish: MutableSet<Long>,
                 options: CastFlowOptions = CastFlowOptions(),
             ): CastAttemptResult {
-                val baitHint = if (env.baitFishingEnabled && options.catchFooter == null) bookBot.tip(uid) else ""
+                val baitHint = if (env.baitFishingEnabled && source != "auto") bookBot.tip(uid) else ""
                 val startRes = try {
-                    fishing.startCast(uid)
+                    fishing.startCast(uid, autoCast = source == "auto")
                 } catch (e: Exception) {
                     val reason = e.message ?: "error"
                     val text = when (reason) {
@@ -3717,7 +3717,7 @@ Available commands:
                                     )
                                     if (!result.started) {
                                         val stopMessage = when (result.failureReason) {
-                                            "No baits" -> if (lang == "ru") {
+                                            "No baits", "No lure selected" -> if (lang == "ru") {
                                                 "Автоловля остановлена: приманки закончились."
                                             } else {
                                                 "Auto casting stopped: you are out of baits."

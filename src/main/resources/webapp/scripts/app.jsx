@@ -1696,6 +1696,7 @@ function App(){
       if(starting){
         target = '/api/fishing/v2/start';
         command = {operationId:crypto.randomUUID(),issuedAtMs:Date.now(),artHint:true};
+        if(autoCastRef.current && me.capabilities?.serverBites) command.autoCast=true;
       }else{
         const id = encodeURIComponent(durableCastIdRef.current);
         target = '/api/fishing/v2/'+id+(finishing?'/finish':'/hook');
@@ -2340,6 +2341,7 @@ function App(){
           )}
           {tab === 'guide' && (
             <Guide
+              onRefresh={reloadProfile}
               me={me}
               achievements={achievements}
               achievementsLoading={achievementsLoading}
@@ -2361,7 +2363,7 @@ function App(){
           onReload={loadQuests}
         />
         <LocationsDrawer open={drawerOpen} onClose={()=>setDrawerOpen(false)} me={me} onSelect={selectLocation} />
-        <BaitsDrawer open={baitsOpen} onClose={()=>setBaitsOpen(false)} me={me} onSelect={async id=>{
+        <BaitsDrawer onRefresh={reloadProfile} open={baitsOpen} onClose={()=>setBaitsOpen(false)} me={me} onSelect={async id=>{
           if(id===me.currentLureId || castingRef.current || firstCastPendingRef.current || lureSelectingRef.current || me.activeFishingCastId) return;
           lureSelectingRef.current = true;
           stopAutoCast();
@@ -2376,6 +2378,7 @@ function App(){
             setError(e.message==='unauthorized'
               ? t('authRequired')
               : t('selectBaitFailed'));
+            return false;
           }finally{
             lureSelectingRef.current = false;
           }

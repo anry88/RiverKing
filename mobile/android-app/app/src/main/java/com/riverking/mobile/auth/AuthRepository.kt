@@ -293,6 +293,14 @@ class AuthRepository(
         return refreshProfile()
     }
 
+    suspend fun book(page: String, batches: Int): BookPage =
+        withFreshAccessToken { api.book(it, page, batches) }
+
+    suspend fun craft(order: CraftOrder): Crafted =
+        withFreshAccessToken { api.craft(it, order) }
+
+    suspend fun autoBaits(enabled: Boolean) = withFreshAccessToken { api.autoBaits(it, enabled) }
+
     suspend fun loadGuide(): GuideDto =
         withFreshAccessToken { accessToken -> api.guide(accessToken) }
 

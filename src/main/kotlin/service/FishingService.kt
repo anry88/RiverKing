@@ -1937,10 +1937,10 @@ class FishingService(
         }
     }
 
-    fun startCast(userId: Long, includeArtHint: Boolean = false): StartCastResult =
-        startCastWithId(userId, includeArtHint, null)
+    fun startCast(userId: Long, includeArtHint: Boolean = false, autoCast: Boolean = false): StartCastResult =
+        startCastWithId(userId, includeArtHint, null, autoCast)
 
-    internal fun startCastWithId(userId: Long, includeArtHint: Boolean, castId: UUID?): StartCastResult = transaction {
+    internal fun startCastWithId(userId: Long, includeArtHint: Boolean, castId: UUID?, autoCast: Boolean = false): StartCastResult = transaction {
         val userRow = Users.select { Users.id eq userId }.forUpdate().single()
         if (userRow[Users.isCasting]) require(resetStaleCasting(userId)) { "casting" }
         PendingCatches.deleteWhere { PendingCatches.userId eq userId }
@@ -1978,7 +1978,7 @@ class FishingService(
         InventoryLures.update({ (InventoryLures.userId eq userId) and (InventoryLures.lureId eq lureId) }) {
             it[InventoryLures.qty] = q - 1
         }
-        val newLure = ensureCurrentLure(userId, allowCrafted = DB.baitFishingEnabled &&
+        val newLure = ensureCurrentLure(userId, allowCrafted = autoCast && DB.baitFishingEnabled &&
             userRow[Users.autoUseCrafted] && userRow[Users.autoFishUntil]?.isAfter(clock.instant()) == true)
         // Two starts can both read isCasting=false before the inventory
         // lock. Recheck atomically; the loser must roll back its debit.

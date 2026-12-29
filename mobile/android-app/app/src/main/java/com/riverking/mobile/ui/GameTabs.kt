@@ -363,6 +363,7 @@ fun MainShell(
     onToggleAutoCast: () -> Unit,
     onSelectLocation: (Long) -> Unit,
     onSelectLure: (Long) -> Unit,
+    book: FishingBookActions,
     onSelectRod: (Long) -> Unit,
     onOpenCatch: (CatchDto) -> Unit,
     onDismissCatch: () -> Unit,
@@ -570,6 +571,7 @@ fun MainShell(
                     onToggleAutoCast = onToggleAutoCast,
                     onSelectLocation = onSelectLocation,
                     onSelectLure = onSelectLure,
+                    book = book,
                     onSelectRod = onSelectRod,
                     onLoadGuide = onLoadGuide,
                 )
@@ -591,6 +593,7 @@ fun MainShell(
                     onOpenCatch = onOpenCatch,
                 )
                 MainTab.CATALOG -> CatalogScreen(
+                    book = book,
                     state = state,
                     strings = strings,
                     isPlayFlavor = isPlayFlavor,
@@ -1323,6 +1326,7 @@ private fun FishingScreen(
     onToggleAutoCast: () -> Unit,
     onSelectLocation: (Long) -> Unit,
     onSelectLure: (Long) -> Unit,
+    book: FishingBookActions,
     onSelectRod: (Long) -> Unit,
     onLoadGuide: (Boolean) -> Unit,
 ) {
@@ -1425,6 +1429,11 @@ private fun FishingScreen(
             onHookFish = onHookFish,
             onTapChallenge = onTapChallenge,
         )
+        if (me.capabilities.serverBites && setupEnabled && me.currentLureId != null && !state.fishing.recovering) {
+            FishingBookTip(me, book, Modifier.align(Alignment.TopCenter).padding(top = 84.dp).fillMaxWidth(0.85f)) {
+                activeSheet = FishingSheetType.LURES
+            }
+        }
         if (state.fishing.recovering) {
             CircularProgressIndicator(
                 modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).size(14.dp),
@@ -1453,7 +1462,12 @@ private fun FishingScreen(
                 onSelectRod(rodId)
             },
         )
-        FishingSheetType.LURES -> LurePickerSheet(
+        FishingSheetType.LURES -> if (me.capabilities.serverBites) {
+            FishingBookSheet(me, book, dismiss = { activeSheet = null }) { id ->
+                activeSheet = null
+                onSelectLure(id)
+            }
+        } else LurePickerSheet(
             strings = strings,
             me = me,
             onDismiss = { activeSheet = null },
@@ -2208,6 +2222,7 @@ private fun RatingsScreen(
 
 @Composable
 private fun CatalogScreen(
+    book: FishingBookActions,
     state: RiverKingUiState,
     strings: RiverStrings,
     isPlayFlavor: Boolean,
@@ -2217,6 +2232,12 @@ private fun CatalogScreen(
 ) {
     val me = state.me ?: return
     val guide = state.guide
+    if (me.capabilities.serverBites) {
+        FishingBookScreen(me, book, modifier.fillMaxSize(), rods = {
+            CatalogGearScreen(guide, me, strings, isPlayFlavor, requestPlayPrice, GearSection.RODS)
+        })
+        return
+    }
     var section by rememberSaveable { mutableStateOf(CatalogSection.LOCATIONS) }
     var locationKind by rememberSaveable { mutableStateOf(LocationCatalogKind.REGULAR) }
     var gearSection by rememberSaveable { mutableStateOf(GearSection.RODS) }
@@ -8803,7 +8824,7 @@ private fun shopIconAsset(packId: String): String = localAsset(
 /** Load a bundled asset from android_asset via file URI (Coil supports this). */
 private fun localAsset(relativePath: String): String = "file:///android_asset/$relativePath"
 
-private fun fishAssetModel(name: String?): String? =
+internal fun fishAssetModel(name: String?): String? =
     name?.let(FISH_ASSET_MAP::get)?.let(::localAsset)
 
 private fun resolveCatchRarity(catch: CatchDto, fishGuide: List<GuideFishDto>?): String? =

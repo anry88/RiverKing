@@ -16,7 +16,7 @@ const fishLabels = path.join(root, 'shared/fish-catalog/fish-names-ru.json');
 const checkOnly = process.argv.includes('--check');
 const entries = [
     'browser.js', 'shared.js', 'components.js', 'tabs/fishing.js',
-    'tabs/tournaments.js', 'tabs/ratings.js', 'tabs/guide.js', 'tabs/shop.js',
+    'tabs/tournaments.js', 'tabs/ratings.js', 'tabs/guide.js', 'tabs/book.js', 'tabs/shop.js',
     'analytics.js', 'app.jsx',
 ];
 const sha = data => crypto.createHash('sha256').update(data).digest('hex');

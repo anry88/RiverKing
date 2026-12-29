@@ -4,6 +4,7 @@ This directory contains the entry points and Ktor HTTP routes. Use the file list
 
 ## Server and plugins
 
+- [FishingBook](../../../../docs/bait-crafting/clients.md) serves authenticated GET `/api/fishing/book` and POST `/api/fishing/auto-baits/{enabled}` behind the bait fishing flag. FishingBookBot binds Telegram menu actions to a player and chat.
 - [Crafting](../../../../docs/bait-crafting/crafting.md) uses authenticated GET `/api/crafting/recipes` and POST `/api/crafting/preview` and `/api/crafting/execute` with `BAIT_FISHING_ENABLED`.
 
 - With `BAIT_FISHING_ENABLED`, authenticated `GET /api/keepnet/inventory` returns the caller’s 12 [keepnet balances](../../../../docs/bait-crafting/keepnet.md).

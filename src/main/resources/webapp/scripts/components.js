@@ -278,7 +278,7 @@ function usePickerScroll(open){
   return ref;
 }
 
-function BaitsDrawer({open,onClose,me,onSelect}){
+function LegacyBaitsDrawer({open,onClose,me,onSelect}){
   const listRef = usePickerScroll(open);
   const lures = reorderWithCurrentFirst(me.lures,me.currentLureId);
   return (

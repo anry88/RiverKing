@@ -1,5 +1,6 @@
 package app
 
+import db.BaitCraftLog
 import db.Catches
 import db.Clubs
 import db.ClubWeeklyRewards
@@ -23,6 +24,11 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.encodeURLParameter
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.Application
+import io.ktor.server.application.call
+import io.ktor.server.request.receiveParameters
+import io.ktor.server.response.respondText
+import io.ktor.server.routing.routing
+import io.ktor.server.routing.post
 import io.ktor.server.application.install
 import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.server.plugins.doublereceive.DoubleReceive
@@ -171,6 +177,54 @@ class AuthRoutesTest {
         assertEquals(HttpStatusCode.BadRequest, claim("club"))
         assertEquals(0, pending().size)
         assertEquals(originalCoins + 50, transaction { Users.select { Users.id eq uid }.single()[Users.coins] })
+    }
+
+    @Test
+    fun `crafting telegram buttons are scoped and retry the same batch`() = testApplication {
+        val env = baitDatabase.configure(testEnv("crafting-chat")).copy(baitFishingEnabled = true)
+        application { installAuthTestModule(env) }
+        val responses = mutableListOf<Pair<String, InlineKeyboardMarkup>>()
+        externalServices {
+            hosts("https://api.telegram.org") {
+                routing {
+                    post("/botfake/{method}") {
+                        val params = call.receiveParameters()
+                        val text = requireNotNull(params["text"])
+                        assertTrue(text.length < 4096)
+                        val keys = json.decodeFromString<InlineKeyboardMarkup>(requireNotNull(params["reply_markup"]))
+                        assertTrue(keys.inline_keyboard.flatten().all { it.callback_data.toByteArray().size <= 64 })
+                        responses.add(text to keys)
+                        call.respondText("""{"ok":true}""")
+                    }
+                }
+            }
+        }
+        val uid = registerPasswordUser(client, "craft.bot", "password123", "en").user.id
+        transaction {
+            Users.update({ Users.id eq uid }) { it[coins] = 24L }
+            KeepnetInventory.insert {
+                it[user] = uid
+                it[category] = "fresh_predator_large"
+                it[units] = 20L
+            }
+        }
+        val book = FishingBookBot(TelegramBot("fake", client), FishingService())
+        fun token(label: String) = responses.last().second.inline_keyboard.flatten().first { label in it.text }
+            .callback_data.substringAfter(':')
+        suspend fun press(key: String, owner: Long = uid) = book.show(owner, 15, "en", edit = 10, callback = key)
+        book.show(uid, 15, "en", "work", "Maggot")
+        val open = token("Maggot")
+        press(open, uid + 1)
+        assertEquals(1, responses.size)
+        press(open)
+        press(token("MAX"))
+        val craft = token("Craft ×")
+        press(craft)
+        assertTrue(responses.last().first.startsWith("Crafted +"))
+        press(craft)
+        assertTrue(responses.last().first.startsWith("Crafted +"))
+        assertEquals(0L, transaction { Users.selectAll().where { Users.id eq uid }.single()[Users.coins] })
+        assertEquals(1L, transaction { BaitCraftLog.selectAll().count() })
     }
 
     @Test

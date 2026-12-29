@@ -111,7 +111,7 @@ class AppUpgradeRequiredException(
 ) : RuntimeException("app_update_required", cause)
 
 @Serializable
-data class MeCapabilitiesDto(val recoverFishing: Boolean = false)
+data class MeCapabilitiesDto(val recoverFishing: Boolean = false, val serverBites: Boolean = false)
 
 @Serializable
 data class MeResponseDto(

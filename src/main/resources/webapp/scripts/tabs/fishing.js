@@ -1673,6 +1673,7 @@ function FishingTab({
 
   return (
     <>
+      {me.capabilities?.serverBites && me.currentLureId!=null && <BaitTip me={me} onOpen={onOpenBaits} hidden={casting}/>}
       <div className="rk-fishing-stage-frame mt-3 md:mt-4">
         <FishingStage
           me={me}
