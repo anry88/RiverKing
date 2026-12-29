@@ -1982,31 +1982,24 @@ fun Application.apiRoutes(
                     return@post call.respond(HttpStatusCode.PaymentRequired)
                 }
             } else try { call.receive<PaymentReq>() } catch (_: Exception) { null }
-            val res = try { onDb { fishing.buyPackage(uid, id) } } catch (e: Exception) {
-                Metrics.counter(
-                    "shop_purchase_failed_total",
-                    mapOf("pack" to id, "currency" to "stars"),
-                )
+            val res = try {
+                onDbTransaction {
+                    if (paymentReq == null) {
+                        fishing.buyPackage(uid, id).also { packInfo?.let { pack -> ReferralService.onPurchase(uid, pack) } }
+                    } else {
+                        PayService.grantOnce(uid, id, PayService.PaymentInfo(
+                            providerChargeId = paymentReq.providerChargeId,
+                            telegramChargeId = paymentReq.telegramChargeId,
+                            amount = paymentReq.amount,
+                            currency = paymentReq.currency,
+                        ), fishing)
+                    }
+                }
+            } catch (e: Exception) {
+                Metrics.counter("shop_purchase_failed_total", mapOf("pack" to id, "currency" to "stars"))
                 log.warn("shop purchase failed userId={} pack={} err={}", uid, id, e.message)
                 return@post call.respond(HttpStatusCode.BadRequest, mapOf("error" to "bad package"))
-            }
-            paymentReq?.let {
-                onDb {
-                    PayService.recordPayment(
-                        uid,
-                        id,
-                        PayService.PaymentInfo(
-                            providerChargeId = it.providerChargeId,
-                            telegramChargeId = it.telegramChargeId,
-                            amount = it.amount,
-                            currency = it.currency,
-                        )
-                    )
-                }
-            }
-            onDb { fishing.findPack(id) }?.let { pack ->
-                onDb { ReferralService.onPurchase(uid, pack) }
-            }
+            } ?: return@post call.respond(HttpStatusCode.Conflict, mapOf("error" to "duplicate_payment"))
             Metrics.counter(
                 "shop_purchase_complete_total",
                 mapOf("pack" to id, "currency" to "stars"),

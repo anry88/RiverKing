@@ -1,5 +1,6 @@
 package service
 
+import db.Users
 import db.Payments
 import db.PaySupportRequests
 import org.jetbrains.exposed.sql.*
@@ -20,6 +21,24 @@ object PayService {
         val amount: Int,
         val currency: String,
     )
+
+    /** Serialize a retried delivery with the original grant, including its referral reward. */
+    fun grantOnce(userId: Long, packId: String, info: PaymentInfo, fishing: FishingService):
+        Pair<List<FishingService.LureDTO>, Long?>? = transaction {
+        require(info.telegramChargeId.isNotBlank())
+        Users.selectAll().where { Users.id eq userId }.forUpdate().single()
+        val provider = info.providerChargeId?.takeIf { it.isNotBlank() }
+        val duplicate = Payments.selectAll().where {
+            val charge = Payments.telegramChargeId eq info.telegramChargeId
+            if (provider == null) charge else charge or (Payments.providerChargeId eq provider)
+        }.any()
+        if (duplicate) return@transaction null
+        val pack = requireNotNull(fishing.findPack(packId))
+        val result = fishing.buyPackage(userId, packId)
+        recordPayment(userId, packId, info)
+        ReferralService.onPurchase(userId, pack)
+        result
+    }
 
     fun recordPayment(userId: Long, packageId: String, info: PaymentInfo) = transaction {
         Payments.insert {

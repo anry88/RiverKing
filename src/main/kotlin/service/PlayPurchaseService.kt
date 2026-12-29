@@ -61,20 +61,13 @@ class PlayPurchaseService(
         }
         val result = try {
             DbExecution.blocking {
-                val purchaseResult = fishing.buyPackage(userId, packageId)
-                PayService.recordPayment(
-                    userId = userId,
-                    packageId = packageId,
-                    info = PayService.PaymentInfo(
-                        providerChargeId = purchaseToken,
-                        telegramChargeId = paymentChargeId,
-                        amount = pack.price,
-                        currency = "PLAY",
-                    )
-                )
-                ReferralService.onPurchase(userId, pack)
-                purchaseResult
-            }
+                PayService.grantOnce(userId, packageId, PayService.PaymentInfo(
+                    providerChargeId = purchaseToken,
+                    telegramChargeId = paymentChargeId,
+                    amount = pack.price,
+                    currency = "PLAY",
+                ), fishing)
+            } ?: return CompletionResult.Duplicate
         } catch (_: Exception) {
             return CompletionResult.Failure("bad_package")
         }

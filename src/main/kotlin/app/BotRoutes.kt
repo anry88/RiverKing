@@ -4473,36 +4473,17 @@ Available commands:
                 } else {
                     val uid = fishing.ensureUserByTgId(userId)
                     val purchaseSucceeded = try {
-                        fishing.buyPackage(uid, packId)
-                        true
+                        PayService.grantOnce(uid, packId, PayService.PaymentInfo(
+                            providerChargeId = sp.providerPaymentChargeId,
+                            telegramChargeId = sp.telegramPaymentChargeId,
+                            amount = sp.totalAmount,
+                            currency = sp.currency,
+                        ), fishing) != null
                     } catch (e: Exception) {
-                        Metrics.counter(
-                            "shop_purchase_failed_total",
-                            mapOf("pack" to packId, "currency" to "stars", "reason" to "buy_error"),
-                        )
-                        log.error("buyPackage failed uid={} packId={}", uid, packId, e)
-                        false
-                    }
-                    try {
-                        PayService.recordPayment(
-                            uid,
-                            packId,
-                            PayService.PaymentInfo(
-                                providerChargeId = sp.providerPaymentChargeId,
-                                telegramChargeId = sp.telegramPaymentChargeId,
-                                amount = sp.totalAmount,
-                                currency = sp.currency,
-                            )
-                        )
-                    } catch (e: Exception) {
-                        log.error("recordPayment failed uid={} packId={}", uid, packId, e)
-                    }
-                    try {
-                        fishing.findPack(packId)?.let { pack ->
-                            ReferralService.onPurchase(uid, pack)
-                        }
-                    } catch (e: Exception) {
-                        log.error("referral reward failed uid={} packId={}", uid, packId, e)
+                        Metrics.counter("shop_purchase_failed_total",
+                            mapOf("pack" to packId, "currency" to "stars", "reason" to "buy_error"))
+                        log.error("Payment grant failed uid={} packId={}", uid, packId, e)
+                        return@post call.respond(HttpStatusCode.ServiceUnavailable)
                     }
                     if (purchaseSucceeded) {
                         Metrics.counter(

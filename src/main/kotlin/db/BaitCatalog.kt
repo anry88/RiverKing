@@ -110,8 +110,14 @@ object BaitCatalog {
         BaitCraftInputs, BaitActiveCasts,
     )
 
-    internal fun install() {
-        SchemaUtils.create(*tables)
+    internal fun install(atomic: Boolean = false) {
+        if (atomic) {
+            // SchemaUtils.create commits internally, which would release the cutover locks.
+            val tx = org.jetbrains.exposed.sql.transactions.TransactionManager.current()
+            SchemaUtils.createStatements(*tables).forEach { tx.exec(it) }
+        } else {
+            SchemaUtils.create(*tables)
+        }
         val hash = MessageDigest.getInstance("SHA-256").digest(raw).joinToString("") { "%02x".format(it) }
         val installed = BaitRuleVersions.selectAll().where { BaitRuleVersions.version eq VERSION }.singleOrNull()
         if (installed != null) {

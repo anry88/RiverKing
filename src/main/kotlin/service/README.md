@@ -33,7 +33,7 @@ Manages the player lifecycle and fishing process.
 
 ## Shop and payments
 - **StarsPaymentService** creates invoices for Telegram Stars payments (`createInvoice`), validates amounts (`validatePayment`), and records completed payments (`completePayment`).
-- **PayService** tracks payment history and coin crediting: `recordPayment`, `listPayments`, plus duplicate checks.
+- **PayService** records purchase history. `grantOnce` serializes delivery per player and commits the payment, package and referral together. See [RIV-39](../../../../docs/bait-crafting/cutover.md).
 - **PlayPurchaseVerifier / PlayPurchaseService** verify Android `play` purchase tokens against Google Play, reject pending/cancelled/mismatched purchases, and only then grant entitlement plus record the payment.
 
 ## Additional services
