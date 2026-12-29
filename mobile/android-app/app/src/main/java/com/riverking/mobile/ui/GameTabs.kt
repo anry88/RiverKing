@@ -3621,7 +3621,7 @@ private fun FishingStageScene(
                 }
             }
             val currentLure = me.lures.firstOrNull { it.id == me.currentLureId }
-            val currentLureAsset = lureAsset(currentLure?.name, currentLure?.displayName)
+            val currentLureAsset = lureAsset(currentLure?.name, currentLure?.displayName, currentLure?.code)
             val bobberRectSizePx = sceneWidthPx * if (proMode) 0.105f else 0.08f
             val bobberRadiusPx = bobberRectSizePx / 2f
             val bobberPx = Offset(
@@ -8727,7 +8727,10 @@ private fun rodAsset(code: String?): String {
     return localAsset(path)
 }
 
-private fun lureAsset(name: String?, displayName: String?): String? {
+private val baitCodePattern = Regex("[a-z][a-z0-9_]*")
+
+private fun lureAsset(name: String?, displayName: String?, code: String?): String? {
+    if (code != null && baitCodePattern.matches(code)) return localAsset("baits/$code.webp")
     val keys = listOfNotNull(name, displayName)
     val path = keys.firstNotNullOfOrNull { key ->
         when (key) {

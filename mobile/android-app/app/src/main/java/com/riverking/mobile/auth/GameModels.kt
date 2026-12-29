@@ -71,6 +71,7 @@ data class LureDto(
     val rarityBonus: Double,
     val displayName: String = name,
     val description: String = "",
+    val code: String? = null,
 )
 
 @Serializable

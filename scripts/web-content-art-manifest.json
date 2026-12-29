@@ -1,5 +1,5 @@
 {
-  "revision": "26fc2886cb65",
+  "revision": "a6759c35b099",
   "entries": {
     "fish/akula_mako.png": {
       "source_sha256": "a5d9f64cca588836fd9376a8c04f983d3a0a805704e8aee58100aed495032e14",
@@ -5826,6 +5826,16 @@
         }
       }
     },
+    "baits/amphipod.png": {
+      "source_sha256": "77133f45651d8d037c657d2da9db3a12ea9ce280e7bb14719004f80cf45103b4",
+      "variants": {
+        "thumb": {
+          "path": "thumb/baits/amphipod.webp",
+          "bytes": 6276,
+          "sha256": "1d9f68ceb44265d991acce18185718071820a10d4454f369c48cd60154d955d0"
+        }
+      }
+    },
     "baits/autofish.png": {
       "source_sha256": "682a9e7c5a3e9719a2b41401c498788bb7b0aa2d13c02ded69574d4bc60947be",
       "variants": {
@@ -5833,6 +5843,16 @@
           "path": "thumb/baits/autofish.webp",
           "bytes": 5996,
           "sha256": "781ff4b4c9c906c20d4127644abce0f9672d395a8057cdd4f9094f793dc69793"
+        }
+      }
+    },
+    "baits/ballyhoo.png": {
+      "source_sha256": "f47ed595516a0cf915d4ba35da1593e4830811f10d159342527a5a7640ad74a2",
+      "variants": {
+        "thumb": {
+          "path": "thumb/baits/ballyhoo.webp",
+          "bytes": 2832,
+          "sha256": "602180ca107269437098f12ca50760c9fbea7b2feafae09d0497aebbfa5fb29d"
         }
       }
     },
@@ -5873,6 +5893,96 @@
           "path": "thumb/baits/bundle_whale.webp",
           "bytes": 8222,
           "sha256": "abeecb14c142a3ffa311eae0cafa2826cfd10dc2b7aa9c5d55dfc093ee5646af"
+        }
+      }
+    },
+    "baits/caddisfly_larva.png": {
+      "source_sha256": "dc3a32a33d4ff950e2b0c533a17e89adfae4de19a9f4e5c64a8863ecbf70a1dc",
+      "variants": {
+        "thumb": {
+          "path": "thumb/baits/caddisfly_larva.webp",
+          "bytes": 4260,
+          "sha256": "e2c219db62a431edd049633bb18f158e70f58c4b19c1df659e296671baae48ec"
+        }
+      }
+    },
+    "baits/crab_meat.png": {
+      "source_sha256": "1d29bce51cfd6eb4676d478c3c0faf1d097367edead380aa2415b3109764e993",
+      "variants": {
+        "thumb": {
+          "path": "thumb/baits/crab_meat.webp",
+          "bytes": 4450,
+          "sha256": "c2c4991bdb90a1ca4271005800d7e15286ab5c752c5a04836c2f4301b8e6d483"
+        }
+      }
+    },
+    "baits/crayfish.png": {
+      "source_sha256": "83ebbf1f8e995ca75857c1cf370d5f722fc6a883687c14f9933e986537bc030b",
+      "variants": {
+        "thumb": {
+          "path": "thumb/baits/crayfish.webp",
+          "bytes": 6140,
+          "sha256": "055f7a09a02cd0dfb596a538e2666a230e8ebee615d2a0b2cde32a3922b7f65e"
+        }
+      }
+    },
+    "baits/cut_fish.png": {
+      "source_sha256": "201f9222378e9d17224059dfedac37d82361ece9b9babb54a243fb2a4d8feb0a",
+      "variants": {
+        "thumb": {
+          "path": "thumb/baits/cut_fish.webp",
+          "bytes": 4236,
+          "sha256": "c2e033231023c9f2cb577cdf7dfcd564efd5fa404cb67a39fa948a52cb465dc8"
+        }
+      }
+    },
+    "baits/earthworm.png": {
+      "source_sha256": "819cb07ca0a7efafc11c86b089379d9d0f9b2e2f68758376363189bad2c038b9",
+      "variants": {
+        "thumb": {
+          "path": "thumb/baits/earthworm.webp",
+          "bytes": 5664,
+          "sha256": "eeea3f996634d90940a58540aef72ecfe17842e92f3725efdf15e83ae2b9f8de"
+        }
+      }
+    },
+    "baits/eel_strips.png": {
+      "source_sha256": "5f048d37ce06cccbf7cd9de2fef25af788ed60b66f7747b24aabc4fc0171ba8b",
+      "variants": {
+        "thumb": {
+          "path": "thumb/baits/eel_strips.webp",
+          "bytes": 3368,
+          "sha256": "409d8ba368681b94fbabefb9c1ebf91588f659a5fe545b9d5fa32420a662a6cb"
+        }
+      }
+    },
+    "baits/fermented_fish_bait.png": {
+      "source_sha256": "acb19986b2b21d3f2d1bc997c3f7f3c48ca8ca6bea96510012a60c9ab66a6ceb",
+      "variants": {
+        "thumb": {
+          "path": "thumb/baits/fermented_fish_bait.webp",
+          "bytes": 4276,
+          "sha256": "1e057eada5e84d967450d69a719d39cfe5403922eb24e4c3cf3a449925cb9706"
+        }
+      }
+    },
+    "baits/fish_boilies.png": {
+      "source_sha256": "c6325c953281036e76ffe96795ab42913993f84aae4c6b057986cc238f52d82c",
+      "variants": {
+        "thumb": {
+          "path": "thumb/baits/fish_boilies.webp",
+          "bytes": 4612,
+          "sha256": "8cf1193d4c91fe45b983005c0ebbf4be63776ee59f3924ab83c2fa51e13f4804"
+        }
+      }
+    },
+    "baits/fishmeal_dough.png": {
+      "source_sha256": "66d1d8ac7afd6e39d92f07a27ba0ed6d8c170ff532ecbe8cd4daef0362a83ba9",
+      "variants": {
+        "thumb": {
+          "path": "thumb/baits/fishmeal_dough.webp",
+          "bytes": 5330,
+          "sha256": "bf00a1bd31537872c86ae66d6461c44f08450e0dbf2d6a74382feaad97c002be"
         }
       }
     },
@@ -5946,6 +6056,96 @@
         }
       }
     },
+    "baits/halibut_pellets.png": {
+      "source_sha256": "fcbf46873b2a2e073778b776f80e2db3121bcac1c357ab765a5aa6ac5881f485",
+      "variants": {
+        "thumb": {
+          "path": "thumb/baits/halibut_pellets.webp",
+          "bytes": 3576,
+          "sha256": "118410afa5388c9e498eeab746128d3a1e13246d6848f2dab5af3fb314b598a9"
+        }
+      }
+    },
+    "baits/herring_chunks.png": {
+      "source_sha256": "0973586d433bb90fe6ec5f33d0dd94d23c899d4d9a4a5ff0ad8a4513dc13f0ea",
+      "variants": {
+        "thumb": {
+          "path": "thumb/baits/herring_chunks.webp",
+          "bytes": 3792,
+          "sha256": "26f5054c3c742311ee4c2acc6152e61a6996aa74cbe94164d79fd1d187aa20a2"
+        }
+      }
+    },
+    "baits/krill.png": {
+      "source_sha256": "1553c5d0885813ee860be276aa8621448bfb0dcc565191262594ba62937ef3a6",
+      "variants": {
+        "thumb": {
+          "path": "thumb/baits/krill.webp",
+          "bytes": 9038,
+          "sha256": "45a1d6bb596bcd248dd50ceac79dd7e7d8c65715e805b03f4177c5fa50cc01d8"
+        }
+      }
+    },
+    "baits/krill_boilies.png": {
+      "source_sha256": "51ec9ebbde74657d7cf93c2fb7fd55532303b66f786e76d3ea829c998fee9334",
+      "variants": {
+        "thumb": {
+          "path": "thumb/baits/krill_boilies.webp",
+          "bytes": 4352,
+          "sha256": "0402da0181212a13f51594ee71d48da695ebdf3e3bca4d0f2492c0ea13d213d6"
+        }
+      }
+    },
+    "baits/leech.png": {
+      "source_sha256": "a4744ba52720669b8c3c00c865348ceafe952c7fa8b82cabc022fe8ac04e1e71",
+      "variants": {
+        "thumb": {
+          "path": "thumb/baits/leech.webp",
+          "bytes": 2948,
+          "sha256": "a79e8defe88cba523e6798444233d7aaaae3d1ff2be33311cc5916c10a4e0689"
+        }
+      }
+    },
+    "baits/live_minnow.png": {
+      "source_sha256": "a1157cab29e6ffdc4f4a5ec3659f8dce85dfce6c7c92aaa892e99540736f554e",
+      "variants": {
+        "thumb": {
+          "path": "thumb/baits/live_minnow.webp",
+          "bytes": 4850,
+          "sha256": "074473e2a8043b4e9b81f7061fa98dda1f3e9a70f57323f2715e1dd246cf61f4"
+        }
+      }
+    },
+    "baits/mackerel_chunks.png": {
+      "source_sha256": "1d7c0f7100d8104a8a58aad1db471022f34813b9777fce2059da4152bcba228a",
+      "variants": {
+        "thumb": {
+          "path": "thumb/baits/mackerel_chunks.webp",
+          "bytes": 4444,
+          "sha256": "84ff0b0c4dd81a3ee37f9c5bb71187316cdcb2f912f71ff339e9afa436e14895"
+        }
+      }
+    },
+    "baits/maggot.png": {
+      "source_sha256": "afd9d01491a648591fbde8bccc22f9e7edacd898dd6ebe5a8b225624e0c28e4b",
+      "variants": {
+        "thumb": {
+          "path": "thumb/baits/maggot.webp",
+          "bytes": 5334,
+          "sha256": "00600ad0b261a79b53b4667573f43ee8140c9a6fd394a95c2fbbe552e59ee1d4"
+        }
+      }
+    },
+    "baits/marine_shrimp.png": {
+      "source_sha256": "32e515f52275093e406d425b85b576f2e3d3a8e75636c856345ae03dffd08377",
+      "variants": {
+        "thumb": {
+          "path": "thumb/baits/marine_shrimp.webp",
+          "bytes": 5550,
+          "sha256": "049ef361d752113b8c9134a69708111e8e70d42e475471fc2a6be21f40568910"
+        }
+      }
+    },
     "baits/meadow_worm.png": {
       "source_sha256": "f24d6d21fd4f07e550083c94ac08195440812442645ea57f7ef1e491ce4c6078",
       "variants": {
@@ -5986,6 +6186,16 @@
         }
       }
     },
+    "baits/mussel_meat.png": {
+      "source_sha256": "8bbf507064e666168282d8896bd1be6199e0813d5d96766d0272d9c77fa9f7a5",
+      "variants": {
+        "thumb": {
+          "path": "thumb/baits/mussel_meat.webp",
+          "bytes": 3952,
+          "sha256": "4b9d3f23e702dfc7d7cd00f99587049ae41300e823a45de9d002cbf9bed72fcb"
+        }
+      }
+    },
     "baits/neon_plankton.png": {
       "source_sha256": "1243097c548435716f8a0e0a32d6be99187f0c64fc11e8603ca45aa9a1db28e2",
       "variants": {
@@ -5993,6 +6203,26 @@
           "path": "thumb/baits/neon_plankton.webp",
           "bytes": 2718,
           "sha256": "8c6d147f5b73ccaf80e545397da1040f5faf677894de578419e8a16aa3920f91"
+        }
+      }
+    },
+    "baits/octopus_tentacles.png": {
+      "source_sha256": "271594e0b52cd747ebd1e10eee95cac14b6bae0bdf415d5fa7628750d4a50df6",
+      "variants": {
+        "thumb": {
+          "path": "thumb/baits/octopus_tentacles.webp",
+          "bytes": 5004,
+          "sha256": "6f850f3406785b05ec40ad4d7ed26092a9d87b1fe879fffd0efaa9dd25961dac"
+        }
+      }
+    },
+    "baits/ragworm.png": {
+      "source_sha256": "323877e94d9a39bb495c002347da6d2ac117fbd64510cb6aacc43b3a37be7b98",
+      "variants": {
+        "thumb": {
+          "path": "thumb/baits/ragworm.webp",
+          "bytes": 7208,
+          "sha256": "6965a030fa4799223f9fce6b3c52ee3f99ac88e77814506da4b7e18b7d5e6811"
         }
       }
     },
@@ -6066,6 +6296,26 @@
         }
       }
     },
+    "baits/sardine.png": {
+      "source_sha256": "7c576459923d2ba3c0b604d10273f90f4d267e88f2fcae6b4f9959bcb0ba7708",
+      "variants": {
+        "thumb": {
+          "path": "thumb/baits/sardine.webp",
+          "bytes": 3146,
+          "sha256": "312b98f892971cd7830588051986b46b8f426f704681e4d200bd209c5893cea3"
+        }
+      }
+    },
+    "baits/scallop_meat.png": {
+      "source_sha256": "e51accba2b09aff91e23f1241884c2db75b9cf770b1b62ea99287a4062a15d57",
+      "variants": {
+        "thumb": {
+          "path": "thumb/baits/scallop_meat.webp",
+          "bytes": 4738,
+          "sha256": "66e534851c7203c883b3c5bd4acb3aa3fb73e1892bf8b4959f2f28e5790b871d"
+        }
+      }
+    },
     "baits/seaweed_strand.png": {
       "source_sha256": "8843744b84976ebe63ba97ad6d52a0cb36d2af62ca77a99e7d77621d5b43fd17",
       "variants": {
@@ -6086,6 +6336,16 @@
         }
       }
     },
+    "baits/spirulina_pellets.png": {
+      "source_sha256": "676f8edd73cd1e704a2925531fc3c6c346d8edbd175756089aa314417aeecc88",
+      "variants": {
+        "thumb": {
+          "path": "thumb/baits/spirulina_pellets.webp",
+          "bytes": 4192,
+          "sha256": "b6b36c1729a2b2e769e74adee95d6e66acaae4ba67b8cbbf00469a10b3aeb244"
+        }
+      }
+    },
     "baits/squid_rings.png": {
       "source_sha256": "1a8167e94090daf55c3fd12e8899d4a1341d7c05d9124c374f4b04c63bf48680",
       "variants": {
@@ -6093,6 +6353,146 @@
           "path": "thumb/baits/squid_rings.webp",
           "bytes": 3092,
           "sha256": "58822ad7916f476ed1c9270ba6530a5be8cbef145e376b82b004c42570fbab3c"
+        }
+      }
+    },
+    "baits/squid_strips.png": {
+      "source_sha256": "da0c75d5e56917d8eac0bb80ff9117a139e3da1c1d6cfb7a7085cbf68bb5bd94",
+      "variants": {
+        "thumb": {
+          "path": "thumb/baits/squid_strips.webp",
+          "bytes": 4034,
+          "sha256": "18d66f3220f46c0496d146dfdde617ffbd242e5ed024026f246d42d0ad0a614d"
+        }
+      }
+    },
+    "baits/sweet_corn.png": {
+      "source_sha256": "b38241d8c3e56f8e71c5f6c17a67149e1c95c6ef0f49c77782289d5218091e18",
+      "variants": {
+        "thumb": {
+          "path": "thumb/baits/sweet_corn.webp",
+          "bytes": 3920,
+          "sha256": "7b642031649a576f6ae3f67247fe2526cb6f7002a16d4c6610cb78f4b4fa892c"
+        }
+      }
+    },
+    "keepnet/fresh_peaceful_large.png": {
+      "source_sha256": "1acd5c3d098e69c1e8107d504e6bef54cffd7419ad3fa6f628263a5c0d8dfb03",
+      "variants": {
+        "thumb": {
+          "path": "thumb/keepnet/fresh_peaceful_large.webp",
+          "bytes": 4852,
+          "sha256": "81eae60f3b04eb4bd05e03904fb829b950b6e0d220146ae51644266971daa755"
+        }
+      }
+    },
+    "keepnet/fresh_peaceful_medium.png": {
+      "source_sha256": "56e795551ef2405376492b91cafbbed3c55328094708deb630ad0d160214c5dd",
+      "variants": {
+        "thumb": {
+          "path": "thumb/keepnet/fresh_peaceful_medium.webp",
+          "bytes": 4810,
+          "sha256": "827cb681ff9b97ec4a24bef103afa2f5ea528a6ab6389dd7d396e026b06d85de"
+        }
+      }
+    },
+    "keepnet/fresh_peaceful_small.png": {
+      "source_sha256": "ddfbc4f7e0695d5b4f7a91fe65154d0fa43336f19a3d82c89753fc657f3a0e28",
+      "variants": {
+        "thumb": {
+          "path": "thumb/keepnet/fresh_peaceful_small.webp",
+          "bytes": 3960,
+          "sha256": "5ceb64b1af5fb2cf07119d0a483be3bd4d46f6325c8b35cdaea19ac961b1e43d"
+        }
+      }
+    },
+    "keepnet/fresh_predator_large.png": {
+      "source_sha256": "f7193439d03ef954fb03586e1407ef68af9b16a60fc8e181d58658d4f246de7a",
+      "variants": {
+        "thumb": {
+          "path": "thumb/keepnet/fresh_predator_large.webp",
+          "bytes": 5004,
+          "sha256": "59cbea9578b0f3ab17efdfee4994565d95ca7c749d7a9d741491dc481c48d11d"
+        }
+      }
+    },
+    "keepnet/fresh_predator_medium.png": {
+      "source_sha256": "d7b47731373ffd967b3e68faf2ac966ed1cbb5ea47b06be357b21fd53177bee0",
+      "variants": {
+        "thumb": {
+          "path": "thumb/keepnet/fresh_predator_medium.webp",
+          "bytes": 4636,
+          "sha256": "cb1460eac06c045abe8deb4c4170451ef04369efaeff8feb1b0a0a5eb9d4eb17"
+        }
+      }
+    },
+    "keepnet/fresh_predator_small.png": {
+      "source_sha256": "e6707bd06da4f786391148a192fb28e33e24656361ef5955741b89c3f8f7b521",
+      "variants": {
+        "thumb": {
+          "path": "thumb/keepnet/fresh_predator_small.webp",
+          "bytes": 4924,
+          "sha256": "af0c0d44b2cffd3dbe5579b2dd65b5ffd22331baa9e8e950c788e9cb551329eb"
+        }
+      }
+    },
+    "keepnet/salt_peaceful_large.png": {
+      "source_sha256": "f1ba615e1744cea984518f986f00de1a58363e67a2e4844793e5353f73474618",
+      "variants": {
+        "thumb": {
+          "path": "thumb/keepnet/salt_peaceful_large.webp",
+          "bytes": 5278,
+          "sha256": "299f32642770b42cb8a9b75a1d691caa94fbaaa03ecefc39753be5cb7bcea7a7"
+        }
+      }
+    },
+    "keepnet/salt_peaceful_medium.png": {
+      "source_sha256": "d48039d9aa53f48439944451999306cbe795b3fa0834f4b914120ece97447fcb",
+      "variants": {
+        "thumb": {
+          "path": "thumb/keepnet/salt_peaceful_medium.webp",
+          "bytes": 4880,
+          "sha256": "3eca4da1d07946817f66bfc6e60b0fd1f58a749a6953385858a6aab51bdafb72"
+        }
+      }
+    },
+    "keepnet/salt_peaceful_small.png": {
+      "source_sha256": "8e77843d8c402fc1edcb13fb07336ec1f45b5f363e24e7b4cec4eeea8ba464a8",
+      "variants": {
+        "thumb": {
+          "path": "thumb/keepnet/salt_peaceful_small.webp",
+          "bytes": 4876,
+          "sha256": "c29af03cc546cb69da069486cd47c305e64e379ca4b9189b93296a9c06717d7b"
+        }
+      }
+    },
+    "keepnet/salt_predator_large.png": {
+      "source_sha256": "1f854c02a330c23ec8829e10e128d3f520d6e20293e2d3c117af15b6241671e4",
+      "variants": {
+        "thumb": {
+          "path": "thumb/keepnet/salt_predator_large.webp",
+          "bytes": 4238,
+          "sha256": "e089600d3ab7c6eaeb85a9ef81e31612692f8e0e807daf57eb67aa8ade54598a"
+        }
+      }
+    },
+    "keepnet/salt_predator_medium.png": {
+      "source_sha256": "a99ce084d2b7c385fd07f0b9a92f148b5cb2892a83d56e28454715d0c4d055d7",
+      "variants": {
+        "thumb": {
+          "path": "thumb/keepnet/salt_predator_medium.webp",
+          "bytes": 4044,
+          "sha256": "ab4af98468b32bb3d0cd38035b9153b95cf36d3b6e946c7ea7463d95139a0901"
+        }
+      }
+    },
+    "keepnet/salt_predator_small.png": {
+      "source_sha256": "98037275a38e533300fc67ab1f7b1701d32411864e09fbcba8016779b7fd19ff",
+      "variants": {
+        "thumb": {
+          "path": "thumb/keepnet/salt_predator_small.webp",
+          "bytes": 4362,
+          "sha256": "e17375cf642b62c4786a1ba8dde1476ed989c359cee09c00e35781e20ce94aaa"
         }
       }
     },
