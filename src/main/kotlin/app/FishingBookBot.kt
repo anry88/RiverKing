@@ -10,7 +10,10 @@ import java.util.UUID
 internal class FishingBookBot(private val bot: TelegramBot, private val fishing: FishingService) {
     private val crafting = CraftingService()
     private val book = FishingBook(fishing, crafting)
-    private data class View(val page: String, val offset: Int = 0, val count: Int = 1, val search: String = "", val group: String = "")
+    private data class View(
+        val page: String, val offset: Int = 0, val count: Int = 1, val search: String = "", val group: String = "",
+        val back: View? = null, val choosingRarity: Boolean = false,
+    )
     private data class Action(val view: View, val craft: CraftingService.Request? = null, val select: Long? = null)
     private data class Menu(val owner: Long, val chat: Long, val actions: List<Action>)
     // Keep Telegram payloads short. A callback can replay only a button issued for this player and chat.
@@ -53,7 +56,10 @@ internal class FishingBookBot(private val bot: TelegramBot, private val fishing:
         fun link(label: String, dest: View) = button(label, Action(dest))
         val text = StringBuilder()
         if (note != null) text.appendLine(note)
-        text.appendLine(data.title)
+        if (v.page == "pick") {
+            val current = data.currentBait ?: t("не выбрана", "not selected")
+            text.appendLine(t("Текущая приманка: $current", "Current bait: $current"))
+        } else text.appendLine(data.title)
         if (data.intro.isNotBlank()) text.appendLine(data.intro)
         data.quote?.let { q ->
             text.appendLine(t("Партий", "Batches") + " ${q.batches} · MAX ${q.availableBatches}")
@@ -67,63 +73,115 @@ internal class FishingBookBot(private val bot: TelegramBot, private val fishing:
                     craft = CraftingService.Request(q.version, q.lureId, q.batches, UUID.randomUUID().toString()))))
             })
         }
-        val pick = v.page == "pick"
-        val baitCard = v.page.startsWith("b.")
-        val waters = v.page == "waters" || v.page.startsWith("w.") || baitCard
-        if (baitCard) text.appendLine().appendLine(t("Водоёмы", "Waters"))
-        val workshop = v.page == "work" || data.quote != null
-        val fishCard = v.page.startsWith("f.")
-        val compact = pick || waters || fishCard || v.page == "keep" || data.quote != null
-        val groups = data.rows.map { it.group }.distinct().filter { it.isNotBlank() }
-        if (!compact && groups.size > 1) {
-            val next = groups.getOrNull(groups.indexOf(v.group) + 1).orEmpty()
-            keyboard.add(listOf(link(t("Фильтр", "Filter") + " · " + v.group.ifEmpty { t("Все", "All") } + " ›",
-                v.copy(offset = 0, group = next)), link(t("Все", "All"), v.copy(offset = 0, group = "", search = ""))))
+        val all = t("Все", "All")
+        val back = t("‹ Назад", "‹ Back")
+        val waters = t("Водоёмы", "Waters")
+        val baits = t("Приманки", "Baits")
+        val fish = t("Рыбы", "Fish")
+        val rods = t("Удочки", "Rods")
+        val section = when {
+            v.page.startsWith("f.") -> "fish"
+            v.page.startsWith("w.") -> "waters"
+            v.page.startsWith("b.") -> "baits"
+            else -> null
         }
-        val rows = if (compact && v.page != "waters") data.rows else data.rows.filter { (v.group.isBlank() || it.group == v.group) &&
-            listOf(it.label, it.detail, it.group).any { s -> s.contains(v.search, ignoreCase = true) } }
+        val rows = if (v.page in listOf("fish", "baits", "waters", "work")) data.rows.filter { row ->
+            (v.group.isBlank() || row.group == v.group) &&
+                listOf(row.label, row.detail, row.group).any { it.contains(v.search, ignoreCase = true) }
+        } else data.rows
+        val pageSize = when (v.page) {
+            "fish", "baits" -> 10
+            "work" -> 5
+            else -> null
+        }
         val offset = if (v.offset in rows.indices) v.offset else 0
-        if (rows.isEmpty() && data.quote == null) text.appendLine(t("Ничего не найдено", "No matches"))
-        val visible = if (compact) rows else rows.drop(offset).take(5)
-        visible.forEachIndexed { index, row ->
-            val n = index + 1
-            when {
-                pick && row.lureId != null -> keyboard.add(listOf(button(row.label, Action(View("pick"), select = row.lureId))))
-                fishCard && row.target != null -> {
-                    val bait = row.target.startsWith("b.")
-                    if (bait && index == 0) text.appendLine().appendLine(row.group)
-                    keyboard.add(listOf(link(if (bait) row.label else "📍 ${row.label}", View(row.target))))
+        val visible = if (pageSize == null) rows else rows.drop(offset).take(pageSize)
+        fun choices() {
+            keyboard.addAll(visible.map { row -> link(row.label, View(requireNotNull(row.target), back = v)) }.chunked(2))
+        }
+        if (rows.isEmpty() && data.quote == null && v.page != "pick" && !v.choosingRarity)
+            text.appendLine(t("Ничего не найдено", "No matches"))
+        when {
+            v.page == "pick" -> {
+                text.appendLine(if (rows.isEmpty()) t("У вас нет приманок", "You don't have any baits")
+                    else t("Выберите приманку:", "Choose a bait:"))
+                rows.forEach { text.appendLine(it.label) }
+                keyboard.addAll(rows.map { button(it.label, Action(View("pick"), select = requireNotNull(it.lureId))) }.chunked(2))
+            }
+            section != null -> {
+                if (section != "fish") text.appendLine().appendLine(if (section == "waters") baits else waters)
+                rows.forEachIndexed { i, row ->
+                    if (section == "fish" && rows.getOrNull(i - 1)?.group != row.group)
+                        text.appendLine().appendLine(row.group)
+                    text.appendLine(row.label)
                 }
-                v.page == "baits" && row.target != null -> keyboard.add(listOf(link("${row.label} · ${row.group}", View(row.target))))
-                waters && row.target != null -> keyboard.add(listOf(link(row.label, View(row.target))))
-                v.page == "work" && row.target != null -> keyboard.add(listOf(link(row.label + " · " + row.detail.substringAfter(" · "), View(row.target))))
-                v.page == "keep" -> {
-                    if (rows.getOrNull(index - 1)?.group != row.group) text.appendLine().appendLine(row.group)
-                    text.append(row.label)
-                    if (rows.getOrNull(index + 1)?.group == row.group) text.append(" · ") else text.appendLine()
+                if (section == "fish" && rows.none { it.target?.startsWith("w.") == true })
+                    text.appendLine().appendLine(waters).appendLine(t("Нет доступных водоёмов", "No waters available"))
+                keyboard.add(listOf(link(back, v.back ?: View(section))))
+            }
+            v.page == "waters" -> {
+                if (rows.isNotEmpty()) text.appendLine(t("Выберите водоём, чтобы увидеть подходящие приманки.",
+                    "Choose a fishing spot to see which baits work there."))
+                choices()
+            }
+            v.page == "baits" -> {
+                visible.forEachIndexed { i, row ->
+                    if (visible.getOrNull(i - 1)?.group != row.group) text.appendLine().appendLine(row.group)
+                    text.appendLine(row.label)
                 }
-                data.quote != null -> {
+                choices()
+            }
+            v.choosingRarity -> {
+                text.appendLine(t("Выберите редкость", "Choose a rarity"))
+                fun filter(group: String, label: String) = link(label, v.copy(offset = 0, group = group, choosingRarity = false))
+                keyboard.add(listOf(filter("", all)))
+                keyboard.addAll(data.filters.map { filter(it.group, it.label) }.chunked(2))
+                keyboard.add(listOf(link(back, v.copy(choosingRarity = false))))
+            }
+            v.page == "fish" -> {
+                val filter = data.filters.firstOrNull { it.group == v.group }?.label ?: all
+                keyboard.add(listOf(link(t("Редкость", "Rarity") + " · $filter ▾", v.copy(choosingRarity = true))))
+                visible.forEach { row -> text.appendLine("${row.label} · ${row.group}") }
+                choices()
+            }
+            v.page == "rods" -> rows.forEach { row ->
+                text.appendLine().appendLine(row.label)
+                text.appendLine(row.detail.replaceFirst("\n", t("\nБонус — ", "\nBonus — ")))
+            }
+            v.page == "work" -> {
+                val groups = data.rows.map { it.group }.distinct()
+                if (groups.size > 1) {
+                    val next = groups.getOrNull(groups.indexOf(v.group) + 1).orEmpty()
+                    keyboard.add(listOf(link(t("Фильтр", "Filter") + " · " + v.group.ifEmpty { all } + " ›",
+                        v.copy(offset = 0, group = next)), link(all, v.copy(offset = 0, group = "", search = ""))))
+                }
+                visible.forEach { row ->
+                    keyboard.add(listOf(link(row.label + " · " + row.detail.substringAfter(" · "), View(requireNotNull(row.target)))))
+                }
+            }
+            v.page == "keep" -> rows.forEachIndexed { index, row ->
+                if (rows.getOrNull(index - 1)?.group != row.group) text.appendLine().appendLine(row.group)
+                text.append(row.label)
+                if (rows.getOrNull(index + 1)?.group == row.group) text.append(" · ") else text.appendLine()
+            }
+            data.quote != null -> {
+                rows.forEach { row ->
                     text.appendLine(row.label)
                     if (row.detail.isNotBlank()) text.appendLine(row.detail)
                 }
-                else -> {
-                    text.appendLine("\n$n. ${row.label}" + if (row.group.isBlank()) "" else " · ${row.group}")
-                    if (row.detail.isNotBlank()) text.appendLine(row.detail.take(380))
-                    if (row.target != null) keyboard.add(listOf(link("$n. ${row.label} ›", View(row.target))))
-                }
+                keyboard.add(listOf(link("‹ " + t("Мастерская", "Workshop"), View("work"))))
             }
         }
-        if (!compact && rows.size > 5) {
-            text.appendLine("\n${offset + 1}–${minOf(rows.size, offset + 5)} / ${rows.size}")
+        if (!v.choosingRarity && pageSize != null && rows.size > pageSize) {
+            text.appendLine("\n${offset + 1}–${offset + visible.size} / ${rows.size}")
             keyboard.add(buildList {
-                if (offset > 0) add(link("‹", v.copy(offset = offset - 5)))
-                if (offset + 5 < rows.size) add(link("›", v.copy(offset = offset + 5)))
+                if (offset > 0) add(link("‹", v.copy(offset = offset - pageSize)))
+                if (offset + pageSize < rows.size) add(link("›", v.copy(offset = offset + pageSize)))
             })
         }
-        if (data.quote != null) keyboard.add(listOf(link("‹ " + t("Мастерская", "Workshop"), View("work"))))
-        if (!pick && !workshop && v.page != "keep") {
-            keyboard.add(listOf(link(t("Приманки", "Baits"), View("baits")), link(t("Рыбы", "Fish"), View("fish")),
-                link(t("Водоёмы", "Waters"), View("waters")), link(t("Удочки", "Rods"), View("rods"))))
+        if (!v.choosingRarity && v.page in listOf("baits", "fish", "waters", "rods")) {
+            keyboard.add(listOf(link(baits, View("baits")), link(fish, View("fish")),
+                link(waters, View("waters")), link(rods, View("rods"))))
         }
         synchronized(menus) { menus[token] = Menu(uid, chat, actions) }
         val markup = Json.encodeToString(InlineKeyboardMarkup(keyboard.filter { it.isNotEmpty() }))

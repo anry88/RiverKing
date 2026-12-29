@@ -1,7 +1,10 @@
 package service
 
 import db.*
+import java.text.Collator
+import java.util.Locale
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import org.jetbrains.exposed.sql.*
 import org.jetbrains.exposed.sql.transactions.transaction
 import service.FishingService.*
@@ -18,9 +21,14 @@ internal class FishingBook(private val fishing: FishingService, private val craf
     )
 
     @Serializable
+    data class Filter(val group: String, val label: String)
+
+    @Serializable
     data class Page(
         val title: String, val intro: String, val rows: List<Row>,
         val quote: CraftingService.Quote? = null,
+        val filters: List<Filter> = emptyList(),
+        @Transient val currentBait: String? = null,
     )
 
     fun page(uid: Long, key: String, batches: Int = 1): Page = transaction {
@@ -133,9 +141,21 @@ internal class FishingBook(private val fishing: FishingService, private val craf
                         val selected = if (item.id == current) " ✓" else ""
                         Row("${mark(f)} ${f.name} ×${item.qty}$selected", image = "baits/${f.code}", lureId = item.id, effectiveness = f.effectiveness)
                     }
-                })
+                }, currentBait = stock.values.flatten().firstOrNull { it.id == current }?.displayName)
             }
-            key == "fish" -> Page(fish, "", guide.fish.sortedBy { it.name }.map { species(it) })
+            key == "fish" -> {
+                val alphabet = Collator.getInstance(Locale.forLanguageTag(lang)).apply { strength = Collator.SECONDARY }
+                val rows = guide.fish.sortedWith(compareBy(alphabet) { it.name }).map { species(it) }
+                val filters = listOf(
+                    Filter(rarity("common"), t("Обычные", "Common")),
+                    Filter(rarity("uncommon"), t("Необычные", "Uncommon")),
+                    Filter(rarity("rare"), t("Редкие", "Rare")),
+                    Filter(rarity("epic"), t("Эпические", "Epic")),
+                    Filter(rarity("mythic"), t("Мифические", "Mythic")),
+                    Filter(rarity("legendary"), t("Легендарные", "Legendary")),
+                )
+                Page(fish, "", rows, filters = filters)
+            }
             key == "waters" -> Page(waters, "", guide.locations.map { site(it) })
             key == "baits" -> Page(baits, "", guide.lures.map(::bait))
             key == "rods" -> Page(t("Удочки", "Rods"), "", guide.rods.map { rod ->

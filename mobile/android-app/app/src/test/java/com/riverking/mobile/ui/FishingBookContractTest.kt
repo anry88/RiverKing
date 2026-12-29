@@ -15,6 +15,14 @@ class FishingBookContractTest {
         assertFalse(json.encodeToString(start).contains("autoCast"))
     }
 
+    @Test fun guideFiltersKeepServerOrderAndMatchSingularGroups() {
+        val page = json.decodeFromString<BookPage>("""{"title":"Рыбы","intro":"","rows":[],
+            "filters":[{"group":"Обычная","label":"Обычные"},{"group":"Редкая","label":"Редкие"}]}""")
+        assertEquals(listOf("Обычные", "Редкие"), page.filters.map { it.label })
+        assertEquals("Редкая", page.filters.last().group)
+        assertTrue(json.decodeFromString<BookPage>("""{"title":"Fish","intro":"","rows":[]}""").filters.isEmpty())
+    }
+
     @Test fun weakBaitsRemainSelectableAndOrdersUseQuotedBatches() {
         val page = json.decodeFromString<BookPage>("""{"title":"Baits","intro":"",
             "rows":[{"label":"🔴 Corn ×2","lureId":9,"effectiveness":"none"}]}""")

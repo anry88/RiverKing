@@ -611,7 +611,9 @@ async function bookFlow(browser,mini){
       if(key==='rods') return json({title:'Rods',rows:[{label:'Test rod'}]});
       if(key==='b.corn') return json({title:'Corn',intro:'Catch rarity — common, uncommon, rare.',rows:[
         {label:'🟢 Pond',target:'w.1'},{label:'🟡 Lake',target:'w.2'},{label:'🔴 Ocean',target:'w.3'}]});
-      if(key==='fish') return json({title:'Fish',rows:[{label:'Pike',target:'f.1'}]});
+      if(key==='fish') return json({title:'Fish',rows:[
+        {label:'Pike',target:'f.1',group:'Rare'},{label:'Roach',target:'f.2',group:'Common'}],
+        filters:[{group:'Common',label:'Common'},{group:'Rare',label:'Rare'}]});
       if(key==='f.1') return json({title:'Pike',intro:'Predator',rows:[
         {label:'Live bait',target:'b.live',group:'Best baits'},
         {label:'Eel strips',target:'b.eel',group:'Best baits'},
@@ -685,6 +687,10 @@ async function bookFlow(browser,mini){
     await guide.getByText('Test rod').waitFor();
     assert.equal(await guide.getByRole('heading',{name:'Rods'}).count(),0);
     await guide.getByRole('button',{name:'Fish',exact:true}).click();
+    await guide.getByText('Roach',{exact:true}).waitFor();
+    assert.deepEqual(await guide.locator('select option').allTextContents(),['All','Common','Rare']);
+    await guide.locator('select').selectOption('Rare');
+    assert.equal(await guide.getByText('Roach',{exact:true}).count(),0);
     await guide.getByText('Pike',{exact:true}).click();
     await guide.getByText('Eel strips').waitFor();
     assert.equal(await guide.getByText('Best baits',{exact:true}).count(),1);

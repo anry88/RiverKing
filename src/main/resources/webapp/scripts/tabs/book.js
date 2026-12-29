@@ -86,6 +86,7 @@ function FishingBook({me, initial='baits', onSelect, onClose, onRefresh, achieve
   }
   const button='rounded-xl px-3 min-h-[44px] bg-white/10 hover:bg-white/20 disabled:opacity-40';
   const groups=[...new Set((page?.rows||[]).map(row=>row.group).filter(Boolean))];
+  const filters=page?.filters?.length ? page.filters : groups.map(group=>({group,label:group}));
   const matches=(page?.rows||[]).filter(r=>(!group || group===r.group) &&
     (!caughtOnly || (me.caughtFishIds||[]).includes(Number(r.target?.slice(2)))) &&
     [r.label,r.detail,r.group].join(' ').toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
@@ -131,9 +132,9 @@ function FishingBook({me, initial='baits', onSelect, onClose, onRefresh, achieve
           {key==='fish' && <label className="flex gap-2 items-center min-h-[44px]">
             <input type="checkbox" checked={caughtOnly} onChange={e=>setCaughtOnly(e.target.checked)}/>
             {tr('Пойманные','Caught')}</label>}
-          {groups.length>1 && <select className="max-w-full rounded-xl bg-slate-800 px-2 min-h-[44px]" aria-label={tr('Группа','Group')}
+          {filters.length>1 && <select className="max-w-full rounded-xl bg-slate-800 px-2 min-h-[44px]" aria-label={tr('Группа','Group')}
             value={group} onChange={e=>setGroup(e.target.value)}>
-            <option value="">{tr('Все','All')}</option>{groups.map(g=><option key={g}>{g}</option>)}
+            <option value="">{tr('Все','All')}</option>{filters.map(f=><option key={f.group} value={f.group}>{f.label}</option>)}
           </select>}
         </div>}
         {!matches.length && !quote && <p>{tr('Ничего не найдено','No matches')}</p>}

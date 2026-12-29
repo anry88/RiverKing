@@ -162,12 +162,15 @@ internal fun FishingBookScreen(
                     }
                     if (searchable) OutlinedTextField(value = search, onValueChange = { search = it }, modifier = Modifier.fillMaxWidth(),
                         singleLine = true, label = { Text(t("Поиск", "Search")) })
-                    val groups = data.rows.map { it.group }.distinct().filter { it.isNotBlank() }
-                    if (searchable && (groups.size > 1 || key == "fish")) {
+                    val filters = data.filters.ifEmpty {
+                        data.rows.map { it.group }.distinct().filter { it.isNotBlank() }.map { BookFilter(it, it) }
+                    }
+                    if (searchable && (filters.size > 1 || key == "fish")) {
                         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             if (key == "fish") FilterChip(caught, { caught = !caught }, { Text(t("Пойманные", "Caught")) })
-                            (listOf("") + groups).forEach { g ->
-                                FilterChip(group == g, { group = g }, { Text(g.ifEmpty { t("Все", "All") }) })
+                            FilterChip(group.isEmpty(), { group = "" }, { Text(t("Все", "All")) })
+                            filters.forEach { filter ->
+                                FilterChip(group == filter.group, { group = filter.group }, { Text(filter.label) })
                             }
                         }
                     }

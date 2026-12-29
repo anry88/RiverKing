@@ -228,34 +228,73 @@ class AuthRoutesTest {
         val fishing = FishingService()
         val stock = fishing.listLures(uid).filter { it.qty > 0 }
         book.show(uid, 15, "en", "pick")
-        val choices = responses.last().second.inline_keyboard.map { it.single() }
+        fun buttons() = responses.last().second.inline_keyboard
+        fun text() = responses.last().first
+        fun checkBack() = assertEquals("‹ Back", buttons().single().single().text)
+        val choices = buttons().flatten()
         assertEquals(stock.size, choices.size)
-        assertTrue(choices.all { "×" in it.text && it.text.take(2) in listOf("🟢", "🟡", "🔴") })
-        assertEquals("Baits", responses.last().first.trim())
+        assertTrue(buttons().all { it.size in 1..2 })
+        assertTrue(choices.all { "×" in it.text && it.text.take(2) in listOf("🟢", "🟡", "🔴") && it.text in text() })
+        assertTrue(text().startsWith("Current bait: ") && "Choose a bait:" in text())
         press(token("Maggot"))
-        assertTrue(responses.last().second.inline_keyboard.flatten().single { "Maggot" in it.text }.text.endsWith("✓"))
+        assertTrue("Current bait: Maggot" in text())
+        assertTrue(buttons().flatten().single { "Maggot" in it.text }.text.endsWith("✓"))
         book.show(uid, 15, "en", "waters")
-        val waters = responses.last().second.inline_keyboard.dropLast(1)
-        assertTrue(waters.size > 5)
-        assertEquals("Waters", responses.last().first.trim())
-        press(token(waters.first().single().text))
-        val baits = responses.last().second.inline_keyboard.dropLast(1)
-        assertEquals(28, baits.size)
-        assertTrue(baits.all { it.single().text.take(2) in listOf("🟢", "🟡", "🔴") })
+        val waters = buttons().dropLast(1)
+        assertTrue(waters.first().size == 2 && waters.flatten().size > 5)
+        assertTrue("Choose a fishing spot" in text())
+        press(token(waters.first().first().text))
+        checkBack()
+        assertEquals(28, text().lines().count { it.take(2) in listOf("🟢", "🟡", "🔴") })
+        press(token("‹ Back"))
+        assertEquals(waters.flatten().map { it.text }, buttons().dropLast(1).flatten().map { it.text })
         book.show(uid, 15, "en", "baits")
-        assertTrue(responses.last().second.inline_keyboard.flatten().any { "Basic" in it.text })
-        book.show(uid, 15, "en", "b.sweet_corn")
-        assertTrue("Catch rarity" in responses.last().first && "Possible catch" !in responses.last().first)
-        assertTrue(responses.last().second.inline_keyboard.dropLast(1).all { it.single().text.take(2) in listOf("🟢", "🟡", "🔴") })
+        val catalog = mutableListOf<String>()
+        for (count in listOf(10, 10, 8)) {
+            val page = buttons().dropLast(2)
+            assertTrue(page.all { it.size == 2 })
+            val labels = page.flatten().map { it.text }
+            assertEquals(count, labels.size)
+            assertTrue(labels.all { it in text() && "Basic" !in it && "Crafted" !in it })
+            assertTrue("Crafted" in text() && "Filter" !in buttons().flatten().joinToString { it.text })
+            catalog.addAll(labels)
+            if (count == 10) press(token("›"))
+        }
+        assertEquals(28, catalog.distinct().size)
+        val thirdPage = text()
+        press(token(catalog.last()))
+        checkBack()
+        assertTrue("Catch rarity" in text() && "Possible catch" !in text() && "🟢" in text())
+        press(token("‹ Back"))
+        assertEquals(thirdPage, text())
+        press(token("Rods"))
+        assertEquals(4, text().lines().count { it == "Bonus — Halves the base chance of escape" })
+        press(token("Fish"))
+        press(token("Rarity"))
+        assertEquals(listOf("All", "Common", "Uncommon", "Rare", "Epic", "Mythic", "Legendary", "‹ Back"),
+            buttons().flatten().map { it.text })
+        press(token("Common"))
+        assertTrue(buttons().drop(1).take(5).all { it.size == 2 })
+        press(token("›"))
+        val filteredPage = text()
+        val firstFish = buttons()[1].first().text
+        assertTrue(firstFish.first().isLetter() && "$firstFish · Common" in text())
+        press(token(firstFish))
+        checkBack()
+        press(token("‹ Back"))
+        assertEquals(filteredPage, text())
+        assertTrue("Common" in buttons().first().single().text)
         val fish = fishing.guide("en", includeEvents = true).fish.first { species ->
-            species.preferences.any { !it.allowed } && species.preferences.any { it.role == "alternatives" }
+            species.locations.isNotEmpty() && species.preferences.any { !it.allowed } && species.preferences.any { it.role == "alternatives" }
         }
         book.show(uid, 15, "en", "f.${fish.id}")
         val (description, menu) = responses.last()
         assertEquals(1, description.lines().count { it == "Best baits" })
         assertTrue(listOf("Crafted", "Basic", "Preferred", "Alternatives", "rarity range").none { it in description })
         assertEquals(fish.preferences.filter { it.allowed && it.role == "preferred" }.map { it.name },
-            menu.inline_keyboard.dropLast(1).map { it.single().text }.filterNot { it.startsWith("📍") })
+            description.substringAfter("Best baits\n").substringBefore("\n\nWaters").trim().lines())
+        assertEquals(fish.locations, description.substringAfter("\n\nWaters\n").trim().lines())
+        assertEquals("‹ Back", menu.inline_keyboard.single().single().text)
         book.show(uid, 15, "en", "keep")
         assertTrue(responses.last().second.inline_keyboard.isEmpty())
         assertEquals(2, Regex("Freshwater").findAll(responses.last().first).count())
@@ -317,7 +356,14 @@ class AuthRoutesTest {
         val colors = locations.map { listOf("🟢", "🟡", "🔴").indexOf(it.getValue("label").jsonPrimitive.content.take(2)) }
         assertTrue(-1 !in colors && colors == colors.sorted())
         assertEquals(batch, book("r.${batch["lureId"]}").getValue("quote"))
-        val fishKey = book("fish").getValue("rows").jsonArray.first().jsonObject.getValue("target").jsonPrimitive.content
+        val fishPage = book("fish")
+        assertEquals(listOf("Обычные", "Необычные", "Редкие", "Эпические", "Мифические", "Легендарные"),
+            fishPage.getValue("filters").jsonArray.map { it.jsonObject.getValue("label").jsonPrimitive.content })
+        val species = fishPage.getValue("rows").jsonArray.map { it.jsonObject }
+        val names = species.map { it.getValue("label").jsonPrimitive.content }
+        val ruffe = names.indexOfFirst { it.startsWith("Ёрш") }
+        assertTrue(ruffe > 0 && names.take(ruffe).any { it.startsWith("А") } && names.drop(ruffe).any { it.startsWith("К") })
+        val fishKey = species.first().getValue("target").jsonPrimitive.content
         val recommendations = book(fishKey).getValue("rows").jsonArray.map { it.jsonObject }
             .filter { it["target"]?.jsonPrimitive?.content?.startsWith("b.") == true }
         assertEquals(2, recommendations.size)

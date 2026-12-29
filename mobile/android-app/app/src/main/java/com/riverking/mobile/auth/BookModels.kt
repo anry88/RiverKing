@@ -15,9 +15,13 @@ data class BatchQuote(
 )
 
 @Serializable
+data class BookFilter(val group: String, val label: String)
+
+@Serializable
 data class BookPage(
     val title: String, val intro: String, val rows: List<BookRow>,
     val quote: BatchQuote? = null,
+    val filters: List<BookFilter> = emptyList(),
 )
 
 @Serializable
