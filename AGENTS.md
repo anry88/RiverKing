@@ -84,6 +84,9 @@ AI-oriented repository guide for coding assistants and code-review tools.
 8. If the task touches frontend behavior, inspect both `src/main/resources/webapp/scripts/app.jsx` and the relevant `tabs/*.js` file.
 9. If the task touches bot behavior, inspect both `BotRoutes.kt` and `TelegramBot.kt`.
 
+The [closed HDC test](docs/bait-crafting/staging.md) uses @PoGoVoteBot, a separate
+PostgreSQL database and an explicit Telegram ID list. Keep gameplay-stub outside this deployment.
+
 ## Mandatory Git Workflow
 
 Owner exception for RIV-27 and its Bait & Crafting subtasks only. Work and commit in

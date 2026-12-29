@@ -27,6 +27,9 @@ object DB {
     var baitFishingEnabled = false
         private set
     @Volatile
+    var baitTesterIds: Set<Long>? = null
+        private set
+    @Volatile
     var hasBaitSchema = false
         private set
 
@@ -156,14 +159,19 @@ object DB {
                 // Pre-upgrade plans can still finish after the feature is switched off.
                 SchemaUtils.create(KeepnetCatchCredits)
             }
+            if (env.baitTesterIds != null) {
+                Locations.update({ Locations.specialEventId.isNull() }) { it[unlockKg] = 0.0 }
+            }
             hasBaitSchema = BaitActiveCasts.exists()
         }
+        baitTesterIds = env.baitTesterIds
         baitFishingEnabled = env.baitFishingEnabled
         baitCatalogEnabled = (env.baitCatalogEnabled || env.baitFishingEnabled)
     }
 
     @Synchronized
     fun close() {
+        baitTesterIds = null
         baitFishingEnabled = false
         hasBaitSchema = false
         baitCatalogEnabled = false

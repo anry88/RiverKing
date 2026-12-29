@@ -582,6 +582,42 @@ class AuthRoutesTest {
     }
 
     @Test
+    fun `closed bait test admits only listed Telegram ids and grants the starter balance once`() = testApplication {
+        val env = baitDatabase.configure(testEnv("closed-bait")).copy(
+            botToken = "telegram-test-token", devMode = false, baitFishingEnabled = true, baitTesterIds = setOf(777L, 778L)
+        )
+        application { installAuthTestModule(env) }
+        suspend fun login(id: Long) = client.post("/api/auth/telegram?profile=1") {
+            header("Telegram-Init-Data", signedTelegramInitData(env.botToken, """{"id":$id,"first_name":"Test"}"""))
+        }
+        assertEquals(HttpStatusCode.Forbidden, login(779).status)
+        assertEquals(HttpStatusCode.Forbidden, client.get("/api/me").status)
+        assertEquals(HttpStatusCode.Forbidden, client.post("/api/auth/password/register").status)
+        assertEquals(HttpStatusCode.Forbidden, client.post("/api/create-invoice").status)
+        for (id in env.baitTesterIds!!) {
+            val response = login(id)
+            val profile = json.parseToJsonElement(response.bodyAsText()).jsonObject
+            val cookie = assertNotNull(response.headers[HttpHeaders.SetCookie]).substringBefore(';')
+            val shop = client.get("/api/shop") { header(HttpHeaders.Cookie, cookie) }
+            assertEquals(HttpStatusCode.OK, shop.status)
+            assertTrue(!shop.bodyAsText().contains("autofish"))
+            assertEquals("100000", profile.getValue("coins").jsonPrimitive.content)
+            assertEquals(false, profile.getValue("autoFish").jsonPrimitive.boolean)
+            val locations = profile.getValue("locations").jsonArray
+            assertTrue(locations.size > 1 && locations.all { it.jsonObject.getValue("unlocked").jsonPrimitive.boolean })
+        }
+        transaction {
+            assertEquals(2L, Users.selectAll().count())
+            Users.update({ Users.tgId eq 777L }) { it[coins] = 123L }
+        }
+        val fishing = FishingService()
+        fishing.buyPackage(fishing.ensureUserByTgId(777L), "autofish")
+        val again = json.parseToJsonElement(login(777).bodyAsText()).jsonObject
+        assertEquals(false, again.getValue("autoFish").jsonPrimitive.boolean)
+        assertEquals("123", again.getValue("coins").jsonPrimitive.content)
+    }
+
+    @Test
     fun `telegram auth stores shared user session cookie`() = testApplication {
         val env = testEnv("telegram-auth-routes").copy(
             botToken = "telegram-test-token",

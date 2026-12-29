@@ -49,6 +49,7 @@ data class Env(
     val durableFishingWebEnabled: Boolean = false,
     val baitCatalogEnabled: Boolean = false,
     val baitFishingEnabled: Boolean = false,
+    val baitTesterIds: Set<Long>? = null,
 ) {
     companion object {
         private const val DEFAULT_ITCH_PROJECT_URL = "https://anry88.itch.io/river-king"
@@ -152,11 +153,22 @@ data class Env(
                     configuredValue("AUTH_LOGIN_MAX_ATTEMPTS")?.toIntOrNull()?.coerceIn(1, 1_000) ?: 10,
                 authLoginWindowMinutes =
                     configuredValue("AUTH_LOGIN_WINDOW_MINUTES")?.toLongOrNull()?.coerceIn(1L, 1_440L) ?: 15L,
+                baitTesterIds = (System.getenv("BAIT_TESTER_IDS") ?: props.getProperty("BAIT_TESTER_IDS"))?.split(',')?.map {
+                    it.trim().toLong().also { id -> require(id > 0) }
+                }?.toSet(),
                 baitFishingEnabled = environmentOverrideValue("BAIT_FISHING_ENABLED").equals("true", ignoreCase = true),
                 baitCatalogEnabled = environmentOverrideValue("BAIT_CATALOG_ENABLED").equals("true", ignoreCase = true),
                 durableFishingWebEnabled = configuredValue("DURABLE_FISHING_WEB_ENABLED").equals("true", ignoreCase = true),
                 telegramDirectPrivateAppButton = configuredValue("TELEGRAM_DIRECT_PRIVATE_APP_BUTTON").equals("true", ignoreCase = true),
-            )
+            ).also { env ->
+                if (env.baitTesterIds != null || env.dbUrl.substringBefore('?').endsWith("/riverking_bait_test")) {
+                    require(!env.baitTesterIds.isNullOrEmpty()) { "Closed test requires BAIT_TESTER_IDS" }
+                    require(!env.devMode && env.baitFishingEnabled && env.botName.equals("PoGoVoteBot", true))
+                    require(env.dbUrl.substringBefore('?').endsWith("/riverking_bait_test")) {
+                        "Closed test requires its own riverking_bait_test database"
+                    }
+                }
+            }
         }
 
         private fun loadProperties(path: String, props: Properties): Boolean {

@@ -4,6 +4,8 @@ This directory contains the entry points and Ktor HTTP routes. Use the file list
 
 ## Server and plugins
 
+- [Closed HDC test](../../../../docs/bait-crafting/staging.md) uses `BAIT_TESTER_IDS` only with the dedicated `riverking_bait_test` database and @PoGoVoteBot. It limits login to Telegram and payments to in-game coins.
+
 - [FishingBook](../../../../docs/bait-crafting/clients.md) serves authenticated GET `/api/fishing/book` behind the bait fishing flag. FishingBookBot binds Telegram menu actions to a player and chat.
 - [Crafting](../../../../docs/bait-crafting/crafting.md) uses authenticated GET `/api/crafting/recipes` and POST `/api/crafting/preview` and `/api/crafting/execute` with `BAIT_FISHING_ENABLED`.
 

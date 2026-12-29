@@ -340,7 +340,10 @@ class FishingService(
         val source = normalizeRegistrationSource(
             registrationSource ?: refToken ?: if (tgId != null) "telegram" else "direct"
         )
+        val testers = DB.baitTesterIds
+        if (testers != null) require(tgId != null && tgId in testers)
         val newId = Users.insertAndGetId {
+            if (testers != null) it[Users.coins] = 100_000L
             it[Users.tgId] = tgId
             it[level] = 1
             it[xp] = 0
@@ -1710,6 +1713,8 @@ class FishingService(
     fun buyPackage(userId: Long, packageId: String): Pair<List<LureDTO>, Long?> = transaction {
         val row = Users.select { Users.id eq userId }.forUpdate().single()
         if (packageId == "autofish" || packageId == "autofish_week") {
+            // In a closed test even achievement prizes must not activate auto-fishing.
+            if (DB.baitTesterIds != null) return@transaction Pair(emptyList(), null)
             val cur = row[Users.autoFishUntil]
             val base = if (cur != null && cur.isAfter(Instant.now())) cur else Instant.now()
             val newUntil = if (packageId == "autofish") {

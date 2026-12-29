@@ -207,6 +207,17 @@ fun Application.apiRoutes(
     // Log only a method and a path label; never read request bodies, headers or query values for telemetry.
     intercept(ApplicationCallPipeline.Plugins) {
         val path = call.request.path()
+        if (env.baitTesterIds != null && path.startsWith("/api/") && path != "/api/auth/telegram") {
+            val paidShop = call.request.httpMethod == HttpMethod.Post &&
+                path.startsWith("/api/shop/") && !path.endsWith("/coins")
+            if (path.startsWith("/api/auth/") || path == "/api/create-invoice" || paidShop ||
+                call.sessions.get<AppSession>() == null
+            ) {
+                call.respond(HttpStatusCode.Forbidden)
+                finish()
+                return@intercept
+            }
+        }
         val telemetryPath = authSafeTelemetryPath(path)
         val method = call.request.httpMethod.value
         val trackRequest = path != "/metrics"
@@ -811,10 +822,15 @@ fun Application.apiRoutes(
         // back to an AppSession cookie: a shared cookie jar (Telegram Web on
         // desktop) must not make the site act as a different profile.
         if (!browserClient) {
-            sessions.get<AppSession>()?.userId?.let {
-                return AuthContext(onDb { fishing.touchAuthenticatedUserById(it) }, AuthChannel.TELEGRAM_MINI_APP)
+            sessions.get<AppSession>()?.userId?.let { uid ->
+                env.baitTesterIds?.let { testers ->
+                    val tgId = onDbTransaction { Users.select { Users.id eq uid }.singleOrNull()?.get(Users.tgId) }
+                    if (tgId == null || tgId !in testers) return null
+                }
+                return AuthContext(onDb { fishing.touchAuthenticatedUserById(uid) }, AuthChannel.TELEGRAM_MINI_APP)
             }
         }
+        if (env.baitTesterIds != null) return null
         resolveBrowserSession(env, browserSessions)?.let { resolved ->
             return AuthContext(onDb { fishing.touchAuthenticatedUserById(resolved.userId) }, AuthChannel.BROWSER)
         }
@@ -903,6 +919,7 @@ fun Application.apiRoutes(
 
         val paymentMethods = buildList {
             add("coins")
+            if (env.baitTesterIds != null) return@buildList
             if (authContext.channel == AuthChannel.TELEGRAM_MINI_APP || authContext.channel == AuthChannel.DEV) {
                 add("telegram_stars")
             }
@@ -1203,6 +1220,9 @@ fun Application.apiRoutes(
                 TgWebAppAuth.verifyAndExtractUser(initData, env.botToken)
             } catch (_: Exception) {
                 return@post call.respond(HttpStatusCode.Unauthorized, "bad initData")
+            }
+            if (env.baitTesterIds != null && tgUser.id !in env.baitTesterIds) {
+                return@post call.respond(HttpStatusCode.Forbidden)
             }
             val startParam = TgWebAppAuth.extractStartParam(initData)
             val ref = call.request.queryParameters["ref"] ?: startParam
@@ -1902,7 +1922,7 @@ fun Application.apiRoutes(
         get("/api/shop") {
             val auth = call.authContext() ?: return@get call.respond(HttpStatusCode.Unauthorized)
             val uid = auth.userId
-            val browserCatalog = auth.channel == AuthChannel.BROWSER
+            val browserCatalog = auth.channel == AuthChannel.BROWSER || env.baitTesterIds != null
             val language = onDbTransaction { Users.select { Users.id eq uid }.single()[Users.language] }
             val autoUntil = onDbTransaction { Users.select { Users.id eq uid }.single()[Users.autoFishUntil] }
             val lockedRodCodes = onDb { fishing.listRods(uid) }.filterNot { it.unlocked }.map { it.code }.toSet()
@@ -2672,5 +2692,5 @@ fun Application.apiRoutes(
         }
     }
 
-    browserRoutes(env, fishing, browserSessions) { tryStartupProfile(AuthContext(it, AuthChannel.BROWSER)) }
+    if (env.baitTesterIds == null) browserRoutes(env, fishing, browserSessions) { tryStartupProfile(AuthContext(it, AuthChannel.BROWSER)) }
 }

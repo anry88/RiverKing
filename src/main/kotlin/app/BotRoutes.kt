@@ -238,6 +238,14 @@ fun Application.botRoutes(env: Env) {
                 return@post call.respond(HttpStatusCode.OK)
             }
 
+            env.baitTesterIds?.let { testers ->
+                val sender = update.callbackQuery?.from ?: update.message?.from
+                val chat = update.callbackQuery?.message?.chat ?: update.message?.chat
+                if (sender == null || sender.id !in testers || chat?.id != sender.id ||
+                    update.message?.successfulPayment != null || update.preCheckoutQuery != null || update.inlineQuery != null
+                ) return@post call.respond(HttpStatusCode.OK)
+            }
+
             update.inlineQuery?.let { iq ->
                 val from = iq.from
                 val uid = fishing.ensureUserByTgId(
@@ -2530,6 +2538,12 @@ fun Application.botRoutes(env: Env) {
                         }
                         val uid = ensureUserId(from, registrationSource = payload ?: "telegram") ?: return false
                         val lang = fishing.userLanguage(uid)
+                        if (env.baitTesterIds != null) {
+                            val button = if (lang == "ru") "Открыть игру" else "Open game"
+                            trySend(chatId, "River King · Bait & Crafting",
+                                startAppButtonMarkup(button, env.botName, env.publicBaseUrl, true), replyTo)
+                            return true
+                        }
                         val androidLine = if (lang == "ru") {
                             if (env.itchProjectUrl.isNotBlank()) {
                                 "Есть и Android-версия — ссылка на itch.io ниже."
@@ -3390,7 +3404,8 @@ Available commands:
                         val uid = ensureUserId(from) ?: return false
                         val lang = fishing.userLanguage(uid)
                         logCommandMetric("shop", mapOf("action" to "show"), source)
-                        sendShopMenu(uid, chatId, lang, replyToMessageId = replyTo)
+                        if (env.baitTesterIds != null) sendCoinShopMenu(uid, chatId, lang, replyToMessageId = replyTo)
+                        else sendShopMenu(uid, chatId, lang, replyToMessageId = replyTo)
                         return true
                     }
                     "/coin_shop" -> {
@@ -3401,6 +3416,7 @@ Available commands:
                         return true
                     }
                     "/buy" -> {
+                        if (env.baitTesterIds != null) return true
                         val buyerTgId = from?.id ?: return false
                         val uid = ensureUserId(from) ?: return false
                         val lang = fishing.userLanguage(uid)

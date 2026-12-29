@@ -43,7 +43,7 @@ fun main() {
         apiRoutes(env)
 
         // Admin API
-        adminApiRoutes(env)
+        if (env.baitTesterIds == null) adminApiRoutes(env)
 
         // Public support and policy pages
         publicPagesRoutes(env)
@@ -135,7 +135,7 @@ fun main() {
             }
             get("/") {
                 val params = call.request.rawQueryParameters
-                params["tgId"]?.toLongOrNull()?.let { tgId ->
+                if (env.baitTesterIds == null) params["tgId"]?.toLongOrNull()?.let { tgId ->
                     try {
                         val lang = DbExecution.blocking {
                             val userId = fishing.ensureUserByTgId(tgId)
