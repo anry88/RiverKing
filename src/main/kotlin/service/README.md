@@ -3,7 +3,7 @@
 Services encapsulate business logic and database access through Exposed. Below are the key classes and the main functions most frequently called by routes and background tasks.
 
 ## FishingService
-The current guide lists legacy lures only. With the experimental bait catalog enabled, SpecialEventService validates event species against the server matrix and binds the event biome. See [RIV-31](../../../../docs/bait-crafting/catalog-schema.md).
+The default guide lists legacy lures only. With `BAIT_FISHING_ENABLED`, BaitResolver supplies probabilities to both FishingService and BaitGuide. See [RIV-32](../../../../docs/bait-crafting/cast-plan.md) for timers, recovery and outcomes. With the experimental bait catalog enabled, SpecialEventService validates event species against the server matrix and binds the event biome. See [RIV-31](../../../../docs/bait-crafting/catalog-schema.md).
 Manages the player lifecycle and fishing process.
 - The player and admin APIs use `CastZoneCodec.forRegularLocation` for ordinary fishing scenes. Igapó has a default polygon in full-image coordinates. A saved admin polygon takes precedence. Clearing it restores the default.
 - **Initialization and profile:** `createUser`, `ensureUserById`, and `ensureUserByTgId` manage shared player records; `setNickname`, `setLanguage`, `userLanguage`, and `displayName` update profile data.

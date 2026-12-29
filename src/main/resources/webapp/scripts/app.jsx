@@ -747,6 +747,8 @@ function App(){
   }, [t]);
   const [autoCast,setAutoCast] = React.useState(()=>{ try{ return localStorage.getItem('autoCast')==='1'; }catch(e){ return false; }});
   const autoCastRef = React.useRef(autoCast);
+  const nextAutoCastRef = React.useRef(null);
+  nextAutoCastRef.current = ()=>cast(true);
   const autoCastTimeoutRef = React.useRef(null);
   const lureSelectingRef = React.useRef(false);
   const proFishingMode = true;
@@ -1104,7 +1106,7 @@ function App(){
         setResult({...result.catch,coins:result.coins??0,todayCoins:result.todayCoins,
           totalCoins:result.totalCoins,animationId:++catchAnimationIdRef.current});
       }else if(!result.caught){
-        setError(t('fishEscaped'));
+        setError(t(result.outcome==='NO_BITE'?'noBite':result.outcome==='CANCELLED'?'castReturned':'fishEscaped'));
       }
       reloadProfile();
     };
@@ -1120,10 +1122,11 @@ function App(){
           try{
             const path = '/api/fishing/v2/'+encodeURIComponent(pending?.castId ?? interruptedCastId);
             const options = {credentials:'include',cache:'no-store',signal:attempt.signal};
-            if(pending){
+            if(pending || me.capabilities?.serverBites){
               const r = await fetch(path,options);
               if(r.ok) observed=await r.json();
               else if(r.status===404){
+                if(!pending){ reloadProfile(); return; }
                 forgetPendingFinish(owner,pending.castId);
                 pending=null;
                 continue;
@@ -1145,7 +1148,20 @@ function App(){
             signal.removeEventListener('abort',abort);
           }
           if(signal.aborted) return;
-          if(observed && observed.castId===pending.castId){
+          if(!pending && observed?.castId===interruptedCastId){
+            if(observed.phase==='finalized') show(observed.result);
+            else if((observed.phase==='waiting' && observed.plan) || (observed.phase==='hooked' && observed.hook)){
+              durableCastIdRef.current=interruptedCastId;
+              castingRef.current=true;
+              setCasting(true);
+              setFishingRecovery(false);
+              setCurrentCastSpot({...randomProFishingCastSpot(),lureId:me.currentLureId});
+              if(observed.phase==='waiting') await waitForCast(observed.plan,signal);
+              else startTapChallenge(0,observed.hook.challenge,observed.hook.hookedFish);
+            }else reloadProfile();
+            return;
+          }
+          if(observed && observed.castId===pending?.castId){
             if(observed.phase==='finalized' && observed.result){
               forgetPendingFinish(owner,pending.castId);
               show(observed.result);
@@ -1834,7 +1850,7 @@ function App(){
       startCastCooldown();
       resetTapState();
       if(caught && autoCastRef.current && autoFishActive){
-        autoCastTimeoutRef.current = setTimeout(()=>cast(true), CAST_READY_DELAY_MS);
+        autoCastTimeoutRef.current = setTimeout(()=>nextAutoCastRef.current(), CAST_READY_DELAY_MS);
       }
     }
   }
@@ -1904,7 +1920,7 @@ function App(){
     setBaitsOpen(false);
     setRodsOpen(false);
     const castContext = catchArtContextRef.current;
-    let fishArtHint;
+    let fishArtHint,plan;
     firstCastPendingRef.current = true;
     deferStartupAlertsRef.current?.();
     try{
@@ -1915,7 +1931,8 @@ function App(){
       }
       if(!('currentLureId' in data)) throw new Error('fishing_unconfirmed');
       const {currentLureId, catchArtHint} = data;
-      if(currentLureId!==curId) stopAutoCast();
+      plan=data;
+      if(currentLureId!==curId && (data.hasBite==null || currentLureId==null)) stopAutoCast();
       fishArtHint = catchArtHint;
       setMe(p=>({
         ...p,
@@ -1940,9 +1957,29 @@ function App(){
     setCasting(true);
     setResult(null);
     if(castContext) scheduleCatchArt(fishArtHint, castContext);
-    const wait = 5 + Math.floor(Math.random()*26);
+    await waitForCast(plan);
+  }
+
+  async function waitForCast(plan,signal){
+    const id = durableCastIdRef.current;
+    const wait = plan.waitSeconds ?? (5 + Math.floor(Math.random()*26));
     waitRef.current = wait;
-    await new Promise(r=>setTimeout(r, wait*1000));
+    await new Promise(r=>setTimeout(r, plan.remainingMillis ?? wait*1000));
+    if(signal?.aborted || id!==durableCastIdRef.current) return;
+    if(plan.hasBite===false){
+      durableCastIdRef.current=null;
+      setMe(p=>p?.activeFishingCastId===id ? {...p,activeFishingCastId:null} : p);
+      setError(t('noBite'));
+      castingRef.current=false;
+      setCasting(false);
+      setCurrentCastSpot(null);
+      startCastCooldown();
+      resetTapState();
+      if(autoCastRef.current && me.autoFish){
+        autoCastTimeoutRef.current=setTimeout(()=>nextAutoCastRef.current(), CAST_READY_DELAY_MS);
+      }
+      return;
+    }
     biteTimeRef.current = Date.now();
     setBiting(true);
     bitingRef.current = true;
@@ -1968,7 +2005,8 @@ function App(){
       setMe(p=>({...p, autoFish:data.autoFish}));
       if(!data.autoFish) setAutoCast(false);
       if(!data.success){
-        setError(t('fishEscaped'));
+        if(data.outcome==='CANCELLED') reloadProfile();
+        setError(t(data.outcome==='CANCELLED'?'castReturned':'fishEscaped'));
         castingRef.current = false;
         setCasting(false);
         setCurrentCastSpot(null);

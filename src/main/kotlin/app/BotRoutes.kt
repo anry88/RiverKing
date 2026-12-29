@@ -766,12 +766,24 @@ fun Application.botRoutes(env: Env) {
                 val completionResult = CompletableDeferred<Boolean>()
                 val job = castScope.launch {
                     var success = true
-                    val waitSeconds = 5 + Random.nextInt(26)
+                    val waitSeconds = startRes.waitSeconds ?: (5 + Random.nextInt(26))
                     delay(waitSeconds * 1000L)
                     try {
+                        val id = startRes.castId?.let(java.util.UUID::fromString)
+                        if (startRes.hasBite == false) {
+                            fishing.finishEmptyBotCast(uid, requireNotNull(id))
+                            trySend(chatId, if (lang == "ru") "Нет поклёвки." else "No bite.", replyToMessageId = replyTo)
+                            logCommandMetric("cast", mapOf("result" to "no_bite"), source)
+                            return@launch
+                        }
                         val escapeInfo = fishing.locationEscapeChance(uid)
                         val extraEscapeChance = if (escapeInfo.rodBonusMultiplier < 1.0) 0.05 else 0.10
-                        val hookRes = fishing.hook(uid, waitSeconds, 0.0, extraEscapeChance)
+                        val hookRes = fishing.hook(uid, waitSeconds, 0.0, extraEscapeChance, castId = id)
+                        if (hookRes.outcome == "CANCELLED") {
+                            trySend(chatId, if (lang == "ru") "Заброс отменён. Приманка возвращена." else "Cast cancelled. Bait returned.", replyToMessageId = replyTo)
+                            success = false
+                            return@launch
+                        }
                         if (!hookRes.success) {
                             val escapedText = if (lang == "ru") "Рыба сорвалась!" else "The fish got away!"
                             trySend(chatId, escapedText, replyToMessageId = replyTo)
@@ -782,7 +794,7 @@ fun Application.botRoutes(env: Env) {
                             )
                             return@launch
                         }
-                        val castRes = fishing.cast(uid, waitSeconds, 0.0, true)
+                        val castRes = fishing.cast(uid, waitSeconds, 0.0, true, castId = id)
                         val catch = castRes.catch
                         if (catch == null) {
                             val escapedText = if (lang == "ru") "Рыба сорвалась!" else "The fish got away!"
@@ -919,7 +931,9 @@ fun Application.botRoutes(env: Env) {
                     } catch (e: Exception) {
                         success = false
                         log.error("cast command failed uid={} chatId={} source={}", uid, chatId, source, e)
-                        fishing.resetCasting(uid)
+                        val failedId = startRes.castId
+                        if (failedId != null) fishing.cancelFailedPlan(uid, java.util.UUID.fromString(failedId))
+                        else fishing.resetCasting(uid)
                         val errorText = if (lang == "ru") {
                             "Произошла ошибка во время заброса. Попробуй снова."
                         } else {

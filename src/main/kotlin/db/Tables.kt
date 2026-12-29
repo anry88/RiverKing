@@ -23,6 +23,13 @@ object DB {
     var baitCatalogEnabled = false
         private set
 
+    @Volatile
+    var baitFishingEnabled = false
+        private set
+    @Volatile
+    var hasBaitSchema = false
+        private set
+
     private var dataSource: HikariDataSource? = null
 
     @Synchronized
@@ -73,7 +80,7 @@ object DB {
             setupConnection = { connection ->
                 if (isSqlite) {
                     connection.createStatement().use { stmt ->
-                        if (env.baitCatalogEnabled) stmt.execute("PRAGMA foreign_keys=ON")
+                        if ((env.baitCatalogEnabled || env.baitFishingEnabled)) stmt.execute("PRAGMA foreign_keys=ON")
                         stmt.execute("PRAGMA journal_mode=WAL")
                         stmt.execute("PRAGMA synchronous=NORMAL")
                         stmt.execute("PRAGMA busy_timeout=10000")
@@ -143,13 +150,17 @@ object DB {
             backfillLastSeenAt()
             sanitizeExistingNicknames()
             backfillTelegramIdentities()
-            if (env.baitCatalogEnabled) BaitCatalog.install()
+            if ((env.baitCatalogEnabled || env.baitFishingEnabled)) BaitCatalog.install()
+            hasBaitSchema = BaitActiveCasts.exists()
         }
-        baitCatalogEnabled = env.baitCatalogEnabled
+        baitFishingEnabled = env.baitFishingEnabled
+        baitCatalogEnabled = (env.baitCatalogEnabled || env.baitFishingEnabled)
     }
 
     @Synchronized
     fun close() {
+        baitFishingEnabled = false
+        hasBaitSchema = false
         baitCatalogEnabled = false
         TransactionManager.defaultDatabase?.let { TransactionManager.closeAndUnregister(it) }
         dataSource?.close()

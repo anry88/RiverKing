@@ -84,6 +84,9 @@ data class StartCastResultDto(
     val recommendedRodUnlocked: Boolean? = null,
     val recommendedRodPriceStars: Int? = null,
     val recommendedRodPackId: String? = null,
+    val hasBite: Boolean? = null,
+    val waitSeconds: Int? = null,
+    val remainingMillis: Long? = null,
 )
 
 @Serializable
@@ -104,6 +107,7 @@ data class HookResultDto(
     val autoFish: Boolean,
     val hookedFish: HookedFishDto? = null,
     val challenge: HookChallengeDto? = null,
+    val outcome: String? = null,
 )
 
 @Serializable
@@ -135,6 +139,7 @@ internal data class DurableFishingStateDto(
     val phase: String,
     val result: CastResultDto? = null,
     val hook: HookResultDto? = null,
+    val plan: StartCastResultDto? = null,
 )
 
 @Serializable
@@ -188,6 +193,7 @@ data class CastResultDto(
     val achievements: List<AchievementUnlockDto> = emptyList(),
     val questUpdates: List<QuestUpdateDto> = emptyList(),
     val questProgressChanged: Boolean = false,
+    val outcome: String? = null,
 )
 
 @Serializable

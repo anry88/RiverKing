@@ -139,6 +139,7 @@ data class MeResponseDto(
     val dailyRewards: List<List<DailyRewardItemDto>> = emptyList(),
     val autoFish: Boolean = false,
     val capabilities: MeCapabilitiesDto = MeCapabilitiesDto(),
+    val activeFishingCastId: String? = null,
 )
 
 data class StoredSession(

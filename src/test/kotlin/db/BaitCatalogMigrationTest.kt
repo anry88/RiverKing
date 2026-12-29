@@ -194,10 +194,14 @@ class BaitCatalogMigrationTest {
             val location = Locations.selectAll().where { Locations.specialEventId eq event }.single()[Locations.id]
             val corn = Lures.selectAll().where { Lures.code eq "sweet_corn" }.single()[Lures.id].value
             val live = Lures.selectAll().where { Lures.code eq "live_minnow" }.single()[Lures.id].value
-            assertTrue(BaitCatalog.pool(location.value, corn).isEmpty())
-            assertEquals(trophy, BaitCatalog.pool(location.value, live).single().fishId)
+            fun pool(site: Long, lureId: Long): List<BaitCatalog.Candidate> {
+                val resolver = service.BaitResolver(listOf(site))
+                return resolver.candidates(site, resolver.lures.single { it.id == lureId })
+            }
+            assertTrue(pool(location.value, corn).isEmpty())
+            assertEquals(trophy, pool(location.value, live).single().fishId)
             val pond = Locations.selectAll().where { Locations.name eq "Пруд" }.single()[Locations.id]
-            val recommendations = BaitCatalog.pool(pond.value, corn).filter { it.recommended }
+            val recommendations = pool(pond.value, corn).filter { it.recommended }
             assertTrue(recommendations.isNotEmpty())
             assertTrue(recommendations.all { it.rarity in listOf("common", "uncommon", "rare") })
             assertContains(LocationBiomes.selectAll().where { LocationBiomes.location eq location }.single()[LocationBiomes.tags], "reef")

@@ -171,6 +171,55 @@ class AuthRoutesTest {
     }
 
     @Test
+    fun `planned casts give the client one timer but keep the species private`() = testApplication {
+        val env = testEnv("planned-http").copy(botToken = "test-bot-token", botName = "river_king_bot",
+            devMode = false, baitFishingEnabled = true)
+        application { installAuthTestModule(env) }
+        val registration = client.post("/api/auth/password/register") {
+            androidClientHeaders()
+            header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+            setBody("""{"login":"planned.qa","password":"password123","language":"en"}""")
+        }
+        val token = json.decodeFromString<AuthResponse>(registration.bodyAsText()).accessToken
+        suspend fun get(path: String) = json.parseToJsonElement(client.get(path) {
+            androidClientHeaders()
+            bearerAuth(token)
+        }.bodyAsText()).jsonObject
+        val me = get("/api/me")
+        assertTrue(me.getValue("capabilities").jsonObject.getValue("serverBites").jsonPrimitive.boolean)
+        val lure = me.getValue("currentLureId")
+        val item = me.getValue("lures").jsonArray.first { it.jsonObject["id"] == lure }.jsonObject
+        assertEquals("basic", item.getValue("kind").jsonPrimitive.content)
+        val prediction = get("/api/fishing/forecast?locationId=${me.getValue("locationId")}&lureId=$lure")
+        assertEquals(item["code"], prediction["code"])
+        assertEquals(item["displayName"], prediction["name"])
+        assertEquals(HttpStatusCode.Conflict, client.post("/api/start-cast") {
+            androidClientHeaders()
+            bearerAuth(token)
+        }.status)
+        val response = client.post("/api/fishing/v2/start") {
+            androidClientHeaders()
+            bearerAuth(token)
+            header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+            setBody("""{"operationId":"${java.util.UUID.randomUUID()}","issuedAtMs":${System.currentTimeMillis()},"artHint":true}""")
+        }
+        val start = json.parseToJsonElement(response.bodyAsText()).jsonObject
+        val id = start.getValue("castId").jsonPrimitive.content
+        val plan = start.getValue("result").jsonObject
+        val wait = plan.getValue("waitSeconds").jsonPrimitive.content.toInt()
+        if (plan.getValue("hasBite").jsonPrimitive.boolean) assertTrue(wait in 5..30) else assertEquals(30, wait)
+        assertTrue(plan.keys.none { it in setOf("fishId", "fish", "rarity", "weight", "catchArtHint") })
+        assertEquals(start["castId"], get("/api/me")["activeFishingCastId"])
+        val recovered = get("/api/fishing/v2/$id").getValue("plan").jsonObject
+        assertEquals(plan["hasBite"], recovered["hasBite"])
+        assertEquals(plan["waitSeconds"], recovered["waitSeconds"])
+        assertEquals(HttpStatusCode.Conflict, client.post("/api/fishing/v2/$id/abandon") {
+            androidClientHeaders()
+            bearerAuth(token)
+        }.status)
+    }
+
+    @Test
     fun `durable fishing state and repeat start are private and stable`() = testApplication {
         val env = testEnv("durable-fishing-http").copy(botToken = "test-bot-token", botName = "river_king_bot", devMode = false)
         application { installAuthTestModule(env) }

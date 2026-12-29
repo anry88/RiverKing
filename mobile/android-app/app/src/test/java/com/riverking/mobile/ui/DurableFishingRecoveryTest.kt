@@ -1,5 +1,6 @@
 package com.riverking.mobile.ui
 
+import com.riverking.mobile.auth.StartCastResultDto
 import com.riverking.mobile.auth.CastRequestDto
 import com.riverking.mobile.auth.CastResultDto
 import com.riverking.mobile.auth.DurableFishingStateDto
@@ -16,6 +17,29 @@ import org.junit.Test
 class DurableFishingRecoveryTest {
     private val castId = "350855af-6f0b-4886-8498-f898e5d67fb6"
     private val pending = PendingFishingFinish(12, castId, CastRequestDto(7, 0.42, true), 1000)
+    @Test
+    fun `server plan waits for the whole empty cast or the remainder and signals only bites`() = runBlocking {
+        val json = Json { ignoreUnknownKeys = true }
+        val empty = json.decodeFromString<StartCastResultDto>(
+            """{"castId":"$castId","currentLureId":1,"hasBite":false,"waitSeconds":30}""",
+        )
+        val resumed = json.decodeFromString<DurableFishingStateDto>(
+            """{"castId":"$castId","phase":"waiting","plan":{"hasBite":false,"waitSeconds":30,"remainingMillis":1}}""",
+        )
+        suspend fun checkTimer(plan: StartCastResultDto, duration: Long, expected: Boolean) {
+            var now = 0L
+            val result = awaitCastSignal(plan, plan.waitSeconds ?: 5, { now }, { now += it }) {
+                assertEquals(duration - now, it)
+            }
+            assertEquals(duration, now)
+            assertEquals(expected, result)
+        }
+        checkTimer(empty, 30000, false)
+        checkTimer(requireNotNull(resumed.plan), 1, false)
+        checkTimer(empty.copy(hasBite = true, waitSeconds = 21), 21000, true)
+        checkTimer(StartCastResultDto(), 5000, true)
+    }
+
     private val savedCatch = CastResultDto(caught = true, coins = 15)
 
     @Test

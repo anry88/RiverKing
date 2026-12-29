@@ -1,5 +1,6 @@
 # `db` package
 
+- For [RIV-32](../../../../docs/bait-crafting/cast-plan.md), update BaitActiveCasts, inventory, user state and durable receipts together under the player lock. An empty cast is never refunded.
 - **BaitTables.kt, BaitCatalog.kt and BaitCastStore.kt** define the isolated versioned bait schema, validate the seed, resolve stable pool links and store unrevealed cast results. See [RIV-31](../../../../docs/bait-crafting/catalog-schema.md) for the flag, generation, migration tests and rollback.
 
 The data layer defines Exposed tables and handles connection initialization.

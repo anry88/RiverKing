@@ -237,35 +237,9 @@ object BaitCatalog {
      * the denominator or incidental catch. No final probability is stored in the catalog. */
     data class Candidate(
         val fishId: Long, val rarity: String, val density: Double, val role: String?, val strength: Double,
+        val koi: Boolean = false,
     ) {
         val recommended get() = role == "preferred" || role == "alternatives"
-    }
-
-    fun pool(locationId: Long, lureId: Long, rules: Int = VERSION): List<Candidate> {
-        val profile = BaitProfiles.selectAll().where {
-            (BaitProfiles.version eq rules) and (BaitProfiles.lure eq lureId)
-        }.single()
-        val allowed = profile[BaitProfiles.rarities].split(',')
-        val event = Locations.selectAll().where { Locations.id eq locationId }.single()[Locations.specialEventId]
-        val densities = if (event == null) {
-            LocationFishWeights.selectAll().where { LocationFishWeights.locationId eq locationId }
-                .associate { it[LocationFishWeights.fishId] to it[LocationFishWeights.weight] }
-        } else {
-            SpecialEventFish.selectAll().where { SpecialEventFish.eventId eq event }
-                .associate { it[SpecialEventFish.fishId] to it[SpecialEventFish.weight] }
-        }
-        if (densities.isEmpty()) return emptyList()
-        val preferences = FishBaitPreferences.selectAll().where {
-            (FishBaitPreferences.version eq rules) and (FishBaitPreferences.lure eq lureId) and
-                (FishBaitPreferences.fish inList densities.keys)
-        }.associateBy { it[FishBaitPreferences.fish] }
-        return Fish.selectAll().where { (Fish.id inList densities.keys) and (Fish.rarity inList allowed) }
-            .orderBy(Fish.id).map { row ->
-                val id = row[Fish.id]
-                val link = preferences[id]
-                Candidate(id.value, row[Fish.rarity], densities.getValue(id),
-                    link?.get(FishBaitPreferences.role), link?.get(FishBaitPreferences.strength) ?: 0.0)
-            }
     }
 
     fun eligibleFishIds(): Set<Long> =

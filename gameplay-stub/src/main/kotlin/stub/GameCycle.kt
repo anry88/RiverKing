@@ -13,7 +13,7 @@ class GameCycle(
     private val api: GameApi,
     private val chooseLure: (List<JsonObject>) -> JsonObject = { it.random() },
 ) {
-    enum class Result { CAUGHT, ESCAPED, BUSY, NO_BAIT }
+    enum class Result { CAUGHT, ESCAPED, BUSY, NO_BAIT, NO_BITE, CANCELLED }
 
     suspend fun run(): Result = try {
         joinClubIfNeeded()
@@ -34,7 +34,14 @@ class GameCycle(
             fallback
         }
         if (!prepareBait(profile, location)) Result.NO_BAIT
-        else if (api.post("/api/bot/cast").jsonObject.bool("caught")) Result.CAUGHT else Result.ESCAPED
+        else {
+            val cast = api.post("/api/bot/cast").jsonObject
+            when (cast["outcome"]?.jsonPrimitive?.contentOrNull) {
+                "NO_BITE" -> Result.NO_BITE
+                "CANCELLED" -> Result.CANCELLED
+                else -> if (cast.bool("caught")) Result.CAUGHT else Result.ESCAPED
+            }
+        }
     } catch (e: ApiError) {
         if (e.code == "casting") Result.BUSY else throw e
     }
@@ -63,12 +70,13 @@ class GameCycle(
     }
 
     private suspend fun prepareBait(profile: JsonObject, location: JsonObject): Boolean {
-        val allowed = if (location.bool("isEvent")) null else {
+        val planned = profile["capabilities"]?.jsonObject?.bool("serverBites") == true
+        val allowed = if (planned || location.bool("isEvent")) null else {
             val guide = api.get("/api/guide").jsonObject
             guide.items("fish").filter { fish -> fish["locationIds"]!!.jsonArray.any { it.jsonPrimitive.long == location.long("id") } }
                 .flatMap { it["lures"]!!.jsonArray.map { name -> name.jsonPrimitive.content } }.toSet()
         }
-        fun compatible(lure: JsonObject) = allowed == null ||
+        fun compatible(lure: JsonObject) = if (planned) lure["kind"]?.jsonPrimitive?.content == "basic" else allowed == null ||
             (lure["displayName"] ?: lure["name"])?.jsonPrimitive?.content in allowed
         val currentId = profile["currentLureId"]?.jsonPrimitive?.longOrNull
         val available = profile.items("lures").filter { it.long("qty") > 0 && compatible(it) }

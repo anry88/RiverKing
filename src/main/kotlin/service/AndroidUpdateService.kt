@@ -19,6 +19,7 @@ class AndroidUpdateService(
         val latestVersionName: String,
         val minSupportedVersionCode: Int,
         val internalMinSupportedVersionCode: Int? = null,
+        val baitFishingMinSupportedVersionCode: Int? = null,
         val requireVersionHeaders: Boolean = false,
         val releaseNotes: LocalizedNotes = LocalizedNotes(),
     )
@@ -70,6 +71,7 @@ class AndroidUpdateService(
         internalApi: Boolean = false,
     ): AppUpdateResponse {
         val minimum = if (internalApi) policy.internalMinSupportedVersionCode ?: policy.minSupportedVersionCode
+            else if (env.baitFishingEnabled) maxOf(policy.minSupportedVersionCode, policy.baitFishingMinSupportedVersionCode ?: policy.latestVersionCode)
             else policy.minSupportedVersionCode
         val normalizedChannel = normalizeChannel(channel)
         val installTarget = installTarget(normalizedChannel)

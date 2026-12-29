@@ -42,6 +42,8 @@ Nested Android project for the RiverKing mobile client.
   - The November 2026 Porto Amolar event has bundled WebP artwork and Russian/English mappings for thirteen new fish and its approved real-place background. Older released clients keep API compatibility but need the updated APK to show the new local fish sprites.
 - Debug builds currently verified for both `direct` and `play` flavors.
 
+The optional [server-planned flow](../../docs/bait-crafting/cast-plan.md) uses the v2 start response and a monotonic timer. A missed bite and an empty cast have separate messages.
+
 ## Local setup
 
 Use [gradle.example.properties](gradle.example.properties) as the full template for Android build properties. Copy it to `~/.gradle/gradle.properties` or take the `RIVERKING_*` entries from it and pass them through `-P...` flags. Keep `sdk.dir` in `mobile/android-app/local.properties` on each machine.

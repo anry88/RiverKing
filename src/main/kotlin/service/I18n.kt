@@ -507,6 +507,7 @@ object I18n {
         }
     }
     fun lure(name: String, lang: String): String {
+        BaitResolver.catalogBait(name)?.let { return if (lang == "en") it.en.name else it.ru.name }
         val texts = lures[name]
         return when {
             texts == null -> if (lang == "en") oldLureName(name) else name
@@ -528,6 +529,7 @@ object I18n {
     }
 
     fun lureDescription(name: String, lang: String): String {
+        BaitResolver.catalogBait(name)?.let { return if (lang == "en") it.en.guide else it.ru.guide }
         val texts = lures[name] ?: return ""
         return if (lang == "ru") texts.ruDescription else texts.enDescription
     }

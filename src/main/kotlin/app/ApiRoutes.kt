@@ -114,6 +114,7 @@ data class MeCapabilitiesDTO(
     /** Payment methods the server accepts for the credential that authenticated this request. */
     val shop: List<String>,
     val recoverFishing: Boolean = false,
+    val serverBites: Boolean = false,
 )
 
 @Serializable
@@ -827,12 +828,7 @@ fun Application.apiRoutes(
         val uid = authContext.userId
         onDb { fishing.resetStaleCasting(uid) }
         val language = onDbTransaction { Users.select { Users.id eq uid }.single()[Users.language] }
-        val lures = onDb { fishing.listLures(uid) }.map {
-            it.copy(
-                displayName = I18n.lure(it.name, language),
-                description = I18n.lureDescription(it.name, language),
-            )
-        }
+        val lures = onDb { fishing.listLures(uid) }.map { it.localized(language) }
         val rods = onDb { fishing.listRods(uid) }.map { it.copy(name = I18n.rod(it.name, language)) }
         val totalWeight = onDb { fishing.totalCaughtKg(uid) }
         val todayWeight = onDb { fishing.todayCaughtKg(uid) }
@@ -862,7 +858,12 @@ fun Application.apiRoutes(
         val (currentLureId, activeFishingCastId) = onDbTransaction {
             val userRow = Users.select { Users.id eq uid }.single()
             val activeCastId = userRow[Users.activeFishingCastId]
-                ?.takeIf { authContext.channel != AuthChannel.BEARER && userRow[Users.isCasting] }
+                ?.takeIf { id ->
+                    userRow[Users.isCasting] && (authContext.channel != AuthChannel.BEARER || env.baitFishingEnabled) &&
+                        (!env.baitFishingEnabled || db.DurableFishingCasts.selectAll().where {
+                            db.DurableFishingCasts.castId eq id
+                        }.any())
+                }
             userRow[Users.currentLureId]?.value to activeCastId?.toString()
         }
         val currentRodId = onDbTransaction {
@@ -918,6 +919,7 @@ fun Application.apiRoutes(
             shareCatchToTelegram = telegramLinked,
             shop = paymentMethods,
             recoverFishing = authContext.channel == AuthChannel.BEARER,
+            serverBites = env.baitFishingEnabled,
         )
 
         return MeResp(
@@ -1564,12 +1566,7 @@ fun Application.apiRoutes(
                 throw e
             } catch (_: Exception) { return@post call.respond(HttpStatusCode.BadRequest) }
             val language = onDbTransaction { Users.select { Users.id eq uid }.single()[Users.language] }
-            val lures2 = lures.map {
-                it.copy(
-                    displayName = I18n.lure(it.name, language),
-                    description = I18n.lureDescription(it.name, language),
-                )
-            }
+            val lures2 = lures.map { it.localized(language) }
             call.respond(ShopBuyResp(lures2, current))
         }
 
@@ -1805,12 +1802,7 @@ fun Application.apiRoutes(
             @Serializable
             data class DailyResp(val lures: List<LureDTO>, val currentLureId: Long?, val dailyStreak: Int)
 
-            val lures = res.first.map {
-                it.copy(
-                    displayName = I18n.lure(it.name, language),
-                    description = I18n.lureDescription(it.name, language),
-                )
-            }
+            val lures = res.first.map { it.localized(language) }
             call.respond(DailyResp(lures, res.second, res.third))
         }
 
@@ -2063,12 +2055,7 @@ fun Application.apiRoutes(
                 log.warn("coin shop purchase failed userId={} pack={} err={}", uid, id, e.message)
                 return@post call.respond(HttpStatusCode.BadRequest, mapOf("error" to "bad package"))
             }
-            val localized = result.first.map {
-                it.copy(
-                    displayName = I18n.lure(it.name, language),
-                    description = I18n.lureDescription(it.name, language),
-                )
-            }
+            val localized = result.first.map { it.localized(language) }
             Metrics.counter(
                 "coin_shop_purchase_complete_total",
                 mapOf("pack" to id, "currency" to "coins"),
@@ -2160,12 +2147,7 @@ fun Application.apiRoutes(
             val uid = call.requireUserId() ?: return@post call.respond(HttpStatusCode.Unauthorized)
             val (lures, current) = onDb { ReferralService.claimAllRewards(uid, fishing) }
             val language = onDbTransaction { Users.select { Users.id eq uid }.single()[Users.language] }
-            val lures2 = lures.map {
-                it.copy(
-                    displayName = I18n.lure(it.name, language),
-                    description = I18n.lureDescription(it.name, language),
-                )
-            }
+            val lures2 = lures.map { it.localized(language) }
             call.respond(ShopBuyResp(lures2, current))
         }
 
@@ -2173,6 +2155,22 @@ fun Application.apiRoutes(
             val uid = call.requireUserId() ?: return@post call.respond(HttpStatusCode.Unauthorized)
             onDb { fishing.disableAutoFish(uid) }
             call.respond(HttpStatusCode.NoContent)
+        }
+
+        get("/api/fishing/forecast") {
+            val uid = call.requireUserId() ?: return@get call.respond(HttpStatusCode.Unauthorized)
+            if (!env.baitFishingEnabled) return@get call.respond(HttpStatusCode.NotFound)
+            val site = call.request.queryParameters["locationId"]?.toLongOrNull()
+            val lure = call.request.queryParameters["lureId"]?.toLongOrNull()
+            if (site == null || lure == null) return@get call.respond(HttpStatusCode.BadRequest)
+            val lang = fishingLanguage(uid)
+            try {
+                call.respond(onDb { fishing.forecast(uid, site, lure, lang) })
+            } catch (e: SpecialEventService.SpecialEventException) {
+                call.respond(HttpStatusCode.BadRequest, mapOf("error" to e.code))
+            } catch (_: IllegalArgumentException) {
+                call.respond(HttpStatusCode.BadRequest)
+            }
         }
 
         // Guide data
@@ -2269,6 +2267,10 @@ fun Application.apiRoutes(
                     return@post call.respond(HttpStatusCode.Unauthorized)
                 }
                 channel = auth.channel
+                if (env.baitFishingEnabled) {
+                    outcome = FishingNetworkMetrics.Result.REJECTED
+                    return@post call.respond(HttpStatusCode.Conflict, mapOf("error" to "fishing_v2_required"))
+                }
                 val includeArtHint = call.request.queryParameters["artHint"] == "1"
                 val result = onDb { fishing.startCast(auth.userId, includeArtHint) }
                 call.respond(result)

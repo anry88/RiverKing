@@ -59,7 +59,10 @@ data class RecentDTO(
     val at: String,
 )
 
-class FishingService(private val clock: Clock = Clock.systemUTC()) {
+class FishingService(
+    private val clock: Clock = Clock.systemUTC(),
+    private val castRandom: () -> kotlin.random.Random = Rng::fast,
+) {
     companion object {
         private const val DEFAULT_ROD_CODE = "spark"
         private const val BEGINNER_CATCH_THRESHOLD = 6
@@ -129,6 +132,10 @@ class FishingService(private val clock: Clock = Clock.systemUTC()) {
         val recommendedRodPriceStars: Int? = null,
         val recommendedRodPackId: String? = null,
         val catchArtHint: String? = null,
+        val castId: String? = null,
+        val hasBite: Boolean? = null,
+        val waitSeconds: Int? = null,
+        val remainingMillis: Long? = null,
     )
 
     private val freshDailyRewards: List<List<DailyReward>> = listOf(
@@ -408,6 +415,82 @@ class FishingService(private val clock: Clock = Clock.systemUTC()) {
         Users.select { Users.id eq userId }.singleOrNull()?.let { nameFromRow(it) }
     }
 
+    /** Call under the user row lock. Receipt and release are committed together. */
+    private fun closePlanTx(userId: Long, plan: ResultRow, outcome: String) {
+        val id = plan[BaitActiveCasts.castId]
+        val result = CastResultDTO(caught = false, outcome = outcome)
+        val receipt = kotlinx.serialization.json.Json.encodeToString(CastResultDTO.serializer(), result)
+        DurableFishingCasts.update({ (DurableFishingCasts.castId eq id) and DurableFishingCasts.finalJson.isNull() }) {
+            it[finalJson] = receipt
+            it[updatedAt] = clock.instant()
+        }
+        clearActiveCastingTx(userId)
+    }
+
+    internal fun activePlanTx(user: ResultRow): ResultRow? {
+        val id = user[Users.activeFishingCastId] ?: return null
+        if (!DB.hasBaitSchema) return null
+        return BaitActiveCasts.selectAll().where {
+            (BaitActiveCasts.castId eq id) and (BaitActiveCasts.user eq user[Users.id])
+        }.singleOrNull()
+    }
+
+    internal fun settleEmptyTx(user: ResultRow): Boolean {
+        val plan = activePlanTx(user) ?: return false
+        if (plan[BaitActiveCasts.biteAt] != null || clock.instant() < plan[BaitActiveCasts.deadline]) return false
+        closePlanTx(user[Users.id].value, plan, "NO_BITE")
+        return true
+    }
+
+    /** A normal timeout never runs the refund path. This is also called lazily by the next request. */
+    fun settleDueCasts() {
+        if (!DB.hasBaitSchema) return
+        val now = clock.instant()
+        val due = transaction {
+            BaitActiveCasts.select(BaitActiveCasts.user).where {
+                (BaitActiveCasts.deadline lessEq now) and
+                    (BaitActiveCasts.biteAt.isNull() or (BaitActiveCasts.startedAt lessEq now.minus(DurableFishingService.ACTIVE_WINDOW)))
+            }.map { it[BaitActiveCasts.user].value }
+        }
+        due.forEach { resetStaleCasting(it) }
+    }
+
+    /** Only a server-side failure, e.g. the event closing before a planned bite. */
+    internal fun cancelFailedPlan(userId: Long, id: UUID) = transaction {
+        val user = Users.selectAll().where { Users.id eq userId }.forUpdate().singleOrNull() ?: return@transaction
+        if (user[Users.activeFishingCastId] != id) return@transaction
+        val plan = activePlanTx(user) ?: return@transaction
+        if (plan[BaitActiveCasts.biteAt] == null || PendingCatches.selectAll().where { PendingCatches.userId eq userId }.any()) {
+            settleEmptyTx(user)
+            return@transaction
+        }
+        restoreCastingLureTx(userId, user[Users.castLureId]?.value)
+        closePlanTx(userId, plan, "CANCELLED")
+    }
+
+    /** The scheduler may have already settled this cast. Never touch a newer one. */
+    internal fun finishEmptyBotCast(userId: Long, id: UUID) = transaction {
+        val user = Users.selectAll().where { Users.id eq userId }.forUpdate().single()
+        if (user[Users.activeFishingCastId] == id) check(settleEmptyTx(user)) { "cast_waiting" }
+    }
+
+    internal fun planTiming(plan: ResultRow): Pair<Int, Long> {
+        val end = plan[BaitActiveCasts.biteAt] ?: plan[BaitActiveCasts.deadline]
+        val wait = Duration.between(plan[BaitActiveCasts.startedAt], end).seconds.toInt()
+        val remaining = Duration.between(clock.instant(), end).plusNanos(999_999).toMillis().coerceIn(0L, wait * 1000L)
+        return wait to remaining
+    }
+
+    fun forecast(userId: Long, locationId: Long, lureId: Long, language: String): BaitForecast = transaction {
+        require(DB.baitFishingEnabled) { "disabled" }
+        val site = Locations.selectAll().where { Locations.id eq locationId }.singleOrNull() ?: throw IllegalArgumentException("bad location")
+        if (eventForLocationTx(userId, site, clock.instant()) == null) require(site[Locations.unlockKg] <= totalKg(userId)) { "locked" }
+        val row = Lures.selectAll().where { Lures.id eq lureId }.singleOrNull() ?: throw IllegalArgumentException("bad lure")
+        val code = row[Lures.code] ?: BaitResolver.legacy.getValue(row[Lures.name])
+        BaitGuide(mapOf(locationId to site[Locations.name]), language == "en").location(locationId).baitForecasts.single { it.code == code }
+    }
+
+
     fun resetCasting(userId: Long) = transaction {
         val current = Users.select { Users.id eq userId }.forUpdate().singleOrNull() ?: return@transaction
         // Legacy bot error recovery cannot cancel an opt-in Mini App cast.
@@ -424,6 +507,7 @@ class FishingService(private val clock: Clock = Clock.systemUTC()) {
         val userRow = Users.select { Users.id eq userId }.forUpdate().singleOrNull() ?: return@transaction false
         if (!userRow[Users.isCasting]) return@transaction false
 
+        if (settleEmptyTx(userRow)) return@transaction true
         val pending = PendingCatches.select { PendingCatches.userId eq userId }.singleOrNull()
         val activityAt = pending?.get(PendingCatches.createdAt) ?: userRow[Users.lastCastAt]
         val staleBefore = clock.instant().minus(
@@ -431,6 +515,10 @@ class FishingService(private val clock: Clock = Clock.systemUTC()) {
         )
         if (activityAt != null && activityAt.isAfter(staleBefore)) return@transaction false
 
+        activePlanTx(userRow)?.let {
+            closePlanTx(userId, it, "ESCAPED")
+            return@transaction true
+        }
         restoreCastingLureTx(
             userId,
             userRow.getOrNull(Users.castLureId)?.value ?: pending?.get(PendingCatches.lureId)?.value,
@@ -442,6 +530,13 @@ class FishingService(private val clock: Clock = Clock.systemUTC()) {
     fun abandonCast(userId: Long, castId: UUID) = transaction {
         val userRow = Users.select { Users.id eq userId }.forUpdate().singleOrNull() ?: return@transaction
         if (!userRow[Users.isCasting] || userRow[Users.activeFishingCastId] != castId) return@transaction
+        activePlanTx(userRow)?.let { plan ->
+            if (settleEmptyTx(userRow)) return@transaction
+            val ready = plan[BaitActiveCasts.biteAt] ?: plan[BaitActiveCasts.deadline]
+            if (clock.instant() < ready) throw DurableFishingService.Conflict("cast_in_progress")
+            closePlanTx(userId, plan, "ESCAPED")
+            return@transaction
+        }
         val hooked = PendingCatches.select { PendingCatches.userId eq userId }.any()
         // Once the fish has been revealed, abandoning must not refund a reroll.
         if (!hooked) restoreCastingLureTx(userId, userRow[Users.castLureId]?.value)
@@ -449,6 +544,7 @@ class FishingService(private val clock: Clock = Clock.systemUTC()) {
     }
 
     private fun clearActiveCastingTx(userId: Long) {
+        if (DB.hasBaitSchema) BaitActiveCasts.deleteWhere { BaitActiveCasts.user eq userId }
         PendingCatches.deleteWhere { PendingCatches.userId eq userId }
         Users.update({ Users.id eq userId }) {
             it[Users.isCasting] = false
@@ -710,6 +806,11 @@ class FishingService(private val clock: Clock = Clock.systemUTC()) {
         val first = (InventoryLures innerJoin Lures)
             .slice(Lures.id, InventoryLures.qty)
             .select { (InventoryLures.userId eq userId) and (InventoryLures.qty greater 0) }
+            .apply {
+                if (DB.baitFishingEnabled) andWhere {
+                    (Lures.kind eq "basic") or ((Lures.kind eq "legacy") and (Lures.rarityBonus eq 0.0))
+                }
+            }
             .orderBy(Lures.id)
             .firstOrNull()?.get(Lures.id)?.value
         Users.update({ Users.id eq userId }) { it[currentLureId] = first }
@@ -718,7 +819,7 @@ class FishingService(private val clock: Clock = Clock.systemUTC()) {
 
     fun setRod(userId: Long, rodId: Long) = transaction {
         val casting = Users.select { Users.id eq userId }.forUpdate().single()[Users.isCasting]
-        require(!casting) { "casting" }
+        require(!casting || resetStaleCasting(userId)) { "casting" }
         val total = totalKg(userId)
         ensureRodInventory(userId, total)
         val rodRow = Rods.select { Rods.id eq rodId }.singleOrNull() ?: error("bad rod")
@@ -887,7 +988,19 @@ class FishingService(private val clock: Clock = Clock.systemUTC()) {
         val rarityBonus: Double,
         val displayName: String = name,
         val description: String = "",
-    )
+        val code: String? = null,
+        val kind: String? = null,
+    ) {
+        fun localized(language: String): LureDTO {
+            val bait = BaitResolver.catalogBait(name)
+            return copy(
+                displayName = I18n.lure(name, language),
+                description = I18n.lureDescription(name, language),
+                code = bait?.code,
+                kind = bait?.tier,
+            )
+        }
+    }
 
     fun listLures(userId: Long): List<LureDTO> = transaction {
         ensureCurrentLure(userId)
@@ -919,6 +1032,8 @@ class FishingService(private val clock: Clock = Clock.systemUTC()) {
         val isEvent: Boolean = false,
         val startTime: Long? = null,
         val endTime: Long? = null,
+        val biome: String? = null,
+        val baitForecasts: List<BaitForecast> = emptyList(),
     )
 
     @Serializable
@@ -936,6 +1051,8 @@ class FishingService(private val clock: Clock = Clock.systemUTC()) {
         val locationIds: List<Long>,
         val locations: List<String>,
         val lures: List<String>,
+        val preferences: List<FoodPreference> = emptyList(),
+        val diet: String? = null,
     )
 
     @Serializable
@@ -943,6 +1060,11 @@ class FishingService(private val clock: Clock = Clock.systemUTC()) {
         val name: String,
         val fish: List<FishBriefDTO>,
         val locations: List<String>,
+        val code: String? = null,
+        val kind: String? = null,
+        val allowedRarities: List<String> = emptyList(),
+        val hint: String? = null,
+        val description: String? = null,
     )
 
     @Serializable
@@ -997,6 +1119,20 @@ class FishingService(private val clock: Clock = Clock.systemUTC()) {
             .orderBy(Locations.unlockKg)
             .map { LocationData(it[Locations.id].value, I18n.location(it[Locations.name], lang)) }
         val locationOrder = locations.mapIndexed { index, loc -> loc.id to index }.toMap()
+        val rodDtos = Rods.selectAll().orderBy(Rods.unlockKg).map { rRow ->
+            GuideRodDTO(
+                rRow[Rods.code],
+                I18n.rod(rRow[Rods.name], lang),
+                rRow[Rods.unlockKg],
+                rRow[Rods.bonusWater],
+                rRow[Rods.bonusPredator],
+            )
+        }
+
+        if (DB.baitFishingEnabled) {
+            val sites = locations.associate { it.id to it.name }
+            return@transaction BaitGuide(sites, lang == "en", allSpecies = true).build(rodDtos)
+        }
         val locationNameById = locations.associate { it.id to it.name }
 
         val fish = Fish.selectAll()
@@ -1086,16 +1222,6 @@ class FishingService(private val clock: Clock = Clock.systemUTC()) {
             GuideLureDTO(lure.localizedName, fishBriefs, locationsForLure)
         }
 
-        val rodDtos = Rods.selectAll().orderBy(Rods.unlockKg).map { rRow ->
-            GuideRodDTO(
-                rRow[Rods.code],
-                I18n.rod(rRow[Rods.name], lang),
-                rRow[Rods.unlockKg],
-                rRow[Rods.bonusWater],
-                rRow[Rods.bonusPredator],
-            )
-        }
-
         GuideDTO(locationDtos, fishDtos, lureDtos, rodDtos)
     }
 
@@ -1122,6 +1248,20 @@ class FishingService(private val clock: Clock = Clock.systemUTC()) {
             .limit(pageLimit + 1, offset.coerceAtLeast(0L))
             .toList()
         val visibleEvents = events.take(pageLimit)
+        if (DB.baitFishingEnabled) {
+            val byEvent = Locations.selectAll().where {
+                Locations.specialEventId inList visibleEvents.map { it[SpecialEvents.id].value }
+            }.associate { it[Locations.specialEventId]!! to it[Locations.id].value }
+            val selected = visibleEvents.mapNotNull { event -> byEvent[event[SpecialEvents.id].value]?.let { it to event } }
+            val sites = selected.associate { (id, e) -> id to e[if (lang == "en") SpecialEvents.nameEn else SpecialEvents.nameRu] }
+            val guide = BaitGuide(sites, lang == "en")
+            val page = selected.map { (id, e) ->
+                guide.location(id).copy(imageUrl = eventImageUrl(e[SpecialEvents.imagePath]), isEvent = true,
+                    startTime = e[SpecialEvents.startTime].epochSecond, endTime = e[SpecialEvents.endTime].epochSecond)
+            }
+            val next = if (events.size > pageLimit) offset.coerceAtLeast(0L) + pageLimit else null
+            return@transaction GuideLocationPageDTO(page, next, next != null)
+        }
         val allLureNames = Lures.select { Lures.kind eq "legacy" }
             .orderBy(Lures.id)
             .map { I18n.lure(it[Lures.name], lang) }
@@ -1681,7 +1821,7 @@ class FishingService(private val clock: Clock = Clock.systemUTC()) {
 
     fun setLure(userId: Long, lureId: Long) = transaction {
         val casting = Users.select { Users.id eq userId }.forUpdate().single()[Users.isCasting]
-        require(!casting) { "casting" }
+        require(!casting || resetStaleCasting(userId)) { "casting" }
         val has = InventoryLures.select { (InventoryLures.userId eq userId) and (InventoryLures.lureId eq lureId) }
             .singleOrNull()?.get(InventoryLures.qty) ?: 0
         require(has > 0) { "no lure" }
@@ -1690,7 +1830,7 @@ class FishingService(private val clock: Clock = Clock.systemUTC()) {
 
     fun setLocation(userId: Long, locationId: Long) = transaction {
         val casting = Users.select { Users.id eq userId }.forUpdate().single()[Users.isCasting]
-        require(!casting) { "casting" }
+        require(!casting || resetStaleCasting(userId)) { "casting" }
         val loc = Locations.selectAll().where { Locations.id eq locationId }.singleOrNull()
             ?: error("bad location")
         val eventId = loc[Locations.specialEventId]
@@ -1810,7 +1950,7 @@ class FishingService(private val clock: Clock = Clock.systemUTC()) {
 
     internal fun startCastWithId(userId: Long, includeArtHint: Boolean, castId: UUID?): StartCastResult = transaction {
         val userRow = Users.select { Users.id eq userId }.forUpdate().single()
-        require(!userRow[Users.isCasting]) { "casting" }
+        if (userRow[Users.isCasting]) require(resetStaleCasting(userId)) { "casting" }
         PendingCatches.deleteWhere { PendingCatches.userId eq userId }
         val lureId = userRow[Users.currentLureId]?.value
             ?: error("No lure selected")
@@ -1830,11 +1970,15 @@ class FishingService(private val clock: Clock = Clock.systemUTC()) {
         val locRow = Locations.select { Locations.id eq locId }.single()
         val event = eventForLocationTx(userId, locRow, Instant.now(clock))
         if (event == null) require(locRow[Locations.unlockKg] <= total) { "locked" }
-        val pool = fishPoolForLocationTx(locId, lurePred, lureWater, event)
-        require(pool.isNotEmpty()) { "No suitable fish" }
+        val resolver = if (DB.baitFishingEnabled) BaitResolver(listOf(locId)) else null
+        val bait = resolver?.resolve(lureRow)
+        val pool = if (resolver == null) fishPoolForLocationTx(locId, lurePred, lureWater, event) else emptyList()
+        require(resolver != null || pool.isNotEmpty()) { "No suitable fish" }
+        val plan = bait?.let { resolver.draw(locId, it, castRandom()) }
+        val id = castId ?: if (plan != null) UUID.randomUUID() else null
         // Asset hint only: this uses a representative wait, does not draw the actual catch,
         // and uses the lure consumed now, not an automatically selected replacement.
-        val catchArtHint = if (includeArtHint) {
+        val catchArtHint = if (includeArtHint && plan == null) {
             val factor = (0.5 + lureRow[Lures.rarityBonus]).coerceIn(0.0, 1.0)
             pool.maxByOrNull { it.poolWeight * rarityModifier(it.rarity, factor) }?.fishName
         } else null
@@ -1845,13 +1989,15 @@ class FishingService(private val clock: Clock = Clock.systemUTC()) {
         val newLure = ensureCurrentLure(userId)
         // Two starts can both read isCasting=false before the inventory
         // lock. Recheck atomically; the loser must roll back its debit.
+        val started = clock.instant()
         val claimed = Users.update({ (Users.id eq userId) and (Users.isCasting eq false) }) {
             it[Users.isCasting] = true
             it[Users.castLureId] = lureId
-            it[Users.activeFishingCastId] = castId
-            it[Users.lastCastAt] = clock.instant()
+            it[Users.activeFishingCastId] = id
+            it[Users.lastCastAt] = started
         }
         require(claimed == 1) { "casting" }
+        if (plan != null) BaitCastStore.record(id!!, userId, locId, bait.id, started, plan)
         val lureChanged = newLure != lureId
         var newLureName: String? = null
         var recommendedRodId: Long? = null
@@ -1866,10 +2012,11 @@ class FishingService(private val clock: Clock = Clock.systemUTC()) {
             val newLureRow = Lures.select { Lures.id eq newLure }.singleOrNull()
             if (newLureRow != null) {
                 newLureName = newLureRow[Lures.name]
-                val recommended = Rods.select {
-                    (Rods.bonusWater eq newLureRow[Lures.water]) and
-                        (Rods.bonusPredator eq newLureRow[Lures.predator])
-                }.singleOrNull()
+                val target = if (resolver == null) newLureRow[Lures.water] to newLureRow[Lures.predator]
+                    else resolver.rodTarget(resolver.forecast(locId, resolver.resolve(newLureRow)))
+                val recommended = target?.let { (water, predator) ->
+                    Rods.select { (Rods.bonusWater eq water) and (Rods.bonusPredator eq predator) }.singleOrNull()
+                }
                 if (recommended != null) {
                     val recId = recommended[Rods.id].value
                     recommendedRodId = recId
@@ -1888,8 +2035,11 @@ class FishingService(private val clock: Clock = Clock.systemUTC()) {
                 }
             }
         }
-        QuestService.ensureCurrentQuests(userId)
+        if (plan == null) QuestService.ensureCurrentQuests(userId)
         StartCastResult(
+            castId = if (plan == null) null else id.toString(),
+            hasBite = plan?.let { it is BaitCastStore.Bite },
+            waitSeconds = plan?.let { (it as? BaitCastStore.Bite)?.waitSeconds ?: 30 },
             currentLureId = newLure,
             lureChanged = lureChanged,
             newLureName = newLureName,
@@ -1915,13 +2065,27 @@ class FishingService(private val clock: Clock = Clock.systemUTC()) {
         ensureRodInventory(userId, total)
         val rodId = ensureCurrentRod(userId, total)
         val rodRow = Rods.select { Rods.id eq rodId }.singleOrNull()
-        val locId = userRow[Users.currentLocationId]?.value
+        val recorded = activePlanTx(userRow)
+        val locId = recorded?.get(BaitActiveCasts.location)?.value ?: userRow[Users.currentLocationId]?.value
             ?: firstUnlockedRegularLocationIdTx(total)
         val locRow = Locations.select { Locations.id eq locId }.single()
-        eventForLocationTx(userId, locRow, Instant.now(clock))
+        if (recorded == null) eventForLocationTx(userId, locRow, Instant.now(clock))
         val lureId = userRow[Users.castLureId]?.value ?: userRow[Users.currentLureId]?.value
         val lureRow = lureId?.let { Lures.select { Lures.id eq it }.singleOrNull() }
-        val bonus = if (lureRow != null) {
+        val plan = recorded
+        val bite = plan?.let { BaitCastStore.visibleResult(it[BaitActiveCasts.castId], userId, clock.instant()) as? BaitCastStore.Bite }
+        val bonus = if (bite != null) {
+            val f = Fish.selectAll().where { Fish.id eq bite.fishId }.single()
+            rodBonusMultiplier(rodRow, f[Fish.water], f[Fish.predator])
+        } else if (DB.baitFishingEnabled && lureRow != null) {
+            val resolver = BaitResolver(listOf(locId))
+            val chances = resolver.forecast(locId, resolver.resolve(lureRow))
+            val sum = chances.values.sum()
+            if (sum == 0.0) 1.0 else chances.entries.sumOf { (id, p) ->
+                val f = resolver.fish.getValue(id)
+                p * rodBonusMultiplier(rodRow, f[Fish.water], f[Fish.predator])
+            } / sum
+        } else if (lureRow != null) {
             rodBonusMultiplier(rodRow, lureRow[Lures.water], lureRow[Lures.predator])
         } else {
             1.0
@@ -1988,6 +2152,7 @@ class FishingService(private val clock: Clock = Clock.systemUTC()) {
         val autoFish: Boolean,
         val hookedFish: HookedFishDTO? = null,
         val challenge: HookChallengeDTO? = null,
+        val outcome: String? = null,
     )
 
     @Serializable
@@ -2003,17 +2168,10 @@ class FishingService(private val clock: Clock = Clock.systemUTC()) {
         val achievements: List<AchievementUnlock> = emptyList(),
         val questUpdates: List<QuestService.QuestUpdate> = emptyList(),
         val questProgressChanged: Boolean = false,
+        val outcome: String? = null,
     )
 
-    internal fun rarityModifier(rarity: String, factor: Double): Double = when (rarity) {
-        "common" -> 1.0 - 0.7 * factor
-        "uncommon" -> 0.6 + 0.3 * factor
-        "rare" -> 1.3 * (0.3 + 0.4 * factor)
-        "epic" -> 2.0 * (0.2 + 0.3 * factor)
-        "mythic" -> 3.0 * (0.15 + 0.25 * factor)
-        "legendary" -> 3.0 * (0.1 + 0.2 * factor)
-        else -> 1.0
-    }
+    internal fun rarityModifier(rarity: String, factor: Double) = BaitResolver.modifier(rarity, factor)
 
     private fun locationTier(locId: Long): Int {
         val isEventLocation = Locations
@@ -2073,6 +2231,17 @@ class FishingService(private val clock: Clock = Clock.systemUTC()) {
     ): HookResultDTO = transaction {
         val userRow = Users.select { Users.id eq userId }.forUpdate().single()
         require(userRow[Users.isCasting] && userRow[Users.activeFishingCastId] == castId) { "no cast" }
+        require(reactionTime.isFinite() && reactionTime >= 0) { "bad reaction" }
+        require(PendingCatches.selectAll().where { PendingCatches.userId eq userId }.empty()) { "already hooked" }
+        val plan = activePlanTx(userRow)
+        val planned = plan?.let {
+            BaitCastStore.visibleResult(it[BaitActiveCasts.castId], userId, clock.instant())
+                ?: throw DurableFishingService.Conflict("cast_waiting")
+        }
+        if (planned == BaitCastStore.NoBite) {
+            settleEmptyTx(userRow)
+            return@transaction HookResultDTO(false, false, outcome = "NO_BITE")
+        }
         val lureId = userRow[Users.castLureId]?.value ?: error("No lure selected")
         val lureRow = Lures.select { Lures.id eq lureId }.single()
 
@@ -2081,25 +2250,39 @@ class FishingService(private val clock: Clock = Clock.systemUTC()) {
         val rarityBonus = lureRow[Lures.rarityBonus]
 
         val total = totalKg(userId)
-        val locId = userRow[Users.currentLocationId]?.value
+        val locId = plan?.get(BaitActiveCasts.location)?.value ?: userRow[Users.currentLocationId]?.value
             ?: firstUnlockedRegularLocationIdTx(total)
         val locRow = Locations.select { Locations.id eq locId }.single()
-        val event = eventForLocationTx(userId, locRow, Instant.now(clock))
+        val event = if (plan == null) eventForLocationTx(userId, locRow, clock.instant()) else {
+            val active = try {
+                specialEvents.validateCanUseEventLocationTx(userId, locId, clock.instant())
+            } catch (_: SpecialEventService.SpecialEventException) { null }
+            if (locRow[Locations.specialEventId] != null && active == null) {
+                cancelFailedPlan(userId, plan[BaitActiveCasts.castId])
+                return@transaction HookResultDTO(false, false, outcome = "CANCELLED")
+            }
+            active
+        }
         if (event == null) require(locRow[Locations.unlockKg] <= total) { "locked" }
-        val pool = fishPoolForLocationTx(locId, lurePred, lureWater, event)
-        require(pool.isNotEmpty()) { "No suitable fish" }
-
-        val wait = waitSeconds.coerceIn(5, 30)
-        val factor = ((wait - 5).toDouble() / 25.0 + rarityBonus).coerceIn(0.0, 1.0)
         val rnd = Rng.fast()
-        val totalWeight = pool.sumOf { it.poolWeight * rarityModifier(it.rarity, factor) }
-        var roll = rnd.nextDouble() * totalWeight
-        val picked = pool.first { row2 ->
-            roll -= row2.poolWeight * rarityModifier(row2.rarity, factor)
-            roll <= 0.0
+        val hit = planned as? BaitCastStore.Bite
+        val wait = hit?.waitSeconds ?: waitSeconds.coerceIn(5, 30)
+        val picked = if (hit != null) {
+            val f = Fish.selectAll().where { Fish.id eq hit.fishId }.single()
+            FishPoolEntry(hit.fishId, f[Fish.name], f[Fish.meanKg], f[Fish.varKg], f[Fish.rarity],
+                f[Fish.predator], f[Fish.water], 1.0)
+        } else {
+            val pool = fishPoolForLocationTx(locId, lurePred, lureWater, event)
+            require(pool.isNotEmpty()) { "No suitable fish" }
+            val factor = ((wait - 5).toDouble() / 25.0 + rarityBonus).coerceIn(0.0, 1.0)
+            var roll = rnd.nextDouble() * pool.sumOf { it.poolWeight * rarityModifier(it.rarity, factor) }
+            pool.first { row ->
+                roll -= row.poolWeight * rarityModifier(row.rarity, factor)
+                roll <= 0.0
+            }
         }
 
-        val auto = userRow[Users.autoFishUntil]?.isAfter(Instant.now()) == true
+        val auto = userRow[Users.autoFishUntil]?.isAfter(clock.instant()) == true
 
         ensureRodInventory(userId, total)
         val rodId = ensureCurrentRod(userId, total)
@@ -2111,14 +2294,9 @@ class FishingService(private val clock: Clock = Clock.systemUTC()) {
         ) + extraEscapeChance
 
         fun escape(): HookResultDTO {
-            PendingCatches.deleteWhere { PendingCatches.userId eq userId }
-            Users.update({ Users.id eq userId }) {
-                it[Users.isCasting] = false
-                it[Users.castLureId] = null
-                it[Users.activeFishingCastId] = null
-                it[Users.lastCastAt] = Instant.now()
-            }
-            return HookResultDTO(false, auto)
+            clearActiveCastingTx(userId)
+            Users.update({ Users.id eq userId }) { it[lastCastAt] = clock.instant() }
+            return HookResultDTO(false, auto, outcome = "ESCAPED")
         }
 
         val isBeginner = applyBeginnerProtection && isBeginnerUser(userId)
@@ -2133,12 +2311,12 @@ class FishingService(private val clock: Clock = Clock.systemUTC()) {
         val fishId = picked.fishId
         val fishName = picked.fishName
         val rarity = picked.rarity
-        val weight = Rng.logNormalKg(picked.meanKg, picked.varKg) * locRow[Locations.sizeMultiplier]
+        val weight = hit?.weight ?: Rng.logNormalKg(picked.meanKg, picked.varKg) * locRow[Locations.sizeMultiplier]
         val locName = locRow[Locations.name]
         val challenge = hookChallengeFor(rarity, weight)
 
-        val now = Instant.now()
-        val updated = PendingCatches.update({ PendingCatches.userId eq userId }) {
+        PendingCatches.insert {
+            it[PendingCatches.userId] = userId
             it[PendingCatches.fishId] = fishId
             it[PendingCatches.weight] = weight
             it[PendingCatches.locationId] = locId
@@ -2146,20 +2324,7 @@ class FishingService(private val clock: Clock = Clock.systemUTC()) {
             it[PendingCatches.waitSeconds] = wait
             it[PendingCatches.reactionTime] = reactionTime
             it[PendingCatches.autoCatch] = auto
-            it[PendingCatches.createdAt] = now
-        }
-        if (updated == 0) {
-            PendingCatches.insert {
-                it[PendingCatches.userId] = userId
-                it[PendingCatches.fishId] = fishId
-                it[PendingCatches.weight] = weight
-                it[PendingCatches.locationId] = locId
-                it[PendingCatches.lureId] = lureId
-                it[PendingCatches.waitSeconds] = wait
-                it[PendingCatches.reactionTime] = reactionTime
-                it[PendingCatches.autoCatch] = auto
-                it[PendingCatches.createdAt] = now
-            }
+            it[PendingCatches.createdAt] = clock.instant()
         }
 
         HookResultDTO(
@@ -2188,7 +2353,11 @@ class FishingService(private val clock: Clock = Clock.systemUTC()) {
         require(userRow[Users.isCasting] && userRow[Users.activeFishingCastId] == castId) { "no cast" }
         val pending = PendingCatches.select { PendingCatches.userId eq userId }.singleOrNull()
         val autoCatch = pending?.get(PendingCatches.autoCatch) ?: false
-        val autoActive = userRow[Users.autoFishUntil]?.isAfter(Instant.now()) == true
+        val autoActive = userRow[Users.autoFishUntil]?.isAfter(clock.instant()) == true
+        if (pending == null && activePlanTx(userRow) != null) {
+            if (settleEmptyTx(userRow)) return@transaction CastResultDTO(false, outcome = "NO_BITE")
+            throw DurableFishingService.Conflict("cast_not_hooked")
+        }
 
         fun finish(
             caught: Boolean,
@@ -2202,13 +2371,8 @@ class FishingService(private val clock: Clock = Clock.systemUTC()) {
             questUpdates: List<QuestService.QuestUpdate> = emptyList(),
             questProgressChanged: Boolean = false,
         ): CastResultDTO {
-            PendingCatches.deleteWhere { PendingCatches.userId eq userId }
-            Users.update({ Users.id eq userId }) {
-                it[Users.isCasting] = false
-                it[Users.castLureId] = null
-                it[Users.activeFishingCastId] = null
-                it[Users.lastCastAt] = Instant.now()
-            }
+            clearActiveCastingTx(userId)
+            Users.update({ Users.id eq userId }) { it[lastCastAt] = clock.instant() }
             return CastResultDTO(
                 caught,
                 catch,
@@ -2221,6 +2385,7 @@ class FishingService(private val clock: Clock = Clock.systemUTC()) {
                 achievements,
                 questUpdates,
                 questProgressChanged,
+                outcome = if (caught) "CAUGHT" else "ESCAPED",
             )
         }
 
@@ -2253,6 +2418,7 @@ class FishingService(private val clock: Clock = Clock.systemUTC()) {
         ensureRodInventory(userId, totalAfter)
         ensureCurrentRod(userId, totalAfter)
 
+        if (activePlanTx(userRow) != null) QuestService.ensureCurrentQuests(userId)
         val caughtAt = clock.instant()
         val zone = ratingZone
         val catchDate = caughtAt.atZone(zone).toLocalDate()

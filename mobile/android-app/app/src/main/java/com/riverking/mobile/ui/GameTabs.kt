@@ -1352,14 +1352,14 @@ private fun FishingScreen(
         }
     }
 
-    LaunchedEffect(state.fishing.lastEscape) {
-        if (!state.fishing.lastEscape) {
+    LaunchedEffect(state.fishing.lastEscape, state.fishing.lastNoBite) {
+        if (!state.fishing.lastEscape && !state.fishing.lastNoBite) {
             escapeNotice = null
             return@LaunchedEffect
         }
         outcomeNotice = null
         val token = System.nanoTime()
-        escapeNotice = ProFishingNotice(token = token, text = strings.fishEscaped, visible = true)
+        escapeNotice = ProFishingNotice(token = token, text = if (state.fishing.lastNoBite) strings.noBite else strings.fishEscaped, visible = true)
         delay(2500L)
         if (escapeNotice?.token == token) {
             escapeNotice = escapeNotice?.copy(visible = false)
@@ -4583,7 +4583,7 @@ private fun FishingOutcomeCard(
     achievements: List<AchievementDto>,
     onOpenCatch: (CatchDto) -> Unit,
 ) {
-    if (fishing.lastEscape) {
+    if (fishing.lastEscape || fishing.lastNoBite) {
         Surface(
             shape = RoundedCornerShape(24.dp),
             color = RiverPanelRaised.copy(alpha = 0.94f),
@@ -4600,7 +4600,7 @@ private fun FishingOutcomeCard(
                         .background(Color(0xFFE1A06C), CircleShape)
                 )
                 Text(
-                    text = strings.fishEscaped,
+                    text = if (fishing.lastNoBite) strings.noBite else strings.fishEscaped,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -4721,6 +4721,7 @@ private fun fishingOutcomeNoticeText(
     fishing: FishingUiState,
     achievements: List<AchievementDto>,
 ): String? {
+    if (fishing.lastNoBite) return strings.noBite
     if (fishing.lastEscape) return strings.fishEscaped
     val cast = fishing.lastCast ?: return null
     val catch = cast.catch ?: return null
