@@ -238,10 +238,6 @@ class AuthApi(
             setBody(order)
         }.body()
 
-    suspend fun autoBaits(accessToken: String, enabled: Boolean) {
-        client.post("$baseUrl/api/fishing/auto-baits/$enabled") { bearerAuth(accessToken) }
-    }
-
     suspend fun guide(accessToken: String): GuideDto =
         client.get("$baseUrl/api/guide") {
             bearerAuth(accessToken)

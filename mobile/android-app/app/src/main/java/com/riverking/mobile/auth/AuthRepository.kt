@@ -299,8 +299,6 @@ class AuthRepository(
     suspend fun craft(order: CraftOrder): Crafted =
         withFreshAccessToken { api.craft(it, order) }
 
-    suspend fun autoBaits(enabled: Boolean) = withFreshAccessToken { api.autoBaits(it, enabled) }
-
     suspend fun loadGuide(): GuideDto =
         withFreshAccessToken { accessToken -> api.guide(accessToken) }
 

@@ -1696,7 +1696,6 @@ function App(){
       if(starting){
         target = '/api/fishing/v2/start';
         command = {operationId:crypto.randomUUID(),issuedAtMs:Date.now(),artHint:true};
-        if(autoCastRef.current && me.capabilities?.serverBites) command.autoCast=true;
       }else{
         const id = encodeURIComponent(durableCastIdRef.current);
         target = '/api/fishing/v2/'+id+(finishing?'/finish':'/hook');
@@ -1933,7 +1932,7 @@ function App(){
       if(!('currentLureId' in data)) throw new Error('fishing_unconfirmed');
       const {currentLureId, catchArtHint} = data;
       plan=data;
-      if(currentLureId!==curId && (data.hasBite==null || currentLureId==null)) stopAutoCast();
+      if(data.lureChanged || currentLureId!==curId) stopAutoCast();
       fishArtHint = catchArtHint;
       setMe(p=>({
         ...p,

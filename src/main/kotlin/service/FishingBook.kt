@@ -20,13 +20,8 @@ internal class FishingBook(private val fishing: FishingService, private val craf
     @Serializable
     data class Page(
         val title: String, val intro: String, val rows: List<Row>,
-        val quote: CraftingService.Quote? = null, val autoCrafted: Boolean? = null,
+        val quote: CraftingService.Quote? = null,
     )
-
-    fun setAuto(uid: Long, enabled: Boolean) = transaction {
-        Users.update({ Users.id eq uid }) { it[autoUseCrafted] = enabled }
-        enabled
-    }
 
     fun page(uid: Long, key: String, batches: Int = 1): Page = transaction {
         val lang = fishing.userLanguage(uid)
@@ -138,13 +133,11 @@ internal class FishingBook(private val fishing: FishingService, private val craf
                 val selected = here.baitForecasts.firstOrNull { f -> stock[f.code]?.any { it.id == current } == true }
                 val advice = selected?.let { lines("${it.name} · $frequency — ${rating(it)}", it.advice) }.orEmpty()
                 Page(here.name, lines(advice, t("Можно выбрать любую приманку. Откройте карточку, чтобы узнать, кто здесь клюёт.",
-                    "Use any bait. Open its card to see what you could catch here."),
-                    t("При автоловле выбранная приманка расходуется первой, затем базовые. Разрешить брать другие крафтовые, когда базовые кончатся?",
-                        "Auto fishing uses your selection first, then basic baits. Use other crafted baits when basics run out?")),
+                    "Use any bait. Open its card to see what you could catch here.")),
                     here.baitForecasts.flatMap { f -> stock[f.code].orEmpty().map { item ->
                         Row((if (item.id == current) "✓ " else "") + f.name + " ×" + item.qty,
                             lines("$frequency — ${rating(f)}", f.advice), "b.${f.code}", tier(item.kind), "baits/${f.code}", item.id, f.effectiveness)
-                    } }, autoCrafted = player[Users.autoUseCrafted])
+                    } })
             }
             key == "fish" -> Page(fish, "", guide.fish.sortedBy { it.name }.map { species(it) })
             key == "waters" -> Page(waters, "", guide.locations.map { site(it) })

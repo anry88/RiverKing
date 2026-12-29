@@ -280,12 +280,7 @@ class AuthRoutesTest {
             val first = book(section).getValue("rows").jsonArray.first().jsonObject
             assertTrue(book(first.getValue("target").jsonPrimitive.content).getValue("rows").jsonArray.isNotEmpty())
         }
-        assertEquals(HttpStatusCode.OK, client.post("/api/fishing/auto-baits/true") {
-            androidClientHeaders()
-            bearerAuth(player.accessToken)
-        }.status)
-        assertEquals("true", book("pick")["autoCrafted"].toString())
-        assertEquals("false", book("pick", other)["autoCrafted"].toString())
+        assertTrue(book("pick").getValue("rows").jsonArray.isNotEmpty())
         val preview = post("preview", player, body)
         assertEquals(HttpStatusCode.OK, preview.status)
         assertEquals(batch, json.parseToJsonElement(preview.bodyAsText()))

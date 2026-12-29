@@ -91,7 +91,7 @@ data class StartCastResultDto(
 )
 
 @Serializable
-internal data class DurableStartRequestDto(val operationId: String, val issuedAtMs: Long, val autoCast: Boolean = false)
+internal data class DurableStartRequestDto(val operationId: String, val issuedAtMs: Long)
 
 @Serializable
 internal data class DurableStartResultDto(val castId: String, val result: StartCastResultDto)

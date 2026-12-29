@@ -28,7 +28,6 @@ import java.util.UUID
 class FishingBookActions(
     val load: suspend (String, Int) -> BookPage,
     val craft: suspend (CraftOrder) -> Crafted,
-    val setAuto: suspend (Boolean) -> Unit,
 )
 
 @Composable
@@ -145,12 +144,6 @@ internal fun FishingBookScreen(
                     Text(data.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     if (notice.isNotEmpty()) Text(notice, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = RiverAmber)
                     if (data.intro.isNotEmpty()) Text(data.intro, style = MaterialTheme.typography.bodyMedium)
-                    data.autoCrafted?.let { enabled ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(checked = enabled, enabled = !busy, onCheckedChange = { send { book.setAuto(it) } })
-                            Text(t("Автозамена на крафтовые", "Allow crafted replacements"))
-                        }
-                    }
                     data.quote?.let { q ->
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.horizontalScroll(rememberScrollState())) {
                             TextButton(enabled = !locked && count > 1, onClick = { count-- }) { Text("−") }

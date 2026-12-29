@@ -251,9 +251,9 @@ internal fun startupWarmupSurfaces(showReferrals: Boolean): List<WarmupSurface> 
  */
 internal fun autoCastAfterLureChange(
     previousLureId: Long?,
-    newLureId: Long,
+    newLureId: Long?,
     autoCastEnabled: Boolean,
-): Boolean = if (previousLureId == newLureId) autoCastEnabled else false
+): Boolean = autoCastEnabled && newLureId != null && previousLureId == newLureId
 
 class RiverKingViewModel(
     private val repository: AuthRepository,
@@ -500,7 +500,6 @@ class RiverKingViewModel(
     val fishingBook = FishingBookActions(
         load = repository::book,
         craft = { order -> repository.craft(order).also { refreshProfile() } },
-        setAuto = repository::autoBaits,
     )
 
     fun refreshProfile() {
@@ -606,7 +605,7 @@ class RiverKingViewModel(
             }
             try {
                 val start = if (durable) {
-                    val command = DurableStartRequestDto(UUID.randomUUID().toString(), System.currentTimeMillis(), autoCast = current.fishing.autoCastEnabled && me.capabilities.serverBites)
+                    val command = DurableStartRequestDto(UUID.randomUUID().toString(), System.currentTimeMillis())
                     replayDurableFishing(command, waitForPreviousCast = true, submit = repository::durableStart).also {
                         activeDurableCast = UUID.fromString(it.castId).toString()
                     }.result
@@ -633,7 +632,9 @@ class RiverKingViewModel(
                             castWaitSeconds = waitSeconds,
                             castSpot = castSpot,
                             lastStart = start,
-                            autoCastEnabled = currentState.fishing.autoCastEnabled && nextLureId != null,
+                            autoCastEnabled = !start.lureChanged && autoCastAfterLureChange(
+                                me.currentLureId, nextLureId, currentState.fishing.autoCastEnabled,
+                            ),
                             lastCast = null,
                             lastCatchWasNewFish = false,
                             lastEscape = false, lastNoBite = false,

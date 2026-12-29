@@ -42,7 +42,7 @@ Nested Android project for the RiverKing mobile client.
   - The November 2026 Porto Amolar event has bundled WebP artwork and Russian/English mappings for thirteen new fish and its approved real-place background. Older released clients keep API compatibility but need the updated APK to show the new local fish sprites.
 - Debug builds currently verified for both `direct` and `play` flavors.
 
-The [fishing book, keepnet and workshop](../../docs/bait-crafting/clients.md) use the serverBites capability. The existing auto-cast switch controls automatic replacement together with explicit consent for spare crafted baits.
+The [fishing book, keepnet and workshop](../../docs/bait-crafting/clients.md) use the serverBites capability. Auto-cast stops when the selected bait changes or runs out. The player must explicitly turn it back on.
 
 The optional [server-planned flow](../../docs/bait-crafting/cast-plan.md) uses the v2 start response and a monotonic timer. A missed bite and an empty cast have separate messages.
 

@@ -405,25 +405,28 @@ class BaitFishingTest {
         }
     }
 
-    @Test fun neverAutoSelectCrafted() = checkReplacement(false, true)
-    @Test fun craftedReplacementNeedsActiveAuto() = checkReplacement(true, false)
-    @Test fun craftedReplacementWithConsent() = checkReplacement(true, true)
-
-    @Test fun manualCastWithSubscriptionDoesNotReplaceCrafted() = checkReplacement(true, true, false)
-
-    private fun checkReplacement(allow: Boolean, active: Boolean, automatic: Boolean = true) {
-        if (active) auto()
-        FishingBook(fishing, CraftingService(clock)).setAuto(uid, allow)
+    @Test fun depletedBaitRequiresExplicitSelectionWithBasicAndCraftedStock() {
+        auto()
         val crafted = transaction {
             val current = Users.selectAll().single()[Users.currentLureId]
-            InventoryLures.update { it[qty] = 0 }
             InventoryLures.update({ InventoryLures.lureId eq current!! }) { it[qty] = 1 }
             Lures.selectAll().where { Lures.kind eq "crafted" }.first()[Lures.id].value
         }
         fishing.addLures(uid, listOf(crafted to 4))
-        val cast = api.start(uid, UUID.randomUUID(), clock.millis(), true, autoCast = automatic).result
-        assertEquals(if (automatic && allow && active) crafted else null, cast.currentLureId)
-        assertEquals(4, stock())
+        val before = stock()
+        val cast = api.start(uid, UUID.randomUUID(), clock.millis(), true).result
+        assertTrue(cast.lureChanged)
+        assertNull(cast.currentLureId)
+        assertTrue(fishing.listLures(uid).count { it.qty > 0 } >= 2)
+        assertNull(transaction { Users.selectAll().single()[Users.currentLureId] })
+        elapsed += 30000
+        assertEquals("NO_BITE", api.state(uid, UUID.fromString(cast.castId)).result?.outcome)
+        assertFailsWith<IllegalStateException> { fishing.startCast(uid) }
+        assertEquals(before - 1, stock())
+        fishing.setLure(uid, crafted)
+        val next = fishing.startCast(uid)
+        assertEquals(crafted, next.currentLureId)
+        assertFalse(next.lureChanged)
     }
 
     @Test fun forecastsMatchEverySpeciesInApprovedModel() {

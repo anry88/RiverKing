@@ -276,7 +276,7 @@ fun Application.apiRoutes(
     data class CastReq(val wait: Int, val reaction: Double, val success: Boolean)
 
     @Serializable
-    data class DurableStartReq(val operationId: String, val issuedAtMs: Long, val artHint: Boolean = false, val autoCast: Boolean = false)
+    data class DurableStartReq(val operationId: String, val issuedAtMs: Long, val artHint: Boolean = false)
 
     @Serializable
     data class HookReq(val wait: Int, val reaction: Double)
@@ -1048,12 +1048,6 @@ fun Application.apiRoutes(
                 call.respond(onDb { book.page(uid, key, count) })
             }
         }
-        post("/api/fishing/auto-baits/{enabled}") {
-            call.craftingCall { uid ->
-                val enabled = call.parameters["enabled"]?.toBooleanStrictOrNull() ?: throw CraftingService.Rejected("invalid_request")
-                call.respond(onDb { mapOf("autoCrafted" to book.setAuto(uid, enabled)) })
-            }
-        }
         route("/api/crafting") {
             get("/recipes") {
                 call.craftingCall { uid -> call.respond(onDb { crafting.workshop(uid) }) }
@@ -1077,7 +1071,7 @@ fun Application.apiRoutes(
                 call.durableFishingCall { uid ->
                     val request = call.receive<DurableStartReq>()
                     val operation = parseFishingId(request.operationId)
-                    val result = onDb { durableFishing.start(uid, operation, request.issuedAtMs, request.artHint, request.autoCast) }
+                    val result = onDb { durableFishing.start(uid, operation, request.issuedAtMs, request.artHint) }
                     call.respond(result)
                 }
             }

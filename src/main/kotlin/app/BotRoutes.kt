@@ -603,6 +603,7 @@ fun Application.botRoutes(env: Env) {
                 val failureReason: String? = null,
                 val completion: Job? = null,
                 val completionResult: Deferred<Boolean>? = null,
+                val lureChanged: Boolean = false,
             )
 
             fun hasAutoSubscription(uid: Long): Boolean = transaction {
@@ -634,7 +635,7 @@ fun Application.botRoutes(env: Env) {
             ): CastAttemptResult {
                 val baitHint = if (env.baitFishingEnabled && source != "auto") bookBot.tip(uid) else ""
                 val startRes = try {
-                    fishing.startCast(uid, autoCast = source == "auto")
+                    fishing.startCast(uid)
                 } catch (e: Exception) {
                     val reason = e.message ?: "error"
                     val text = when (reason) {
@@ -741,6 +742,10 @@ fun Application.botRoutes(env: Env) {
                     }
                     val message = buildString {
                         append(baseLine)
+                        if (source == "auto") {
+                            append(if (lang == "ru") " После этого заброса автоловля остановится. Выбор приманки — /bait."
+                                else " Auto casting will stop after this cast. Choose bait with /bait.")
+                        }
                         if (!extraLine.isNullOrBlank()) {
                             append('\n')
                             append(extraLine)
@@ -881,7 +886,7 @@ fun Application.botRoutes(env: Env) {
                             extraLines = listOf(coinsLine, newLine, unlockedLine, rodLine) + achievementLines + questLines,
                         )
                         var caption = appendCatchTags(captionBase, catch)
-                        if (!options.catchFooter.isNullOrBlank()) {
+                        if (!startRes.lureChanged && !options.catchFooter.isNullOrBlank()) {
                             caption += "\n${options.catchFooter}"
                         }
                         val caughtAt = catch.at?.let { runCatching { Instant.parse(it) }.getOrNull() }
@@ -954,7 +959,8 @@ fun Application.botRoutes(env: Env) {
                         }
                     }
                 }
-                return CastAttemptResult(started = true, completion = job, completionResult = completionResult)
+                return CastAttemptResult(started = true, completion = job, completionResult = completionResult,
+                    lureChanged = startRes.lureChanged)
             }
 
             suspend fun sendLanguageMenu(
@@ -3699,6 +3705,11 @@ Available commands:
                                         break
                                     }
                                     val (currentLure, currentLocation) = currentSetup(uid, lang)
+                                    if (currentLure != lureNameRaw) {
+                                        trySend(privateChatId, if (lang == "ru") "Приманка изменилась. Автоловля остановлена."
+                                            else "Bait changed. Auto casting stopped.")
+                                        break
+                                    }
                                     val lureText = currentLure?.let { I18n.lure(it, lang) } ?: "—"
                                     val locationText = currentLocation ?: "—"
                                     val startNote = if (lang == "ru") {
@@ -3754,7 +3765,7 @@ Available commands:
                                         trySend(privateChatId, stopMessage)
                                         break
                                     }
-                                    if (state.stopRequested.get()) break
+                                    if (state.stopRequested.get() || result.lureChanged) break
                                     delay(3000L)
                                 }
                             } finally {

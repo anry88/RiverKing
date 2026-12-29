@@ -17,7 +17,7 @@ data class BatchQuote(
 @Serializable
 data class BookPage(
     val title: String, val intro: String, val rows: List<BookRow>,
-    val quote: BatchQuote? = null, val autoCrafted: Boolean? = null,
+    val quote: BatchQuote? = null,
 )
 
 @Serializable

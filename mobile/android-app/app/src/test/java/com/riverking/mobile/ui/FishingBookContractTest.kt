@@ -9,17 +9,15 @@ import org.junit.Test
 class FishingBookContractTest {
     private val json = Json { ignoreUnknownKeys = true }
 
-    @Test fun legacyProfilesAndManualCastsDefaultToOff() {
+    @Test fun legacyProfilesAndCastsKeepTheirOriginalContract() {
         assertFalse(json.decodeFromString<MeCapabilitiesDto>("{}").serverBites)
         val start = DurableStartRequestDto("test", 1L)
         assertFalse(json.encodeToString(start).contains("autoCast"))
-        assertTrue(json.encodeToString(start.copy(autoCast = true)).contains("\"autoCast\":true"))
     }
 
     @Test fun weakBaitsRemainSelectableAndOrdersUseQuotedBatches() {
-        val page = json.decodeFromString<BookPage>("""{"title":"Sea","intro":"Try squid","autoCrafted":false,
+        val page = json.decodeFromString<BookPage>("""{"title":"Sea","intro":"Try squid",
             "rows":[{"label":"Corn","target":"b.sweet_corn","lureId":9,"effectiveness":"none"}]}""")
-        assertEquals(false, page.autoCrafted)
         assertEquals(9L, page.rows.single().lureId)
         val q = json.decodeFromString<BatchQuote>("""{"version":2,"lureId":12,"batches":3,"quantity":15,
             "availableBatches":3,"coins":36,"inputs":{"fresh_predator_large":30}}""")

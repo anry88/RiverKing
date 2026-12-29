@@ -11,7 +11,7 @@ internal class FishingBookBot(private val bot: TelegramBot, private val fishing:
     private val crafting = CraftingService()
     private val book = FishingBook(fishing, crafting)
     private data class View(val page: String, val offset: Int = 0, val count: Int = 1, val search: String = "", val group: String = "")
-    private data class Action(val view: View, val craft: CraftingService.Request? = null, val select: Long? = null, val auto: Boolean? = null)
+    private data class Action(val view: View, val craft: CraftingService.Request? = null, val select: Long? = null)
     private data class Menu(val owner: Long, val chat: Long, val actions: List<Action>)
     // Keep Telegram payloads short. A callback can replay only a button issued for this player and chat.
     private val menus = object : LinkedHashMap<String, Menu>() {
@@ -29,7 +29,6 @@ internal class FishingBookBot(private val bot: TelegramBot, private val fishing:
         var note = if (callback != null && action == null) t("Меню обновлено", "Menu refreshed") else prefix
         var v = action?.view ?: View(page, search = query.take(64))
         try {
-            action?.auto?.let { book.setAuto(uid, it) }
             action?.select?.let {
                 fishing.setLure(uid, it)
                 note = t("Приманка выбрана", "Bait selected")
@@ -58,9 +57,6 @@ internal class FishingBookBot(private val bot: TelegramBot, private val fishing:
         if (note != null) text.appendLine(note)
         text.appendLine(data.title)
         if (data.intro.isNotBlank()) text.appendLine(data.intro)
-        data.autoCrafted?.let {
-            keyboard.add(listOf(button(if (it) t("✓ Да · отключить", "✓ Yes · disable") else t("Нет · разрешить", "No · allow"), Action(v, auto = !it))))
-        }
         data.quote?.let { q ->
             text.appendLine(t("Партий", "Batches") + " ${q.batches} · MAX ${q.availableBatches}")
             keyboard.add(buildList {

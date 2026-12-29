@@ -812,7 +812,7 @@ class FishingService(
             .toMap()
     }
 
-    private fun ensureCurrentLure(userId: Long, allowCrafted: Boolean = false): Long? {
+    private fun ensureCurrentLure(userId: Long): Long? {
         val current = Users.select { Users.id eq userId }.single()[Users.currentLureId]?.value
         val curQty = current?.let {
             InventoryLures.select {
@@ -820,19 +820,16 @@ class FishingService(
             }.singleOrNull()?.get(InventoryLures.qty) ?: 0
         } ?: 0
         if (curQty > 0) return current
+        // In the bait catalog the next selection belongs to the player, even after a profile refresh.
+        if (DB.baitFishingEnabled) {
+            if (current != null) Users.update({ Users.id eq userId }) { it[currentLureId] = null }
+            return null
+        }
         val first = (InventoryLures innerJoin Lures)
             .slice(Lures.id, InventoryLures.qty)
             .select { (InventoryLures.userId eq userId) and (InventoryLures.qty greater 0) }
-            .apply {
-                if (DB.baitFishingEnabled) andWhere {
-                    (Lures.kind eq "basic") or ((Lures.kind eq "legacy") and (Lures.rarityBonus eq 0.0))
-                }
-            }
             .orderBy(Lures.id)
             .firstOrNull()?.get(Lures.id)?.value
-            ?: if (allowCrafted) (InventoryLures innerJoin Lures).selectAll().where {
-                (InventoryLures.userId eq userId) and (InventoryLures.qty greater 0) and (Lures.kind eq "crafted")
-            }.orderBy(Lures.id).firstOrNull()?.get(Lures.id)?.value else null
         Users.update({ Users.id eq userId }) { it[currentLureId] = first }
         return first
     }
@@ -1937,10 +1934,10 @@ class FishingService(
         }
     }
 
-    fun startCast(userId: Long, includeArtHint: Boolean = false, autoCast: Boolean = false): StartCastResult =
-        startCastWithId(userId, includeArtHint, null, autoCast)
+    fun startCast(userId: Long, includeArtHint: Boolean = false): StartCastResult =
+        startCastWithId(userId, includeArtHint, null)
 
-    internal fun startCastWithId(userId: Long, includeArtHint: Boolean, castId: UUID?, autoCast: Boolean = false): StartCastResult = transaction {
+    internal fun startCastWithId(userId: Long, includeArtHint: Boolean, castId: UUID?): StartCastResult = transaction {
         val userRow = Users.select { Users.id eq userId }.forUpdate().single()
         if (userRow[Users.isCasting]) require(resetStaleCasting(userId)) { "casting" }
         PendingCatches.deleteWhere { PendingCatches.userId eq userId }
@@ -1978,8 +1975,7 @@ class FishingService(
         InventoryLures.update({ (InventoryLures.userId eq userId) and (InventoryLures.lureId eq lureId) }) {
             it[InventoryLures.qty] = q - 1
         }
-        val newLure = ensureCurrentLure(userId, allowCrafted = autoCast && DB.baitFishingEnabled &&
-            userRow[Users.autoUseCrafted] && userRow[Users.autoFishUntil]?.isAfter(clock.instant()) == true)
+        val newLure = ensureCurrentLure(userId)
         // Two starts can both read isCasting=false before the inventory
         // lock. Recheck atomically; the loser must roll back its debit.
         val started = clock.instant()

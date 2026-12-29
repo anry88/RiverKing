@@ -41,11 +41,11 @@ function FishingBook({me, initial='baits', onSelect, onClose, onRefresh, achieve
     reload();
     top.current?.scrollIntoView({block:'start'});
   }
-  async function submit(url,payload){
+  async function submitCraft(payload){
     if(busy) return;
     setBusy(true); setNotice('');
     try{
-      const r = await fetch(url,{method:'POST',credentials:'include',
+      const r = await fetch('/api/crafting/execute',{method:'POST',credentials:'include',
         headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
       const result = await r.json();
       if(!r.ok){
@@ -58,11 +58,9 @@ function FishingBook({me, initial='baits', onSelect, onClose, onRefresh, achieve
         throw Error();
       }
       operation.current=null;
-      if(payload.operationId){
-        setNotice(tr('Готово','Crafted')+' +'+result.quantity);
-        setCount(1);
-        onRefresh?.();
-      }
+      setNotice(tr('Готово','Crafted')+' +'+result.quantity);
+      setCount(1);
+      onRefresh?.();
       reload();
     }catch{
       setNotice(tr('Нет ответа. Повторите той же кнопкой.','No response. Retry with the same button.'));
@@ -77,7 +75,7 @@ function FishingBook({me, initial='baits', onSelect, onClose, onRefresh, achieve
     if(!operation.current) operation.current={
       version:quote.version,lureId:quote.lureId,batches:quote.batches,operationId:crypto.randomUUID()
     };
-    submit('/api/crafting/execute',operation.current);
+    submitCraft(operation.current);
   }
   const button='rounded-xl px-3 min-h-[44px] bg-white/10 hover:bg-white/20 disabled:opacity-40';
   const groups=[...new Set((page?.rows||[]).map(row=>row.group).filter(Boolean))];
@@ -100,10 +98,6 @@ function FishingBook({me, initial='baits', onSelect, onClose, onRefresh, achieve
         <section className="glass p-4 rounded-2xl space-y-2">
           <h2 className="text-lg font-semibold">{page.title}</h2>
           <p className="whitespace-pre-line leading-relaxed">{page.intro}</p>
-          {typeof page.autoCrafted==='boolean' && <label className="flex gap-2 items-center min-h-[44px]">
-            <input type="checkbox" className="w-5 h-5 accent-emerald-500" disabled={busy} checked={page.autoCrafted}
-              onChange={e=>submit('/api/fishing/auto-baits/'+e.target.checked,{})}/>
-            {tr('Разрешить автозамену на крафтовые','Allow crafted replacements')}</label>}
           {quote && <>
             <div className="flex flex-wrap items-center gap-2">
               <button className={button} disabled={busy||pending||count<=1} onClick={()=>setCount(count-1)}>−</button>

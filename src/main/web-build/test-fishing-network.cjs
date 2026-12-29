@@ -98,7 +98,7 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
     }
     if(p==='/api/start-cast'||p==='/api/fishing/v2/start'){
       startBodies.push(req.request().postData());
-      if(empty) return json({castId:knownId,result:{currentLureId:1,castId:knownId,hasBite:false,waitSeconds:30}});
+      if(empty) return json({castId:knownId,result:{currentLureId:switchBait?null:1,lureChanged:switchBait,castId:knownId,hasBite:false,waitSeconds:30}});
       if(durable && startLoss>0 && startBodies.length<=startLoss) return req.abort('connectionreset');
       const result={currentLureId:switchBait?2:1,lureChanged:switchBait,catchArtHint:'Щука'};
       return json(durable?{castId:knownId,result}:result);
@@ -277,16 +277,20 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
     await startSeen;
     if(empty){
       const started=Date.now();
-      assert.equal((await startSeen).postDataJSON().autoCast,true,'the first cast uses the auto toggle');
+      assert.ok(!('autoCast' in (await startSeen).postDataJSON()),'the toggle stays local');
       const message=page.getByText('No bites this time',{exact:true});
       await message.waitFor({timeout:35000});
       assert.ok(Date.now()-started>=29950,'no early message');
       assert.equal(startBodies.length,1);
-      await page.waitForRequest(r=>r.url().endsWith('/api/fishing/v2/start'));
+      if(switchBait){
+        assert.equal(await autoCastToggle.getAttribute('aria-pressed'),'false');
+        await page.waitForTimeout(3500);
+        assert.equal(startBodies.length,1,'no recast after using the last bait');
+      }else await page.waitForRequest(r=>r.url().endsWith('/api/fishing/v2/start'));
       assert.equal(hookBodies.length+finishBodies.length,0);
       assert.equal(requests.filter(r=>r.path.startsWith('/api/fishing/v2/') && !r.path.endsWith('/start')).length,0);
       assert.deepEqual(errors,[]);
-      console.log('Server plan: full empty wait, no poll, no hook, automatic recast');
+      console.log('Server plan: full empty wait, no poll, no hook',switchBait?'stopped on depletion':'automatic recast');
       return;
     }
     assert.equal(count('schuka'),0,'must not preload before start-cast response');
@@ -598,7 +602,7 @@ async function bookFlow(browser,mini){
     if(p==='/api/fishing/book'){
       const key=url.searchParams.get('page'), batches=Number(url.searchParams.get('batches'));
       if(key==='tip') return json({intro:'Worm · Weak'});
-      if(key==='pick') return json({title:'Pond',intro:'Try a minnow',autoCrafted:false,rows:[
+      if(key==='pick') return json({title:'Pond',intro:'Try a minnow',rows:[
         {label:'Worm',target:'b.worm',group:'Basic',lureId:1,effectiveness:'weak'}]});
       if(key==='work') return json({title:'Workshop',rows:[{label:'Maggot',target:'r.2',group:'Ready'}]});
       if(key==='r.2') return json({title:'Maggot',rows:[],quote:{version:1,lureId:2,batches,quantity:batches*5,availableBatches:3}});
@@ -641,7 +645,10 @@ async function bookFlow(browser,mini){
     await bookFlow(browser,false);
     await bookFlow(browser,true);
     await resetInterruptedCast(browser,true,true);
-    await scenario(browser,true,false,0,0,0,true,0,true);
+    await Promise.all([
+      scenario(browser,true,false,0,0,0,true,0,true),
+      scenario(browser,false,true,0,0,0,true,0,true),
+    ]);
     await resetInterruptedCast(browser,true); await resetInterruptedCast(browser,false); await scenario(browser,false,false); await scenario(browser,true,true,0,0,0,false,9/19); await scenario(browser,true,true,0,0,0,true); await scenario(browser,true,false,0,0,0,true,1); await scenario(browser,true,false,-1); await scenario(browser,false,false,1); await scenario(browser,true,false,2); await scenario(browser,false,false,0,1); await scenario(browser,false,false,0,0,1); for(const phase of ["finalized","hooked","other-owner"]) await reloadPendingFinish(browser,phase); for(const phase of ["finalized","hooked"]) await reloadPendingFinish(browser,phase,true); }
   finally { await browser.close(); }
 })().catch(err=>{console.error(err);process.exitCode=1;});
