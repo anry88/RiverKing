@@ -18,7 +18,8 @@ function FishingBook({me, initial='baits', onSelect, onClose, onRefresh, achieve
   const [caughtOnly,setCaughtOnly] = React.useState(false);
   const top = React.useRef(null);
   const awards = key==='awards';
-  const compact = key==='pick' || key==='waters' || key.startsWith('w.');
+  const baitCard = key.startsWith('b.');
+  const compact = baitCard || key==='pick' || key==='waters' || key.startsWith('w.');
   const fishCard = key.startsWith('f.');
   const searchable = !compact && !fishCard && key!=='keep' && !key.startsWith('r.');
   const tabRoot = sections.some(([id])=>id===key);
@@ -42,7 +43,9 @@ function FishingBook({me, initial='baits', onSelect, onClose, onRefresh, achieve
     setStack(next.slice(-24));
     setSearch(''); setGroup(''); setCaughtOnly(false); setCount(1); setNotice('');
     reload();
-    top.current?.scrollIntoView({block:'start'});
+    const drawer=top.current?.closest('[data-drawer-scroll]');
+    if(drawer) drawer.scrollTop=0;
+    else top.current?.scrollIntoView({block:'start'});
   }
   async function submitCraft(payload){
     if(busy) return;
@@ -113,6 +116,13 @@ function FishingBook({me, initial='baits', onSelect, onClose, onRefresh, achieve
               {pending?tr('Повторить','Retry'):tr('Сделать','Craft')} ×{quote.quantity}</button>
           </>}
         </section>}
+        {baitCard && <>
+          <section className="glass p-4 rounded-2xl space-y-2">
+            <h2 className="text-lg font-semibold">{page.title}</h2>
+            <p className="whitespace-pre-line leading-relaxed">{page.intro}</p>
+          </section>
+          <h3 className="font-semibold">{tr('Водоёмы','Waters')}</h3>
+        </>}
         {key.startsWith('w.') && <h2 className="text-lg font-semibold">{page.title}</h2>}
         {searchable && <div className="flex flex-wrap gap-2">
           <input type="search" aria-label={tr('Поиск','Search')} placeholder={tr('Поиск','Search')} value={search}
@@ -134,15 +144,20 @@ function FishingBook({me, initial='baits', onSelect, onClose, onRefresh, achieve
               <div>{row.label}</div>
             </div>)}
           </div>
-        </section>) : compact ? <div className="divide-y divide-white/10">
+        </section>) : compact ? <div className={key==='pick'?'space-y-2':'divide-y divide-white/10'}>
           {matches.map(r=><button key={r.lureId ?? r.target} disabled={busy}
-            className="w-full flex items-center justify-between gap-2 text-left min-h-[44px] px-2 py-2 hover:bg-white/10"
+            aria-pressed={key==='pick'?me.currentLureId===r.lureId:undefined}
+            className={'w-full flex items-center gap-2 text-left min-h-[44px] '+(key==='pick'
+              ? 'p-3 rounded-xl border '+(me.currentLureId===r.lureId?'border-emerald-500 bg-emerald-500/10':'border-white/10 hover:bg-white/5')
+              : 'justify-between px-2 py-2 hover:bg-white/10')}
             onClick={async()=>{
               if(key!=='pick') return navigate([...stack,r.target]);
               setBusy(true);
               try{ if(await onSelect(r.lureId)!==false) onClose(); else setNotice(t('selectBaitFailed')); }
               finally{ setBusy(false); }
             }}>
+            {key==='pick' && r.image && <AssetImage src={'/app/assets/'+r.image+'.png'} artSize="thumb" alt=""
+              className="w-10 h-10 shrink-0 object-contain"/>}
             <span>{r.label}</span>{key!=='pick' && <span aria-hidden="true">›</span>}
           </button>)}
         </div> : <div className="grid gap-2 md:grid-cols-2">
@@ -158,9 +173,9 @@ function FishingBook({me, initial='baits', onSelect, onClose, onRefresh, achieve
                   onClick={r.target?()=>navigate([...stack,r.target]):undefined}>
                   {art && <AssetImage src={art} artSize="thumb" alt="" loading="lazy" className="w-14 h-14 shrink-0 object-contain"/>}
                   <span className="flex-1 min-w-0 break-words">
-                    {!fishCard && key!=='baits' && r.group && <span className={'block text-xs '+tone}>{r.group}</span>}
+                    {!fishCard && r.group && <span className={'block text-xs '+tone}>{r.group}</span>}
                     <strong className="block my-1">{r.label}</strong>
-                    {r.detail && <span className={'block whitespace-pre-line '+tone}>{r.detail}</span>}
+                    {key!=='baits' && r.detail && <span className={'block whitespace-pre-line '+tone}>{r.detail}</span>}
                   </span>
                   {r.target && <span aria-hidden="true">›</span>}
                 </Element>
@@ -181,21 +196,9 @@ function Guide(props){
 function BookDrawer({initial='pick', ...props}){
   const ru = props.me.language==='ru';
   const title = initial==='pick' ? t('baits') : initial==='work' ? (ru?'Мастерская':'Workshop') : (ru?'Садок':'Keepnet');
-  const dialog=React.useRef(null);
-  React.useEffect(()=>{
-    const el=dialog.current;
-    el.showModal();
-    return ()=>el.close();
-  },[]);
-  return <dialog ref={dialog} onCancel={props.onClose} aria-label={title}
-    className="bg-slate-900 text-white w-full max-w-lg rounded-2xl p-4 backdrop:bg-black/60"
-    style={{maxHeight:'calc(92dvh - var(--safe-top-ui))'}}>
-    <div className="flex justify-between items-center">
-      <h2 className="text-lg font-semibold">{title}</h2>
-      <button className="w-11 h-11 rounded-xl bg-white/10" aria-label={t('close')} onClick={props.onClose}>✕</button>
-    </div>
+  return <GameDrawer title={title} onClose={props.onClose}>
     <FishingBook {...props} initial={initial}/>
-  </dialog>;
+  </GameDrawer>;
 }
 
 function BaitsDrawer(props){

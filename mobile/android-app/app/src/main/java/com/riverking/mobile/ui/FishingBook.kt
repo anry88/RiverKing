@@ -35,9 +35,11 @@ class FishingBookActions(
 @Composable
 internal fun FishingBookSheet(me: MeResponseDto, book: FishingBookActions, initial: String,
                               dismiss: () -> Unit, select: ((Long) -> Unit)? = null) {
-    ModalBottomSheet(onDismissRequest = dismiss, containerColor = RiverPanelRaised,
+    ModalBottomSheet(onDismissRequest = dismiss, containerColor = RiverPanelRaised.copy(alpha = 0.98f),
+        shape = RiverSheetShape, dragHandle = { RiverSheetDragHandle() },
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        FishingBookScreen(me, book, Modifier.fillMaxHeight(0.93f), initial, select)
+        val bounds = if (initial == "work") Modifier.fillMaxHeight(0.93f) else Modifier.heightIn(max = 560.dp)
+        FishingBookScreen(me, book, bounds, initial, select)
     }
 }
 
@@ -56,9 +58,10 @@ internal fun FishingBookScreen(
     }
     var path by rememberSaveable(me.id, initial) { mutableStateOf(listOf(initial)) }
     val key = path.last()
-    val compact = key == "pick" || key == "waters" || key.startsWith("w.")
+    val baitCard = key.startsWith("b.")
+    val compact = key == "waters" || key.startsWith("w.") || baitCard
     val fishCard = key.startsWith("f.")
-    val searchable = !compact && !fishCard && key != "keep" && !key.startsWith("r.")
+    val searchable = !compact && key != "pick" && !fishCard && key != "keep" && !key.startsWith("r.")
     var count by rememberSaveable(key) { mutableIntStateOf(1) }
     var revision by remember { mutableIntStateOf(0) }
     var page by remember(key, count, revision, me.language) { mutableStateOf<BookPage?>(null) }
@@ -124,12 +127,17 @@ internal fun FishingBookScreen(
         when {
             failed -> TextButton(onClick = { revision++ }) { Text(t("Не удалось загрузить. Повторить", "Loading failed. Retry")) }
             data == null -> CircularProgressIndicator(Modifier.padding(16.dp))
-            else -> LazyColumn(Modifier.weight(1f), state = list, contentPadding = PaddingValues(14.dp),
+            else -> LazyColumn(Modifier.weight(1f, fill = false), state = list, contentPadding = PaddingValues(
+                horizontal = if (key == "pick" || key == "keep") 20.dp else 14.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(if (compact) 0.dp else 10.dp)) {
                 item {
                     if (key !in sections) Text(data.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     if (notice.isNotEmpty()) Text(notice, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = RiverAmber)
-                    if (!compact && data.intro.isNotEmpty()) Text(data.intro, style = MaterialTheme.typography.bodyMedium)
+                    if ((!compact || baitCard) && data.intro.isNotEmpty()) {
+                        Text(data.intro, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodyMedium)
+                    }
+                    if (baitCard) Text(t("Водоёмы", "Waters"), Modifier.padding(top = 16.dp),
+                        style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     data.quote?.let { q ->
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.horizontalScroll(rememberScrollState())) {
                             TextButton(enabled = !locked && count > 1, onClick = { count-- }) { Text("−") }
@@ -184,13 +192,17 @@ internal fun FishingBookScreen(
                             }
                         }
                     }
+                } else if (key == "pick") items(rows) { row ->
+                    PickerRow(row.label, "", enabled = !locked && row.lureId != null,
+                        selected = me.currentLureId == row.lureId, image = row.image) {
+                        row.lureId?.let { select?.invoke(it) }
+                    }
                 } else if (compact) items(rows) { row ->
                     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(enabled = !locked) {
-                        if (key == "pick") row.lureId?.let { select?.invoke(it) }
-                        else row.target?.let { navigate(path + it) }
+                        row.target?.let { navigate(path + it) }
                     }.padding(horizontal = 6.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(row.label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                        if (key != "pick") Text("›")
+                        Text("›")
                     }
                     HorizontalDivider(color = RiverOutline)
                 } else itemsIndexed(rows) { index, row ->
@@ -211,11 +223,11 @@ internal fun FishingBookScreen(
                         }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                             if (art != null) AsyncImage(art, contentDescription = null, modifier = Modifier.size(60.dp).padding(end = 8.dp))
                             Column(Modifier.weight(1f)) {
-                                if (!fishCard && key != "baits" && row.group.isNotBlank()) {
+                                if (!fishCard && row.group.isNotBlank()) {
                                     Text(row.group, color = color, style = MaterialTheme.typography.labelMedium)
                                 }
                                 Text(row.label, fontWeight = FontWeight.SemiBold)
-                                if (row.detail.isNotBlank()) Text(row.detail, color = color, style = MaterialTheme.typography.bodySmall)
+                                if (key != "baits" && row.detail.isNotBlank()) Text(row.detail, color = color, style = MaterialTheme.typography.bodySmall)
                             }
                             if (row.target != null) Text(" ›")
                         }

@@ -11,7 +11,7 @@ internal class BaitResolver(locationIds: Collection<Long>, private val rules: In
     data class Lure(val id: Long, val code: String, val basic: Boolean, val allowed: List<String>, val profile: ResultRow) {
         fun name(en: Boolean) = profile[if (en) BaitProfiles.nameEn else BaitProfiles.nameRu]
         fun hint(en: Boolean) = profile[if (en) BaitProfiles.hintEn else BaitProfiles.hintRu]
-        fun guide(en: Boolean) = profile[if (en) BaitProfiles.guideEn else BaitProfiles.guideRu]
+        fun guide(en: Boolean) = baitGuideDescription(code, en)
     }
 
     val lures = (BaitProfiles innerJoin Lures).selectAll().where { BaitProfiles.version eq rules }

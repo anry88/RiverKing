@@ -4,6 +4,8 @@ Services encapsulate business logic and database access through Exposed. Below a
 
 ## FishingBook
 
+`BaitGuideDescriptions.kt` contains localized bait descriptions for the guide, separate from the immutable balance seed. The guide lists catchable rarity tiers across all its waters. Only the tackle picker uses the player's current location.
+
 [Shared client pages](../../../../docs/bait-crafting/clients.md) serve the bilingual guide, bait picker, whole fish counts and workshop independently. Derive forecasts from BaitGuide and prices from CraftingService. Keep cast outcomes private until the waiting period ends.
 
 ## CraftingService

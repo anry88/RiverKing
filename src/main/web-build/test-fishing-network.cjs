@@ -603,19 +603,21 @@ async function bookFlow(browser,mini){
       const key=url.searchParams.get('page'), batches=Number(url.searchParams.get('batches'));
       pages.push(key);
       if(key==='pick') return json({title:'Baits',intro:'',rows:[
-        {label:'🔴 Worm ×30 ✓',lureId:1,effectiveness:'weak'},{label:'🟢 Maggot ×30',lureId:2,effectiveness:'good'}]});
+        {label:'🔴 Worm ×30 ✓',lureId:1,image:'baits/earthworm',effectiveness:'weak'},{label:'🟢 Maggot ×30',lureId:2,image:'baits/maggot',effectiveness:'good'}]});
       if(key==='keep') return json({title:'Keepnet',rows:['Small 5','Medium 1','Large 0'].map((label,i)=>({label,group:'Freshwater · Predator',image:'keepnet/fresh_predator_'+['small','medium','large'][i]}))});
       if(key==='baits') return json({title:'Baits',rows:[
         {label:'Corn',group:'Basic',detail:'Carp in still water',target:'b.corn'},
         {label:'Maggot',group:'Crafted',target:'b.maggot'}]});
       if(key==='rods') return json({title:'Rods',rows:[{label:'Test rod'}]});
+      if(key==='b.corn') return json({title:'Corn',intro:'Catch rarity — common, uncommon, rare.',rows:[
+        {label:'🟢 Pond',target:'w.1'},{label:'🟡 Lake',target:'w.2'},{label:'🔴 Ocean',target:'w.3'}]});
       if(key==='fish') return json({title:'Fish',rows:[{label:'Pike',target:'f.1'}]});
       if(key==='f.1') return json({title:'Pike',intro:'Predator',rows:[
         {label:'Live bait',target:'b.live',group:'Best baits'},
         {label:'Eel strips',target:'b.eel',group:'Best baits'},
         {label:'Pond',target:'w.1',group:'Waters'}]});
       if(key==='waters') return json({title:'Waters',rows:[{label:'Pond',target:'w.1'}]});
-      if(key==='w.1') return json({title:'Pond',rows:[{label:'🟡 Corn',target:'b.corn.1'}]});
+      if(key==='w.1') return json({title:'Pond',rows:[{label:'🟡 Corn',target:'b.corn'}]});
       if(key==='work') return json({title:'Workshop',rows:[{label:'Maggot',target:'r.2',group:'Ready'}]});
       if(key==='r.2') return json({title:'Maggot',rows:[],quote:{version:1,lureId:2,batches,quantity:batches*5,availableBatches:3}});
     }
@@ -636,16 +638,26 @@ async function bookFlow(browser,mini){
     const el=page.locator('dialog[open]');
     await el.getByText('🔴 Worm ×30 ✓').waitFor();
     assert.deepEqual(pages,['pick']);
+    assert.equal(await el.locator('[aria-pressed] img').count(),2);
+    const drawer = el.locator('[data-game-drawer]');
+    const bounds=await drawer.boundingBox();
+    assert.ok(Math.abs(bounds.width-360*0.88)<1 && Math.abs(bounds.x+bounds.width-360)<1);
+    assert.equal(await page.locator('.app-content').evaluate(n=>getComputedStyle(n).overflow),'hidden');
     assert.equal(await el.getByRole('button').count(),3);
     await el.getByText('🟢 Maggot ×30').click();
     await page.getByRole('button',{name:/Baits.*Fixture Maggot/i}).waitFor();
     for(const stat of ['Total','Today']){
       await page.locator('.rk-stat-chip').filter({hasText:stat}).click();
       await el.getByText('Medium 1').waitFor();
+      assert.deepEqual(await drawer.boundingBox(),bounds);
+      assert.equal(await el.locator('[data-drawer-scroll]').evaluate(n=>getComputedStyle(n).overscrollBehaviorY),'contain');
       assert.equal(await el.getByText('Freshwater · Predator').count(),1);
       assert.equal(await el.getByRole('searchbox').count(),0);
       await page.keyboard.press('Escape');
     }
+    await page.getByRole('button',{name:/Location.*Pond/i}).first().click();
+    assert.deepEqual(await drawer.boundingBox(),bounds);
+    await page.keyboard.press('Escape');
     await page.getByText('Workshop',{exact:true}).click();
     await el.getByText('Maggot').click();
     await el.getByText('MAX 3').click();
@@ -660,9 +672,15 @@ async function bookFlow(browser,mini){
     await page.keyboard.press('Escape');
     await page.locator('.app-footer button').nth(3).click();
     const guide=page.locator('[data-fishing-book]');
-    await guide.getByText('Carp in still water').waitFor();
+    await guide.getByText('Corn',{exact:true}).waitFor();
     assert.equal(await guide.getByRole('heading',{name:'Baits'}).count(),0);
-    assert.equal(await guide.locator('.glass').getByText(/Basic|Crafted/).count(),0);
+    assert.equal(await guide.locator('.glass').getByText(/Basic|Crafted/).count(),2);
+    assert.equal(await guide.getByText('Carp in still water').count(),0);
+    await guide.getByText('Corn',{exact:true}).click();
+    await guide.getByText('🔴 Ocean').waitFor();
+    assert.deepEqual(await guide.locator('button').filter({hasText:/🟢|🟡|🔴/}).allTextContents(),
+      ['🟢 Pond›','🟡 Lake›','🔴 Ocean›']);
+    assert.equal(await guide.getByRole('searchbox').count(),0);
     await guide.getByRole('button',{name:'Rods',exact:true}).click();
     await guide.getByText('Test rod').waitFor();
     assert.equal(await guide.getByRole('heading',{name:'Rods'}).count(),0);

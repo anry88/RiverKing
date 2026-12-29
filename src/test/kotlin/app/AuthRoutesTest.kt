@@ -242,6 +242,11 @@ class AuthRoutesTest {
         val baits = responses.last().second.inline_keyboard.dropLast(1)
         assertEquals(28, baits.size)
         assertTrue(baits.all { it.single().text.take(2) in listOf("🟢", "🟡", "🔴") })
+        book.show(uid, 15, "en", "baits")
+        assertTrue(responses.last().second.inline_keyboard.flatten().any { "Basic" in it.text })
+        book.show(uid, 15, "en", "b.sweet_corn")
+        assertTrue("Catch rarity" in responses.last().first && "Possible catch" !in responses.last().first)
+        assertTrue(responses.last().second.inline_keyboard.dropLast(1).all { it.single().text.take(2) in listOf("🟢", "🟡", "🔴") })
         val fish = fishing.guide("en", includeEvents = true).fish.first { species ->
             species.preferences.any { !it.allowed } && species.preferences.any { it.role == "alternatives" }
         }
@@ -301,10 +306,16 @@ class AuthRoutesTest {
                 bearerAuth(who.accessToken)
             }.bodyAsText()).jsonObject
         assertEquals(12, book("keep").getValue("rows").jsonArray.size)
-        assertEquals(28, book("baits").getValue("rows").jsonArray.size)
+        val catalog = book("baits").getValue("rows").jsonArray.map { it.jsonObject }
+        assertEquals(28, catalog.size)
+        assertTrue(catalog.all { it["image"] != null && it["group"] != null && it["detail"] == null })
         assertEquals("Workshop", book("work", other).getValue("title").jsonPrimitive.content)
         val card = book("b.maggot")
-        assertTrue(card.getValue("rows").jsonArray.none { it.jsonObject["target"]?.jsonPrimitive?.content?.startsWith("r.") == true })
+        val locations = card.getValue("rows").jsonArray.map { it.jsonObject }
+        assertEquals(book("waters").getValue("rows").jsonArray.size, locations.size)
+        assertTrue(locations.all { it.getValue("target").jsonPrimitive.content.startsWith("w.") })
+        val colors = locations.map { listOf("🟢", "🟡", "🔴").indexOf(it.getValue("label").jsonPrimitive.content.take(2)) }
+        assertTrue(-1 !in colors && colors == colors.sorted())
         assertEquals(batch, book("r.${batch["lureId"]}").getValue("quote"))
         val fishKey = book("fish").getValue("rows").jsonArray.first().jsonObject.getValue("target").jsonPrimitive.content
         val recommendations = book(fishKey).getValue("rows").jsonArray.map { it.jsonObject }

@@ -68,7 +68,9 @@ internal class FishingBookBot(private val bot: TelegramBot, private val fishing:
             })
         }
         val pick = v.page == "pick"
-        val waters = v.page == "waters" || v.page.startsWith("w.")
+        val baitCard = v.page.startsWith("b.")
+        val waters = v.page == "waters" || v.page.startsWith("w.") || baitCard
+        if (baitCard) text.appendLine().appendLine(t("Водоёмы", "Waters"))
         val workshop = v.page == "work" || data.quote != null
         val fishCard = v.page.startsWith("f.")
         val compact = pick || waters || fishCard || v.page == "keep" || data.quote != null
@@ -92,6 +94,7 @@ internal class FishingBookBot(private val bot: TelegramBot, private val fishing:
                     if (bait && index == 0) text.appendLine().appendLine(row.group)
                     keyboard.add(listOf(link(if (bait) row.label else "📍 ${row.label}", View(row.target))))
                 }
+                v.page == "baits" && row.target != null -> keyboard.add(listOf(link("${row.label} · ${row.group}", View(row.target))))
                 waters && row.target != null -> keyboard.add(listOf(link(row.label, View(row.target))))
                 v.page == "work" && row.target != null -> keyboard.add(listOf(link(row.label + " · " + row.detail.substringAfter(" · "), View(row.target))))
                 v.page == "keep" -> {
@@ -104,7 +107,7 @@ internal class FishingBookBot(private val bot: TelegramBot, private val fishing:
                     if (row.detail.isNotBlank()) text.appendLine(row.detail)
                 }
                 else -> {
-                    text.appendLine("\n$n. ${row.label}" + if (row.group.isBlank() || v.page == "baits") "" else " · ${row.group}")
+                    text.appendLine("\n$n. ${row.label}" + if (row.group.isBlank()) "" else " · ${row.group}")
                     if (row.detail.isNotBlank()) text.appendLine(row.detail.take(380))
                     if (row.target != null) keyboard.add(listOf(link("$n. ${row.label} ›", View(row.target))))
                 }

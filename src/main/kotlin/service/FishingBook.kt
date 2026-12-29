@@ -64,7 +64,6 @@ internal class FishingBook(private val fishing: FishingService, private val craf
         val units = t("ед.", "units")
         val guide by lazy { fishing.guide(lang, includeEvents = true) }
         val player by lazy { Users.selectAll().where { Users.id eq uid }.single() }
-        val here by lazy { guide.locations.firstOrNull { it.id == player[Users.currentLocationId]?.value } ?: guide.locations.first() }
         val groups by lazy {
             FishDietProfiles.selectAll().where { FishDietProfiles.version eq BaitCatalog.VERSION }
                 .associate { it[FishDietProfiles.fish].value to category(balances.getValue(it[FishDietProfiles.category])) }
@@ -74,7 +73,7 @@ internal class FishingBook(private val fishing: FishingService, private val craf
         fun site(w: GuideLocationDTO, forecast: BaitForecast? = null) =
             Row(if (forecast == null) w.name else "${mark(forecast)} ${w.name}",
                 target = "w.${w.id}", effectiveness = forecast?.effectiveness)
-        fun bait(b: GuideLureDTO) = Row(b.name, b.hint.orEmpty(), "b.${b.code}", tier(b.kind), "baits/${b.code}")
+        fun bait(b: GuideLureDTO) = Row(b.name, target = "b.${b.code}", group = tier(b.kind), image = "baits/${b.code}")
         fun recipe(r: CraftingService.Recipe): Row {
             val q = r.batch
             return Row(r.name + " ×" + q.quantity, "${fishWater(q.water)} · ${q.units} $units · 🪙 ${q.coins}",
@@ -132,7 +131,7 @@ internal class FishingBook(private val fishing: FishingService, private val craf
                 Page(baits, "", local.baitForecasts.flatMap { f ->
                     stock[f.code].orEmpty().map { item ->
                         val selected = if (item.id == current) " ✓" else ""
-                        Row("${mark(f)} ${f.name} ×${item.qty}$selected", lureId = item.id, effectiveness = f.effectiveness)
+                        Row("${mark(f)} ${f.name} ×${item.qty}$selected", image = "baits/${f.code}", lureId = item.id, effectiveness = f.effectiveness)
                     }
                 })
             }
@@ -154,27 +153,23 @@ internal class FishingBook(private val fishing: FishingService, private val craf
             key.startsWith("w.") -> {
                 val w = guide.locations.singleOrNull { it.id == id.toLongOrNull() } ?: invalid()
                 Page(w.name, "", w.baitForecasts.map {
-                    Row("${mark(it)} ${it.name}", target = "b.${it.code}.${w.id}", effectiveness = it.effectiveness)
+                    Row("${mark(it)} ${it.name}", target = "b.${it.code}", effectiveness = it.effectiveness)
                 })
             }
             key.startsWith("b.") -> {
                 val code = id.substringBefore('.')
                 val b = guide.lures.singleOrNull { it.code == code } ?: invalid()
-                val w = if ('.' in id) guide.locations.singleOrNull { it.id == id.substringAfter('.').toLongOrNull() } ?: invalid() else here
-                val local = w.baitForecasts.single { it.code == code }
-                val possible = t("Возможный улов", "Possible catch")
-                Page(b.name, lines(b.description, b.allowedRarities.joinToString(" · ", transform = ::rarity),
-                    "${mark(local)} ${w.name}"),
-                    buildList {
-                        guide.fish.filter { it.id in local.catchableFishIds }.forEach { add(species(it, "$possible · ${w.name}")) }
-                        for (f in guide.fish.filterNot { it.id in local.catchableFishIds }.sortedByDescending { it.rarity in listOf("epic", "mythic", "legendary") }) {
-                            val p = f.preferences.firstOrNull { it.code == code && it.allowed && it.role in listOf("preferred", "alternatives") }
-                            if (p != null) add(species(f, if (p.role == "preferred") t("Лучший выбор", "Best match")
-                                else t("Альтернативы", "Alternatives")))
-                        }
-                        guide.locations.filterNot { it.id == w.id }.map { loc -> site(loc, loc.baitForecasts.single { it.code == code }) }
-                            .sortedBy { listOf("good", "moderate", "weak", "none").indexOf(it.effectiveness) }.forEach(::add)
-                    })
+                val forecasts = guide.locations.map { site ->
+                    site to site.baitForecasts.single { it.code == code }
+                }
+                val reachable = forecasts.flatMap { it.second.catchableFishIds }.toSet()
+                val rarities = guide.fish.filter { it.id in reachable }.map { it.rarity }.toSet()
+                val tiers = b.allowedRarities.filter { it in rarities }.joinToString(", ") { rarity(it).lowercase() }
+                Page(b.name, lines(b.description,
+                    tiers.takeIf { it.isNotBlank() }?.let { t("Редкость улова", "Catch rarity") + " — $it." }),
+                    forecasts.sortedBy { (_, forecast) ->
+                        listOf("good", "moderate", "weak", "none").indexOf(forecast.effectiveness)
+                    }.map { (location, forecast) -> site(location, forecast) })
             }
             else -> invalid()
         }

@@ -1072,7 +1072,7 @@ private fun AppBackdrop(content: @Composable BoxScope.() -> Unit) {
 }
 
 @Composable
-private fun RiverSheetDragHandle() {
+internal fun RiverSheetDragHandle() {
     Surface(
         modifier = Modifier
             .padding(top = 8.dp)
@@ -5706,12 +5706,13 @@ private fun FishingPickerSheet(
 }
 
 @Composable
-private fun PickerRow(
+internal fun PickerRow(
     title: String,
     subtitle: String,
     enabled: Boolean,
     selected: Boolean,
     special: Boolean = false,
+    image: String? = null,
     onClick: () -> Unit,
 ) {
     Surface(
@@ -5739,13 +5740,18 @@ private fun PickerRow(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            if (image != null) AsyncImage(
+                model = "file:///android_asset/$image.webp",
+                contentDescription = null,
+                modifier = Modifier.padding(end = 10.dp).size(40.dp),
+            )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     title,
                     fontWeight = FontWeight.SemiBold,
                     color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Text(
+                if (subtitle.isNotBlank()) Text(
                     subtitle,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall,
