@@ -1,5 +1,5 @@
 {
-  "revision": "a6759c35b099",
+  "revision": "93890d15fd47",
   "entries": {
     "fish/akula_mako.png": {
       "source_sha256": "a5d9f64cca588836fd9376a8c04f983d3a0a805704e8aee58100aed495032e14",
@@ -5957,12 +5957,12 @@
       }
     },
     "baits/fermented_fish_bait.png": {
-      "source_sha256": "acb19986b2b21d3f2d1bc997c3f7f3c48ca8ca6bea96510012a60c9ab66a6ceb",
+      "source_sha256": "78765d3e2d33d590d62024338f9e9b7ae7dade6c6fa85aa7537a195fbc2522f5",
       "variants": {
         "thumb": {
           "path": "thumb/baits/fermented_fish_bait.webp",
-          "bytes": 4276,
-          "sha256": "1e057eada5e84d967450d69a719d39cfe5403922eb24e4c3cf3a449925cb9706"
+          "bytes": 2124,
+          "sha256": "74ebb9dc8e27e4349d68feab10125ffbdeae9c493a51575f37c6befe74ac5d85"
         }
       }
     },

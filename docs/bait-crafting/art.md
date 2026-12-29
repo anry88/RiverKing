@@ -31,7 +31,7 @@ Make ONE square 1024x1024 fully transparent PNG inventory sprite, a new RiverKin
 | `fishmeal_dough` | Тесто с рыбной мукой — Светлый комочек с оборванным краем и россыпью крошек |
 | `spirulina_pellets` | Гранулы со спирулиной — Короткие матовые тёмно-зелёные цилиндры |
 | `halibut_pellets` | Палтусовый пеллетс — Толстые коричневые цилиндры с осевым отверстием |
-| `fermented_fish_bait` | Ферментированная рыбная паста — Тёмно-рыжая паста с мазком на краю открытой баночки |
+| `fermented_fish_bait` | Ферментированная рыбная паста — Приплюснутый комок тёмно-рыжей пасты с вмятиной от пальца и золотистыми крупинками |
 | `maggot` | Опарыш — Три короткие кремовые личинки с узкими концами |
 | `caddisfly_larva` | Личинка ручейника — Зеленоватая личинка с бурой головой у домика из песчинок |
 | `leech` | Пиявка — Плоская оливковая лента с округлыми концами и присоской |
@@ -69,3 +69,9 @@ Make ONE square 1024x1024 fully transparent PNG inventory sprite, a new RiverKin
 | `salt_predator_small` | Keepnet category emblem. One small short ochre mottled goby with wide head and two dorsal fins above a short curling ocean blue breaking wave with white foam tips under its belly. Keep the little water motif tucked close below the fish as a bold simple accent, transparent elsewhere. Fish is the hero; angle its nose slightly upwards. |
 | `salt_predator_medium` | Keepnet category emblem. One medium streamlined Atlantic mackerel with wavy dark bars on a teal back and forked tail above a short curling ocean blue breaking wave with white foam tips under its belly. Keep the little water motif tucked close below the fish as a bold simple accent, transparent elsewhere. Fish is the hero; angle its nose slightly upwards. |
 | `salt_predator_large` | Keepnet category emblem. One large powerful blacktip reef shark with triangular black-tipped fins and clean ivory belly above a short curling ocean blue breaking wave with white foam tips under its belly. Keep the little water motif tucked close below the fish as a bold simple accent, transparent elsewhere. Fish is the hero; angle its nose slightly upwards. |
+
+## RIV-100 · Паста на крючке
+
+Для `fermented_fish_bait` использован отдельный запрос в ImageGen. Первым референсом служила прежняя иконка из коммита `7d743d0`, остальные четыре перечислены выше.
+
+Edit the first reference icon for the RiverKing fishing game. Completely remove the jar and everything but its reddish orange contents. Create ONE single, hook-sized, compact hand-pinched nugget of thick rust-orange fermented fish paste alone floating centrally on transparent alpha. A slightly irregular squat oval lump, solid enough to stay on a fishing hook, rounded uneven ends, with a shallow curved thumb press on its upper surface and a short soft pulled edge. A few tiny golden fishmeal flecks embedded in a thick terracotta paste surface. No spiral or swirl, no peak, no drips, no separate crumbs. No packaging, jar, glass, lid, dish, utensils, hook, hands, text, characters, fish, glow, ground, shadows or scenery. Match the palette of the paste inside the first reference and the light direction, painted matte two or three broad tones, warm highlights and strong dark brown contour of the second (shrimp bait) icon. Heron wrasse, Pond perch and Cubera are RiverKing brushwork references only. Keep a chunky, clearly readable silhouette at 32px. Square 1024x1024 image, subject centered filling about 78% of width. Transparent background, no white sticker border.
