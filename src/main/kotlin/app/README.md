@@ -4,6 +4,7 @@ This directory contains the entry points and Ktor HTTP routes. Use the file list
 
 ## Server and plugins
 
+- With `BAIT_FISHING_ENABLED`, authenticated `GET /api/keepnet/inventory` returns the caller’s 12 [keepnet balances](../../../../docs/bait-crafting/keepnet.md).
 - `BAIT_FISHING_ENABLED` opts into [server-planned v2 casts](../../../../docs/bait-crafting/cast-plan.md) and the qualitative forecast endpoint. The legacy start and abandon rules below apply only to unplanned casts.
 - `BAIT_CATALOG_ENABLED` defaults to false. When enabled the event picker in the admin catalog only includes fish with a bait profile. Existing clients keep their response formats.
 - **`Application.kt`** — the `main()` function loads `Env`, boots the Netty server, installs plugins (`ContentNegotiation`, `CORS`, `DoubleReceive`, sessions), initializes the Hikari-backed database layer (`DB.init`), and registers routes through `apiRoutes` and `botRoutes`. It also exposes `/metrics` and `/health`, restores lost lures via `FishingService.restoreCastingLuresOnStartup()`, and schedules background jobs via `Scheduler.install()`.

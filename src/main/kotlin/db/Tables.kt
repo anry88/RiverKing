@@ -150,7 +150,12 @@ object DB {
             backfillLastSeenAt()
             sanitizeExistingNicknames()
             backfillTelegramIdentities()
-            if ((env.baitCatalogEnabled || env.baitFishingEnabled)) BaitCatalog.install()
+            if (env.baitCatalogEnabled || env.baitFishingEnabled) {
+                BaitCatalog.install()
+            } else if (BaitActiveCasts.exists()) {
+                // Pre-upgrade plans can still finish after the feature is switched off.
+                SchemaUtils.create(KeepnetCatchCredits)
+            }
             hasBaitSchema = BaitActiveCasts.exists()
         }
         baitFishingEnabled = env.baitFishingEnabled

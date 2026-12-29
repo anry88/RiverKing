@@ -45,6 +45,19 @@ object KeepnetInventory : Table("keepnet_inventory") {
     override val primaryKey = PrimaryKey(user, category)
 }
 
+// Durable cast receipts expire. Keep a permanent credit per landed cast and catch.
+object KeepnetCatchCredits : Table("keepnet_catch_credits") {
+    val catchId = reference("catch_id", Catches, onDelete = ReferenceOption.CASCADE)
+    val castId = uuid("cast_id").uniqueIndex()
+    val user = reference("user_id", Users, onDelete = ReferenceOption.CASCADE)
+    val version = reference("rules_version", BaitRuleVersions.version)
+    val category = reference("category", KeepnetCategories.code)
+    val units = integer("units").check { it.between(1, 3) }
+    val createdAt = timestamp("created_at")
+    override val primaryKey = PrimaryKey(catchId)
+    init { index(false, user, createdAt) }
+}
+
 object FishDietProfiles : Table("fish_diet_profiles") {
     val version = reference("rules_version", BaitRuleVersions.version)
     val fish = reference("fish_id", Fish)

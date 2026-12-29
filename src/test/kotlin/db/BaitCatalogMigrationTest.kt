@@ -7,6 +7,7 @@ import service.FishingService
 import service.SpecialEventFishSpec
 import service.SpecialEventPrizeConfig
 import service.SpecialEventService
+import support.BaitTestDatabase
 import support.testEnv
 import java.sql.DriverManager
 import java.time.Instant
@@ -14,6 +15,8 @@ import java.util.UUID
 import kotlin.test.*
 
 class BaitCatalogMigrationTest {
+    @get:org.junit.Rule val database = BaitTestDatabase()
+
     @AfterTest
     fun close() = DB.close()
 
@@ -22,24 +25,8 @@ class BaitCatalogMigrationTest {
 
     @Test
     fun postgresUpgrade() {
-        val rawPort = System.getenv("RIV31_TEST_PG_PORT")
-        org.junit.Assume.assumeTrue("requires disposable local PostgreSQL", !rawPort.isNullOrBlank())
-        val port = rawPort!!.toInt()
-        val password = requireNotNull(System.getenv("RIV31_TEST_PG_PASSWORD"))
-        val url = "jdbc:postgresql://127.0.0.1:$port/riv31_test"
-        val schema = "test_" + UUID.randomUUID().toString().replace("-", "")
-        DriverManager.getConnection(url, "postgres", password).use { conn ->
-            conn.createStatement().use { stmt ->
-                stmt.execute("CREATE SCHEMA $schema")
-                try {
-                    upgrade(testEnv("bait-pg").copy(dbUrl = "$url?currentSchema=$schema",
-                        dbUser = "postgres", dbPass = password))
-                } finally {
-                    DB.close()
-                    stmt.execute("DROP SCHEMA $schema CASCADE")
-                }
-            }
-        }
+        org.junit.Assume.assumeTrue("requires disposable local PostgreSQL", !System.getenv("RIV31_TEST_PG_PORT").isNullOrBlank())
+        upgrade(database.configure(testEnv("bait-pg")))
     }
 
     private fun upgrade(env: Env) {
@@ -61,6 +48,14 @@ class BaitCatalogMigrationTest {
             val inventory = InventoryLures.selectAll().associate { it[InventoryLures.lureId] to it[InventoryLures.qty] }
             val oldFish = Fish.selectAll().first()[Fish.id]
             val pond = Locations.selectAll().where { Locations.name eq "Пруд" }.single()[Locations.id]
+            Catches.insert {
+                it[userId] = user
+                it[fishId] = oldFish
+                it[locationId] = pond
+                it[weight] = 2.5
+                it[coins] = 5
+                it[createdAt] = Instant.EPOCH
+            }
             PendingCatches.insert {
                 it[userId] = user
                 it[fishId] = oldFish
@@ -93,6 +88,8 @@ class BaitCatalogMigrationTest {
             assertEquals(288L, FishDietProfiles.selectAll().count())
             assertEquals(14L, LocationBiomes.selectAll().count())
             assertEquals(0L, KeepnetInventory.selectAll().count())
+            assertTrue(KeepnetCatchCredits.selectAll().empty())
+            assertEquals(2.5, Catches.selectAll().single()[Catches.weight])
             assertEquals(0L, BaitActiveCasts.selectAll().count())
             val ids = Lures.selectAll().where { Lures.code.isNotNull() }.associate { it[Lures.code]!! to it[Lures.id] }
             assertEquals(28, ids.size)

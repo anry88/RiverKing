@@ -105,7 +105,7 @@ object BaitCatalog {
     }
     internal val seed by lazy { Json.decodeFromString<CatalogSeed>(raw.decodeToString()).also { it.validate() } }
     private val tables = arrayOf(
-        BaitRuleVersions, BaitProfiles, KeepnetCategories, KeepnetInventory, FishDietProfiles,
+        BaitRuleVersions, BaitProfiles, KeepnetCategories, KeepnetInventory, KeepnetCatchCredits, FishDietProfiles,
         FishBaitPreferences, LocationBiomes, BaitRecipes, BaitRecipeCategories, BaitCraftLog,
         BaitCraftInputs, BaitActiveCasts,
     )
@@ -282,7 +282,7 @@ object BaitCatalog {
     internal fun rollbackBeforeLaunch() {
         val tx = org.jetbrains.exposed.sql.transactions.TransactionManager.current()
         check(BaitRuleVersions.selectAll().single()[BaitRuleVersions.version] == VERSION)
-        for (table in listOf(KeepnetInventory, BaitCraftLog, BaitCraftInputs, BaitActiveCasts)) {
+        for (table in listOf(KeepnetInventory, KeepnetCatchCredits, BaitCraftLog, BaitCraftInputs, BaitActiveCasts)) {
             check(table.selectAll().empty()) { "Cannot roll back non-empty ${table.tableName}" }
         }
         val ids = BaitProfiles.selectAll().map { it[BaitProfiles.lure] }

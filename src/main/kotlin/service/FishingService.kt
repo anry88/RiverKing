@@ -2354,7 +2354,8 @@ class FishingService(
         val pending = PendingCatches.select { PendingCatches.userId eq userId }.singleOrNull()
         val autoCatch = pending?.get(PendingCatches.autoCatch) ?: false
         val autoActive = userRow[Users.autoFishUntil]?.isAfter(clock.instant()) == true
-        if (pending == null && activePlanTx(userRow) != null) {
+        val plan = activePlanTx(userRow)
+        if (pending == null && plan != null) {
             if (settleEmptyTx(userRow)) return@transaction CastResultDTO(false, outcome = "NO_BITE")
             throw DurableFishingService.Conflict("cast_not_hooked")
         }
@@ -2418,7 +2419,7 @@ class FishingService(
         ensureRodInventory(userId, totalAfter)
         ensureCurrentRod(userId, totalAfter)
 
-        if (activePlanTx(userRow) != null) QuestService.ensureCurrentQuests(userId)
+        if (plan != null) QuestService.ensureCurrentQuests(userId)
         val caughtAt = clock.instant()
         val zone = ratingZone
         val catchDate = caughtAt.atZone(zone).toLocalDate()
@@ -2445,6 +2446,9 @@ class FishingService(
         }
         Users.update({ Users.id eq userId }) {
             it[Users.totalCaughtKg] = totalAfter
+        }
+        if (plan != null) {
+            KeepnetService.creditCatchTx(userId, catchId.value, fishId, plan, caughtAt)
         }
         specialEvents.recordCatchTx(userId, catchId.value, fishId, rarity, weight, locId, caughtAt)
 

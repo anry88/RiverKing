@@ -13,6 +13,9 @@ import db.ClubWeeklyContributions
 import db.ClubWeeklyRewards
 import db.ClubWeeklySnapshots
 import db.Catches
+import db.DB
+import db.KeepnetCatchCredits
+import db.KeepnetInventory
 import db.InventoryLures
 import db.InventoryRods
 import db.PasswordCredentials
@@ -70,6 +73,11 @@ class AccountDeletionService(
             PendingCatches.deleteWhere { PendingCatches.userId eq userId }
             InventoryLures.deleteWhere { InventoryLures.userId eq userId }
             InventoryRods.deleteWhere { InventoryRods.userId eq userId }
+            // SQLite can run without FK cascades after a feature rollback.
+            if (DB.hasBaitSchema) {
+                KeepnetCatchCredits.deleteWhere { KeepnetCatchCredits.user eq userId }
+                KeepnetInventory.deleteWhere { KeepnetInventory.user eq userId }
+            }
             Catches.deleteWhere { Catches.userId eq userId }
             PaySupportRequests.deleteWhere { PaySupportRequests.userId eq userId }
             Payments.deleteWhere { Payments.userId eq userId }

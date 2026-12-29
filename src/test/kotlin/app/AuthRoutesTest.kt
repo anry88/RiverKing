@@ -5,6 +5,7 @@ import db.Clubs
 import db.ClubWeeklyRewards
 import db.DB
 import db.Fish
+import db.KeepnetInventory
 import db.Locations
 import db.UserPrizes
 import db.Users
@@ -60,6 +61,7 @@ import service.TournamentService
 import service.VerifiedPlayLineItem
 import service.VerifiedPlayPurchase
 import support.AndroidReleaseFixture
+import support.BaitTestDatabase
 import support.testEnv
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
@@ -79,6 +81,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class AuthRoutesTest {
+    @get:org.junit.Rule val baitDatabase = BaitTestDatabase()
     private val json = Json { ignoreUnknownKeys = true }
 
     @Serializable
@@ -172,7 +175,7 @@ class AuthRoutesTest {
 
     @Test
     fun `planned casts give the client one timer but keep the species private`() = testApplication {
-        val env = testEnv("planned-http").copy(botToken = "test-bot-token", botName = "river_king_bot",
+        val env = baitDatabase.configure(testEnv("planned-http")).copy(botToken = "test-bot-token", botName = "river_king_bot",
             devMode = false, baitFishingEnabled = true)
         application { installAuthTestModule(env) }
         val registration = client.post("/api/auth/password/register") {
@@ -187,6 +190,30 @@ class AuthRoutesTest {
         }.bodyAsText()).jsonObject
         val me = get("/api/me")
         assertTrue(me.getValue("capabilities").jsonObject.getValue("serverBites").jsonPrimitive.boolean)
+        val inventory = "/api/keepnet/inventory"
+        assertEquals(HttpStatusCode.Unauthorized, client.get(inventory) { androidClientHeaders() }.status)
+        val categories = get(inventory).getValue("categories").jsonArray.map { it.jsonObject }
+        assertEquals(12, categories.map { it.getValue("category") }.distinct().size)
+        assertTrue(categories.all { it.getValue("units").jsonPrimitive.content == "0" })
+        assertEquals(setOf("1", "2", "3"), categories.map { it.getValue("unitsPerCatch").jsonPrimitive.content }.toSet())
+        val owner = me.getValue("id").jsonPrimitive.content.toLong()
+        val other = registerPasswordUser(client, "keepnet.other", "password123").user.id
+        transaction {
+            for ((player, key, qty) in listOf(Triple(owner, "fresh_peaceful_small", 3L),
+                Triple(owner, "salt_predator_large", 7L), Triple(other, "fresh_peaceful_small", 99L))) {
+                KeepnetInventory.insert {
+                    it[user] = player
+                    it[category] = key
+                    it[units] = qty
+                }
+            }
+        }
+        val filled = get("$inventory?userId=$other").getValue("categories").jsonArray
+        assertEquals(12, filled.size)
+        val amounts = filled.associate {
+            it.jsonObject.getValue("category").jsonPrimitive.content to it.jsonObject.getValue("units").jsonPrimitive.content.toLong()
+        }
+        assertEquals(mapOf("fresh_peaceful_small" to 3L, "salt_predator_large" to 7L), amounts.filterValues { it > 0 })
         val lure = me.getValue("currentLureId")
         val item = me.getValue("lures").jsonArray.first { it.jsonObject["id"] == lure }.jsonObject
         assertEquals("basic", item.getValue("kind").jsonPrimitive.content)
@@ -233,6 +260,10 @@ class AuthRoutesTest {
             return json.decodeFromString<AuthResponse>(result.bodyAsText()).accessToken
         }
         val player = register("durable.qa")
+        assertEquals(HttpStatusCode.NotFound, client.get("/api/keepnet/inventory") {
+            androidClientHeaders()
+            bearerAuth(player)
+        }.status)
         val other = register("durable.other")
         val profile = client.get("/api/me") {
             androidClientHeaders()

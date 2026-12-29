@@ -1,11 +1,14 @@
 package service
 
+import app.AuthService
+import app.TelegramLinkService
+import app.TgWebAppAuth
 import db.*
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.sql.*
 import org.jetbrains.exposed.sql.transactions.transaction
 import support.testEnv
-import java.sql.DriverManager
+import support.BaitTestDatabase
 import java.time.*
 import java.util.concurrent.Callable
 import java.util.concurrent.CyclicBarrier
@@ -16,7 +19,8 @@ import kotlin.random.Random
 import kotlin.test.*
 
 class BaitFishingTest {
-    private val env = testEnv("bait-plan").copy(baitFishingEnabled = true)
+    @get:org.junit.Rule val database = BaitTestDatabase()
+    private val env by lazy { database.configure(testEnv("bait-plan").copy(baitFishingEnabled = true)) }
     private var elapsed = 0L
     private val clock = object : Clock() {
         override fun instant(): Instant = Instant.parse("2026-11-01T00:00:00Z").plusMillis(elapsed)
@@ -45,6 +49,36 @@ class BaitFishingTest {
     private fun start() = UUID.fromString(api.start(uid, UUID.randomUUID(), clock.millis(), true).castId)
     private fun auto() = transaction {
         Users.update({ Users.id eq uid }) { it[autoFishUntil] = clock.instant().plusSeconds(3600) }
+    }
+
+    private fun balances(player: Long = uid) = transaction { KeepnetService.inventoryTx(player).categories }
+
+    private fun assertEmptyKeepnet() = transaction {
+        assertTrue(KeepnetCatchCredits.selectAll().empty())
+        assertTrue(KeepnetInventory.selectAll().empty())
+    }
+
+    private fun assertCredits(count: Int) = transaction {
+        val credits = KeepnetCatchCredits.selectAll().toList()
+        assertEquals(count, credits.size)
+        val catches = Catches.selectAll().associateBy { it[Catches.id] }
+        assertEquals(catches.keys, credits.map { it[KeepnetCatchCredits.catchId] }.toSet())
+        val expected = mutableMapOf<String, Long>()
+        for (credit in credits) {
+            val caught = catches.getValue(credit[KeepnetCatchCredits.catchId])
+            val category = FishDietProfiles.selectAll().where {
+                (FishDietProfiles.fish eq caught[Catches.fishId]) and (FishDietProfiles.version eq BaitCatalog.VERSION)
+            }.single()[FishDietProfiles.category]
+            val amount = listOf("small", "medium", "large").indexOf(category.substringAfterLast('_')) + 1
+            assertEquals(uid, credit[KeepnetCatchCredits.user].value)
+            assertEquals(category, credit[KeepnetCatchCredits.category])
+            assertEquals(amount, credit[KeepnetCatchCredits.units])
+            assertEquals(caught[Catches.createdAt], credit[KeepnetCatchCredits.createdAt])
+            expected[category] = expected.getOrDefault(category, 0L) + amount
+        }
+        val inventory = KeepnetService.inventoryTx(uid).categories
+        assertEquals(12, inventory.size)
+        assertEquals(expected, inventory.filter { it.units > 0 }.associate { it.category to it.units })
     }
 
     @Test fun previousAndroidRequiresUpdateOnlyForNewRules() {
@@ -99,6 +133,7 @@ class BaitFishingTest {
             assertFalse(Users.selectAll().single()[Users.isCasting])
         }
         assertEquals(before - 1, stock())
+        assertEmptyKeepnet()
         assertNotEquals(id, start())
     }
 
@@ -119,11 +154,7 @@ class BaitFishingTest {
     }
 
     @Test fun simultaneousStartsAndTimeoutsUseOnePostgresReceipt() {
-        val port = System.getenv("RIV31_TEST_PG_PORT")?.toIntOrNull()
-        org.junit.Assume.assumeNotNull(port)
-        val url = "jdbc:postgresql://127.0.0.1:$port/riv31_test"
-        val password = requireNotNull(System.getenv("RIV31_TEST_PG_PASSWORD"))
-        val schema = "bait_" + UUID.randomUUID().toString().replace("-", "")
+        org.junit.Assume.assumeTrue(env.dbUrl.startsWith("jdbc:postgresql:"))
         val pool = Executors.newFixedThreadPool(4)
         fun <T> race(action: (Int) -> T): List<T> {
             val gate = CyclicBarrier(4)
@@ -134,37 +165,35 @@ class BaitFishingTest {
                 })
             }.map { it.get(30, TimeUnit.SECONDS) }
         }
-        DriverManager.getConnection(url, "postgres", password).use { connection ->
-            connection.createStatement().use { stmt ->
-                stmt.execute("CREATE SCHEMA $schema")
-                try {
-                    DB.init(env.copy(dbUrl = "$url?currentSchema=$schema", dbUser = "postgres",
-                        dbPass = password, dbMaxPoolSize = 6))
-                    uid = fishing.createUser(tgId = 120089)
-                    val before = stock()
-                    val op = UUID.randomUUID()
-                    val starts = race { api.start(uid, op, clock.millis(), true).castId }
-                    val id = UUID.fromString(starts.distinct().single())
-                    assertEquals(before - 1, stock())
-                    elapsed = 30000
-                    race { index ->
-                        when (index) {
-                            1 -> fishing.settleDueCasts()
-                            2 -> fishing.abandonCast(uid, id)
-                            3 -> assertEquals("NO_BITE", api.state(uid, id).result?.outcome)
-                            else -> assertEquals("NO_BITE", api.finish(uid, id, 30, 0.0, true).outcome)
-                        }
-                    }
-                    assertEquals(before - 1, stock())
-                    assertEquals("NO_BITE", api.state(uid, id).result?.outcome)
-                    assertEquals(1, race { runCatching { start() }.isSuccess }.count { it })
-                    assertEquals(before - 2, stock())
-                } finally {
-                    pool.shutdownNow()
-                    DB.close()
-                    stmt.execute("DROP SCHEMA $schema CASCADE")
+        try {
+            val before = stock()
+            val op = UUID.randomUUID()
+            val starts = race { api.start(uid, op, clock.millis(), true).castId }
+            val id = UUID.fromString(starts.distinct().single())
+            assertEquals(before - 1, stock())
+            elapsed = 30000
+            race { index ->
+                when (index) {
+                    1 -> fishing.settleDueCasts()
+                    2 -> fishing.abandonCast(uid, id)
+                    3 -> assertEquals("NO_BITE", api.state(uid, id).result?.outcome)
+                    else -> assertEquals("NO_BITE", api.finish(uid, id, 30, 0.0, true).outcome)
                 }
             }
+            assertEquals(before - 1, stock())
+            assertEquals("NO_BITE", api.state(uid, id).result?.outcome)
+            assertEmptyKeepnet()
+            roll = 0.0
+            auto()
+            val next = race { runCatching { start() }.getOrNull() }.filterNotNull().single()
+            assertEquals(before - 2, stock())
+            elapsed += 8000
+            assertTrue(api.hook(uid, next, 8, 0.0).success)
+            val results = race { api.finish(uid, next, 8, 0.0, true) }
+            assertTrue(results.distinct().single().caught)
+            assertCredits(1)
+        } finally {
+            pool.shutdownNow()
         }
     }
 
@@ -223,6 +252,87 @@ class BaitFishingTest {
         assertEquals(hook.hookedFish?.fishId, result.catch?.fishId)
         assertEquals(result, api.finish(uid, id, 30, 0.0, true))
         assertEquals(1L, transaction { Catches.selectAll().count() })
+        DB.init(env)
+        assertEquals(result, api.finish(uid, id, 30, 0.0, true))
+        assertFailsWith<DurableFishingService.Conflict> { api.finish(uid, id, 30, 0.0, false) }
+        assertCredits(1)
+        assertEquals(id, transaction { KeepnetCatchCredits.selectAll().single()[KeepnetCatchCredits.castId] })
+    }
+
+    @Test fun manualAndBotCatchesPoolUnitsAndFailedLandingGivesNothing() = runBlocking {
+        roll = 0.0
+        fun manual(success: Boolean): FishingService.CastResultDTO {
+            val id = UUID.fromString(fishing.startCast(uid).castId)
+            elapsed += 8000
+            assertTrue(fishing.hook(uid, 8, 0.0, castId = id).success)
+            return fishing.cast(uid, 8, 0.0, success, applyBeginnerProtection = false, castId = id)
+        }
+        assertEquals("ESCAPED", manual(false).outcome)
+        assertEmptyKeepnet()
+        val landed = manual(true)
+        assertTrue(landed.caught)
+        assertCredits(1)
+        val bot = BotCastService(fishing, { error("unexpected delay") }) { elapsed += it }
+        val second = bot.cast(uid)
+        assertTrue(second.caught)
+        assertEquals(landed.catch?.fishId, second.catch?.fishId)
+        assertCredits(2)
+        assertEquals(1L, transaction { KeepnetInventory.selectAll().count() })
+    }
+
+    @Test fun failedCreditRollsBackCatchAndCanBeRetried() {
+        roll = 0.0
+        auto()
+        val id = start()
+        elapsed += 8000
+        val fish = requireNotNull(api.hook(uid, id, 8, 0.0).hookedFish?.fishId)
+        val coinsBefore = transaction {
+            val key = FishDietProfiles.selectAll().where { FishDietProfiles.fish eq fish }.single()[FishDietProfiles.category]
+            KeepnetInventory.insert {
+                it[user] = uid
+                it[category] = key
+                it[units] = Long.MAX_VALUE
+            }
+            Users.selectAll().single()[Users.coins]
+        }
+        assertFailsWith<ArithmeticException> { api.finish(uid, id, 8, 0.0, true) }
+        transaction {
+            assertTrue(Catches.selectAll().empty())
+            assertTrue(KeepnetCatchCredits.selectAll().empty())
+            assertEquals(coinsBefore, Users.selectAll().single()[Users.coins])
+            assertEquals(Long.MAX_VALUE, KeepnetInventory.selectAll().single()[KeepnetInventory.units])
+            KeepnetInventory.update { it[units] = 0L }
+        }
+        assertTrue(api.finish(uid, id, 8, 0.0, true).caught)
+        assertCredits(1)
+    }
+
+    @Test fun linkKeepsOwnerAndDeletionCleansUpEvenWithRulesDisabled() {
+        val original = uid
+        uid = fishing.createUser()
+        roll = 0.0
+        auto()
+        val id = start()
+        elapsed += 8000
+        assertTrue(api.hook(uid, id, 8, 0.0).success)
+        DB.init(env.copy(baitFishingEnabled = false))
+        assertTrue(api.finish(uid, id, 8, 0.0, true).caught)
+        assertCredits(1)
+        val before = balances()
+        val links = TelegramLinkService(env, fishing, AuthService(env, fishing, clock), clock)
+        fun link(tgId: Long): String {
+            val started = links.startTelegramLink(uid)
+            return links.completeFromTelegramCommand("link_" + started.sessionToken, TgWebAppAuth.TgUser(tgId)).code
+        }
+        assertEquals("telegram_already_bound", link(123456))
+        assertTrue(balances(original).all { it.units == 0L })
+        assertEquals("completed", link(456789))
+        assertEquals(uid, fishing.ensureUserByTgId(456789))
+        assertEquals(before, balances())
+        AccountDeletionService().deleteAccount(uid)
+        DB.init(env)
+        assertEmptyKeepnet()
+        assertEquals(original, transaction { Users.selectAll().single()[Users.id].value })
     }
 
     @Test fun technicalCancellationRefundsOnceButMissedHookDoesNot() {
@@ -236,9 +346,10 @@ class BaitFishingTest {
         elapsed = 8000
         assertEquals("ESCAPED", api.hook(uid, other, 8, 6.0).outcome)
         assertEquals(before - 1, stock())
+        assertEmptyKeepnet()
     }
 
-    @Test fun eventWithOnlyTrophiesAcceptsBasicBaitWithZeroChance() {
+    @Test fun trophyEventCreditsCraftedCatchButNeverEmptyBasicCast() {
         val trophy = transaction {
             val club = Clubs.insertAndGetId {
                 it[name] = "Bait Club"
@@ -271,6 +382,22 @@ class BaitFishingTest {
         fishing.setLocation(uid, site)
         assertEquals("NO_BITE", api.state(uid, id).result?.outcome)
         assertEquals(before - 1, stock())
+        assertEmptyKeepnet()
+        val crafted = transaction { Lures.selectAll().where { Lures.code eq "live_minnow" }.single()[Lures.id].value }
+        fishing.addLures(uid, listOf(crafted to 2))
+        fishing.setLure(uid, crafted)
+        auto()
+        val next = start()
+        elapsed += 8000
+        assertTrue(api.hook(uid, next, 8, 0.0).success)
+        val result = api.finish(uid, next, 8, 0.0, true)
+        assertEquals(trophy, result.catch?.fishId)
+        assertEquals(result, api.finish(uid, next, 8, 0.0, true))
+        assertCredits(1)
+        transaction {
+            assertEquals(1, SpecialEventUserProgress.selectAll().single()[SpecialEventUserProgress.totalCount])
+            assertEquals(1L, SpecialEventCatches.selectAll().count())
+        }
     }
 
     @Test fun neverAutoSelectCrafted() {

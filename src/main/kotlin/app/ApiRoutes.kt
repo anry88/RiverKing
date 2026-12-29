@@ -16,6 +16,7 @@ import org.jetbrains.exposed.sql.*
 import org.slf4j.LoggerFactory
 import service.DurableFishingService
 import service.FishingService
+import service.KeepnetService
 import service.LocationDTO
 import service.RecentDTO
 import service.RodDTO
@@ -2155,6 +2156,12 @@ fun Application.apiRoutes(
             val uid = call.requireUserId() ?: return@post call.respond(HttpStatusCode.Unauthorized)
             onDb { fishing.disableAutoFish(uid) }
             call.respond(HttpStatusCode.NoContent)
+        }
+
+        get("/api/keepnet/inventory") {
+            val uid = call.requireUserId() ?: return@get call.respond(HttpStatusCode.Unauthorized)
+            if (!env.baitFishingEnabled) return@get call.respond(HttpStatusCode.NotFound)
+            call.respond(onDbTransaction { KeepnetService.inventoryTx(uid) })
         }
 
         get("/api/fishing/forecast") {
