@@ -34,7 +34,7 @@ internal class BaitGuide(private val sites: Map<Long, String>, private val en: B
             val quality = BaitResolver.quality(values.values.sum())
             val advice = if (quality != "weak" && quality != "none") null
                 else if (best != null) {
-                    if (en) "Try $best here." else "Здесь лучше попробовать «$best»."
+                    if (en) "Bites are unlikely. Try $best here." else "Можно остаться без поклёвки. Здесь лучше попробовать «$best»."
                 } else if (en) "Try another fishing spot." else "Попробуйте другой водоём."
             BaitForecast(bait.code, bait.name(en), quality, values.keys.toList(),
                 values.keys.filter { resolver.preference(it, bait) in listOf("preferred", "alternatives") },
@@ -46,7 +46,7 @@ internal class BaitGuide(private val sites: Map<Long, String>, private val en: B
         val ranking = forecasts.getValue(id)
         return GuideLocationDTO(id, sites.getValue(id), resolver.weights.getValue(id).keys.map { brief.getValue(it) },
             ranking.filter { it.recommendedFishIds.isNotEmpty() }.map { it.name },
-            biome = biomes[id], baitForecasts = ranking)
+            isEvent = resolver.sites.getValue(id)[Locations.specialEventId] != null, biome = biomes[id], baitForecasts = ranking)
     }
 
     fun build(rodDtos: List<GuideRodDTO>): GuideDTO {

@@ -157,6 +157,7 @@ fun Application.apiRoutes(
     val fishing = FishingService(clock)
     val durableFishing = DurableFishingService(fishing)
     val crafting = CraftingService(clock)
+    val book = service.FishingBook(fishing, crafting)
     val auth = AuthService(env, fishing)
     val browserSessions = BrowserSessionService(env)
     val telegramLinks = TelegramLinkService(env, fishing, auth)
@@ -1039,6 +1040,20 @@ fun Application.apiRoutes(
     }
 
     routing {
+        get("/api/fishing/book") {
+            call.craftingCall { uid ->
+                val params = call.request.queryParameters
+                val key = params["page"] ?: "baits"
+                val count = (params["batches"] ?: "1").toIntOrNull() ?: throw CraftingService.Rejected("invalid_request")
+                call.respond(onDb { book.page(uid, key, count) })
+            }
+        }
+        post("/api/fishing/auto-baits/{enabled}") {
+            call.craftingCall { uid ->
+                val enabled = call.parameters["enabled"]?.toBooleanStrictOrNull() ?: throw CraftingService.Rejected("invalid_request")
+                call.respond(onDb { mapOf("autoCrafted" to book.setAuto(uid, enabled)) })
+            }
+        }
         route("/api/crafting") {
             get("/recipes") {
                 call.craftingCall { uid -> call.respond(onDb { crafting.workshop(uid) }) }

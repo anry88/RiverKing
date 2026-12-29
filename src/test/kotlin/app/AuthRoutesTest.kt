@@ -211,6 +211,27 @@ class AuthRoutesTest {
             header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
             setBody(payload)
         }
+        suspend fun book(key: String, who: AuthResponse = player) = json.parseToJsonElement(
+            client.get("/api/fishing/book?page=$key") {
+                androidClientHeaders()
+                bearerAuth(who.accessToken)
+            }.bodyAsText()).jsonObject
+        assertEquals(12, book("keep").getValue("rows").jsonArray.size)
+        assertEquals(28, book("baits").getValue("rows").jsonArray.size)
+        assertEquals("Workshop", book("work", other).getValue("title").jsonPrimitive.content)
+        val card = book("b.maggot")
+        assertTrue(card.getValue("rows").jsonArray.any { it.jsonObject["target"]?.jsonPrimitive?.content == "r.${batch["lureId"]}" })
+        assertEquals(batch, book("r.${batch["lureId"]}").getValue("quote"))
+        for (section in listOf("waters", "fish")) {
+            val first = book(section).getValue("rows").jsonArray.first().jsonObject
+            assertTrue(book(first.getValue("target").jsonPrimitive.content).getValue("rows").jsonArray.isNotEmpty())
+        }
+        assertEquals(HttpStatusCode.OK, client.post("/api/fishing/auto-baits/true") {
+            androidClientHeaders()
+            bearerAuth(player.accessToken)
+        }.status)
+        assertEquals("true", book("pick")["autoCrafted"].toString())
+        assertEquals("false", book("pick", other)["autoCrafted"].toString())
         val preview = post("preview", player, body)
         assertEquals(HttpStatusCode.OK, preview.status)
         assertEquals(batch, json.parseToJsonElement(preview.bodyAsText()))

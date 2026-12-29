@@ -207,6 +207,7 @@ private val DATE_FMT: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM.yyy
 fun Application.botRoutes(env: Env) {
     val bot = TelegramBot(env.botToken)
     val fishing = FishingService()
+    val bookBot = FishingBookBot(bot, fishing)
     val auth = AuthService(env, fishing)
     val telegramLinks = TelegramLinkService(env, fishing, auth)
     val stars = StarsPaymentService(env, fishing)
@@ -631,6 +632,7 @@ fun Application.botRoutes(env: Env) {
                 knownFish: MutableSet<Long>,
                 options: CastFlowOptions = CastFlowOptions(),
             ): CastAttemptResult {
+                val baitHint = if (env.baitFishingEnabled && options.catchFooter == null) bookBot.tip(uid) else ""
                 val startRes = try {
                     fishing.startCast(uid)
                 } catch (e: Exception) {
@@ -750,6 +752,7 @@ fun Application.botRoutes(env: Env) {
                     trySend(chatId, message, markup, replyToMessageId = replyTo)
                 }
                 val waitMessage = buildString {
+                    if (baitHint.isNotBlank()) appendLine(baitHint)
                     if (!options.startNotification.isNullOrBlank()) {
                         append(options.startNotification)
                         append('\n')
@@ -772,7 +775,7 @@ fun Application.botRoutes(env: Env) {
                         val id = startRes.castId?.let(java.util.UUID::fromString)
                         if (startRes.hasBite == false) {
                             fishing.finishEmptyBotCast(uid, requireNotNull(id))
-                            trySend(chatId, if (lang == "ru") "Нет поклёвки." else "No bite.", replyToMessageId = replyTo)
+                            trySend(chatId, if (lang == "ru") "Рыба так и не клюнула." else "No bites this time.", replyToMessageId = replyTo)
                             logCommandMetric("cast", mapOf("result" to "no_bite"), source)
                             return@launch
                         }
@@ -1020,6 +1023,7 @@ fun Application.botRoutes(env: Env) {
                 prefix: String? = null,
                 replyToMessageId: Long? = null,
             ) {
+                if (env.baitFishingEnabled) return bookBot.show(uid, chatId, lang, prefix = prefix, reply = replyToMessageId)
                 val lures = fishing.listLures(uid).filter { it.qty > 0 }
                 val currentId = transaction {
                     Users.select { Users.id eq uid }.single()[Users.currentLureId]?.value
@@ -2444,6 +2448,25 @@ fun Application.botRoutes(env: Env) {
                         null to true
                     }
                 }
+                val bookPages = mapOf("/guide" to "fish", "/craft" to "work", "/keepnet" to "keep",
+                    "/baits" to "baits", "/waters" to "waters", "/bk" to "pick")
+                if (env.baitFishingEnabled && (commandName in bookPages ||
+                        (commandName == "/bait" && !isCallback && arg?.toLongOrNull() == null))) {
+                    val uid = ensureUserId(from) ?: return false
+                    val (value, mismatch) = ownedArg(arg, uid)
+                    if (mismatch || (commandName == "/bk" && !isCallback)) return true
+                    val lang = fishing.userLanguage(uid)
+                    try {
+                        bookBot.show(uid, chatId, lang, bookPages[commandName] ?: "pick",
+                            query = if (isCallback) "" else value.orEmpty(), edit = messageId.takeIf { isCallback },
+                            callback = value.takeIf { commandName == "/bk" }, reply = messageId.takeUnless { isCallback })
+                    } catch (e: Exception) {
+                        if (e is kotlinx.coroutines.CancellationException) throw e
+                        trySend(chatId, if (lang == "ru") "Не удалось обновить меню. Нажмите ту же кнопку ещё раз."
+                            else "Could not update the menu. Try the same button again.")
+                    }
+                    return true
+                }
                 when (commandName) {
                     "/startapp" -> {
                         val uid = ensureUserId(from, registrationSource = "telegram") ?: return false
@@ -2522,7 +2545,7 @@ fun Application.botRoutes(env: Env) {
 /cast — забросить снасть
 /autocast — запустить автоловлю
 /stop_autocast — остановить автоловлю
-/bait — сменить приманку
+/bait — сменить приманку${if (env.baitFishingEnabled) "\n/guide — рыбы, приманки и водоёмы\n/keepnet — садок\n/craft — мастерская" else ""}
 /rod — выбрать удочку
 /location — сменить локацию
 /daily — получить ежедневную награду
@@ -2547,7 +2570,7 @@ Available commands:
 /cast — cast your line
 /autocast — start auto casting
 /stop_autocast — stop auto casting
-/bait — change your bait
+/bait — change your bait${if (env.baitFishingEnabled) "\n/guide — fish, baits and waters\n/keepnet — keepnet\n/craft — workshop" else ""}
 /rod — change your rod
 /location — change your location
 /daily — claim your daily reward

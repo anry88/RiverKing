@@ -1,0 +1,112 @@
+package app
+
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import service.CraftingService
+import service.FishingBook
+import service.FishingService
+import java.util.UUID
+
+internal class FishingBookBot(private val bot: TelegramBot, private val fishing: FishingService) {
+    private val crafting = CraftingService()
+    private val book = FishingBook(fishing, crafting)
+    private data class View(val page: String, val offset: Int = 0, val count: Int = 1, val search: String = "", val group: String = "")
+    private data class Action(val view: View, val craft: CraftingService.Request? = null, val select: Long? = null, val auto: Boolean? = null)
+    private data class Menu(val owner: Long, val chat: Long, val actions: List<Action>)
+    // Keep Telegram payloads short. A callback can replay only a button issued for this player and chat.
+    private val menus = object : LinkedHashMap<String, Menu>() {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Menu>?) = size > 2048
+    }
+
+    fun tip(uid: Long) = book.page(uid, "tip").intro
+
+    suspend fun show(uid: Long, chat: Long, lang: String, page: String = "pick", query: String = "",
+                     edit: Long? = null, callback: String? = null, prefix: String? = null, reply: Long? = null) {
+        fun t(ru: String, en: String) = if (lang == "en") en else ru
+        val menu = callback?.let { synchronized(menus) { menus[it.substringBefore('.')] } }
+        if (menu != null && (menu.owner != uid || menu.chat != chat)) return
+        val action = callback?.substringAfter('.')?.toIntOrNull()?.let { menu?.actions?.getOrNull(it) }
+        var note = if (callback != null && action == null) t("Меню обновлено", "Menu refreshed") else prefix
+        var v = action?.view ?: View(page, search = query.take(64))
+        try {
+            action?.auto?.let { book.setAuto(uid, it) }
+            action?.select?.let {
+                fishing.setLure(uid, it)
+                note = t("Приманка выбрана", "Bait selected")
+            }
+            action?.craft?.let {
+                val result = crafting.execute(uid, it)
+                note = t("Готово", "Crafted") + " +${result.quantity}"
+                v = View(v.page)
+            }
+        } catch (_: CraftingService.Rejected) {
+            note = t("Запасы или рецепт изменились. Проверьте расход.", "Supplies or recipe changed. Check the cost.")
+            v = View("work")
+        } catch (_: IllegalArgumentException) {
+            note = t("Проверьте запас и завершите заброс.", "Check your stock and finish the cast.")
+        }
+        val data = book.page(uid, v.page, v.count)
+        val token = UUID.randomUUID().toString().replace("-", "").take(20)
+        val actions = mutableListOf<Action>()
+        val keyboard = mutableListOf<List<InlineKeyboardButton>>()
+        fun button(label: String, a: Action): InlineKeyboardButton {
+            actions.add(a)
+            return InlineKeyboardButton(label.take(60), "/bk $uid:$token.${actions.lastIndex}")
+        }
+        fun link(label: String, dest: View) = button(label, Action(dest))
+        val text = StringBuilder()
+        if (note != null) text.appendLine(note)
+        text.appendLine(data.title)
+        if (data.intro.isNotBlank()) text.appendLine(data.intro)
+        data.autoCrafted?.let {
+            keyboard.add(listOf(button(if (it) t("✓ Да · отключить", "✓ Yes · disable") else t("Нет · разрешить", "No · allow"), Action(v, auto = !it))))
+        }
+        data.quote?.let { q ->
+            text.appendLine(t("Партий", "Batches") + " ${q.batches} · MAX ${q.availableBatches}")
+            keyboard.add(buildList {
+                if (v.count > 1) add(link("−", v.copy(count = v.count - 1)))
+                if (v.count < q.availableBatches) {
+                    add(link("+", v.copy(count = v.count + 1)))
+                    add(link("MAX", v.copy(count = q.availableBatches)))
+                }
+                if (v.count <= q.availableBatches) add(button(t("Сделать", "Craft") + " ×${q.quantity}", Action(v,
+                    craft = CraftingService.Request(q.version, q.lureId, q.batches, UUID.randomUUID().toString()))))
+            })
+        }
+        val groups = data.rows.map { it.group }.distinct().filter { it.isNotBlank() }
+        if (groups.size > 1) {
+            val next = groups.getOrNull(groups.indexOf(v.group) + 1).orEmpty()
+            keyboard.add(listOf(link(t("Фильтр", "Filter") + " · " + v.group.ifEmpty { t("Все", "All") } + " ›",
+                v.copy(offset = 0, group = next)), link(t("Все", "All"), v.copy(offset = 0, group = "", search = ""))))
+        }
+        val rows = data.rows.filter { (v.group.isBlank() || it.group == v.group) &&
+            listOf(it.label, it.detail, it.group).any { s -> s.contains(v.search, ignoreCase = true) } }
+        val offset = if (v.offset in rows.indices) v.offset else 0
+        if (rows.isEmpty()) text.appendLine(t("Ничего не найдено", "No matches"))
+        rows.drop(offset).take(5).forEachIndexed { index, row ->
+            val n = index + 1
+            text.appendLine("\n$n. ${row.label} · ${row.group}")
+            if (row.detail.isNotBlank()) text.appendLine(row.detail.take(380))
+            if (row.target != null) keyboard.add(buildList {
+                add(link("$n. ${row.label} ›", View(row.target)))
+                if (row.lureId != null) add(button(t("Выбрать", "Select"), Action(View("pick"), select = row.lureId)))
+            })
+        }
+        if (rows.size > 5) {
+            text.appendLine("\n${offset + 1}–${minOf(rows.size, offset + 5)} / ${rows.size}")
+            keyboard.add(buildList {
+                if (offset > 0) add(link("‹", v.copy(offset = offset - 5)))
+                if (offset + 5 < rows.size) add(link("›", v.copy(offset = offset + 5)))
+            })
+        }
+        text.appendLine(t("Поиск — /guide рыба, /craft слово, /bait слово", "Search with /guide fish, /craft word, /bait word"))
+        keyboard.add(listOf(link(t("Выбор", "Select"), View("pick")), link(t("Садок", "Keepnet"), View("keep")),
+            link(t("Мастерская", "Workshop"), View("work"))))
+        keyboard.add(listOf(link(t("Приманки", "Baits"), View("baits")), link(t("Рыбы", "Fish"), View("fish")),
+            link(t("Водоёмы", "Waters"), View("waters")), link(t("Удочки", "Rods"), View("rods"))))
+        synchronized(menus) { menus[token] = Menu(uid, chat, actions) }
+        val markup = Json.encodeToString(InlineKeyboardMarkup(keyboard.filter { it.isNotEmpty() }))
+        if (edit != null) bot.editBook(chat, edit, text.toString(), markup)
+        else bot.sendMessage(chat, text.toString(), markup, reply)
+    }
+}

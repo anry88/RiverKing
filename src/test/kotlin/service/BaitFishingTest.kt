@@ -400,7 +400,13 @@ class BaitFishingTest {
         }
     }
 
-    @Test fun neverAutoSelectCrafted() {
+    @Test fun neverAutoSelectCrafted() = checkReplacement(false, true)
+    @Test fun craftedReplacementNeedsActiveAuto() = checkReplacement(true, false)
+    @Test fun craftedReplacementWithConsent() = checkReplacement(true, true)
+
+    private fun checkReplacement(allow: Boolean, active: Boolean) {
+        if (active) auto()
+        FishingBook(fishing, CraftingService(clock)).setAuto(uid, allow)
         val crafted = transaction {
             val current = Users.selectAll().single()[Users.currentLureId]
             InventoryLures.update { it[qty] = 0 }
@@ -409,7 +415,7 @@ class BaitFishingTest {
         }
         fishing.addLures(uid, listOf(crafted to 4))
         val cast = fishing.startCast(uid)
-        assertNull(cast.currentLureId)
+        assertEquals(if (allow && active) crafted else null, cast.currentLureId)
         assertEquals(4, stock())
     }
 

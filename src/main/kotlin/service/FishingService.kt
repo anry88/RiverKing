@@ -812,7 +812,7 @@ class FishingService(
             .toMap()
     }
 
-    private fun ensureCurrentLure(userId: Long): Long? {
+    private fun ensureCurrentLure(userId: Long, allowCrafted: Boolean = false): Long? {
         val current = Users.select { Users.id eq userId }.single()[Users.currentLureId]?.value
         val curQty = current?.let {
             InventoryLures.select {
@@ -830,6 +830,9 @@ class FishingService(
             }
             .orderBy(Lures.id)
             .firstOrNull()?.get(Lures.id)?.value
+            ?: if (allowCrafted) (InventoryLures innerJoin Lures).selectAll().where {
+                (InventoryLures.userId eq userId) and (InventoryLures.qty greater 0) and (Lures.kind eq "crafted")
+            }.orderBy(Lures.id).firstOrNull()?.get(Lures.id)?.value else null
         Users.update({ Users.id eq userId }) { it[currentLureId] = first }
         return first
     }
@@ -1059,7 +1062,7 @@ class FishingService(
         val rods: List<GuideRodDTO>,
     )
 
-    fun guide(lang: String): GuideDTO = transaction {
+    fun guide(lang: String, includeEvents: Boolean = false): GuideDTO = transaction {
         fun rarityRank(r: String) = when (r) {
             "common" -> 0
             "uncommon" -> 1
@@ -1105,7 +1108,17 @@ class FishingService(
         }
 
         if (DB.baitFishingEnabled) {
-            val sites = locations.associate { it.id to it.name }
+            val sites = locations.associate { it.id to it.name }.toMutableMap()
+            if (includeEvents) {
+                val started = SpecialEvents.selectAll().where { SpecialEvents.startTime lessEq clock.instant() }
+                    .orderBy(SpecialEvents.startTime to SortOrder.DESC)
+                val byEvent = Locations.selectAll().where { Locations.specialEventId.isNotNull() }
+                    .associate { it[Locations.specialEventId] to it[Locations.id].value }
+                for (e in started) {
+                    val location = byEvent[e[SpecialEvents.id].value] ?: continue
+                    sites[location] = e[if (lang == "en") SpecialEvents.nameEn else SpecialEvents.nameRu]
+                }
+            }
             return@transaction BaitGuide(sites, lang == "en", allSpecies = true).build(rodDtos)
         }
         val locationNameById = locations.associate { it.id to it.name }
@@ -1965,7 +1978,8 @@ class FishingService(
         InventoryLures.update({ (InventoryLures.userId eq userId) and (InventoryLures.lureId eq lureId) }) {
             it[InventoryLures.qty] = q - 1
         }
-        val newLure = ensureCurrentLure(userId)
+        val newLure = ensureCurrentLure(userId, allowCrafted = DB.baitFishingEnabled &&
+            userRow[Users.autoUseCrafted] && userRow[Users.autoFishUntil]?.isAfter(clock.instant()) == true)
         // Two starts can both read isCasting=false before the inventory
         // lock. Recheck atomically; the loser must roll back its debit.
         val started = clock.instant()

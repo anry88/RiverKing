@@ -1725,6 +1725,7 @@ object Users : LongIdTable() {
     val isCasting = bool("is_casting").default(false)
     val lastCastAt = timestamp("last_cast_at").nullable()
     val autoFishUntil = timestamp("auto_fish_until").nullable()
+    val autoUseCrafted = bool("auto_use_crafted").default(false)
     val referredBy = reference("referred_by", Users).nullable()
     val canReceiveNotifications = bool("can_receive_notifications").default(true)
 }
