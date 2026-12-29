@@ -326,6 +326,7 @@ data class PrizeDto(
     val coins: Int? = null,
     val source: String = "tournament",
     val sourceLabel: String? = null,
+    val displayName: String? = null,
 )
 
 @Serializable

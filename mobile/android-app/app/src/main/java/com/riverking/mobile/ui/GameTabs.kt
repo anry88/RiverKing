@@ -8435,8 +8435,10 @@ private fun lureGuideGroupTitle(
 private fun pendingPrizeLabel(strings: RiverStrings, prize: PrizeDto): String = when {
     prize.coins != null -> pendingPrizeCoinsLabel(strings, prize.coins)
     prize.packageId.equals("coins", ignoreCase = true) -> pendingPrizeCoinsLabel(strings, prize.qty)
-    prize.qty > 1 -> "${achievementRewardPackName(strings, prize.packageId)} ×${prize.qty}"
-    else -> achievementRewardPackName(strings, prize.packageId)
+    else -> {
+        val name = prize.displayName ?: achievementRewardPackName(strings, prize.packageId)
+        if (prize.qty > 1) "$name ×${prize.qty}" else name
+    }
 }
 
 private fun pendingPrizeCoinsLabel(strings: RiverStrings, amount: Int): String =

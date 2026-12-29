@@ -1536,22 +1536,22 @@ class FishingService(
             val title = when (category.id) {
                 "fresh_basic" -> "Базовые · кукуруза и червь"
                 "salt_basic" -> "Базовые · мидия и нарезка"
-                "fresh_boost" -> "Крафтовые · бойлы и живец"
-                "salt_boost" -> "Крафтовые · гребешок и кальмар"
+                "fresh_boost" -> "Крафтовые · пресноводные"
+                "salt_boost" -> "Крафтовые · морские"
                 else -> category.name
             }
             category.copy(name = title, packs = category.packs.map { pack ->
                 val size = pack.id.substringAfterLast('_').uppercase()
                 val name = when (category.id) {
-                    "fresh_boost" -> "Бойлы и живец $size"
-                    "salt_boost" -> "Гребешок и кальмар $size"
+                    "fresh_boost" -> "Пресноводное ассорти $size"
+                    "salt_boost" -> "Морское ассорти $size"
                     else -> when (pack.id) {
                         "micro_pred_fresh" -> "Запас дождевых червей"
                         "micro_salt_pred_refill" -> "Запас рыбной нарезки"
                         else -> pack.name
                     }
                 }
-                val items = pack.items.map { (key, qty) -> BaitResolver.rewardName(key) to qty }
+                val items = CraftedPacks.contents(pack)
                 val desc = when {
                     items.isNotEmpty() -> baitContents(items, "ru")
                     pack.id == "autofish" -> "Автоматические забросы и вываживание на месяц. Возможны забросы без поклёвки."

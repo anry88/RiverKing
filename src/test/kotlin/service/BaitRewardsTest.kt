@@ -53,13 +53,24 @@ class BaitRewardsTest {
         }
     }
 
-    @Test fun existingPackageIdsKeepPricesCountsDiscountsAndPendingRewards() {
+    @Test fun assortmentsKeepIdsPricesVolumesAndUpdateUnclaimedRewards() {
         DB.init(env.copy(baitFishingEnabled = false))
         val game = fishing()
         val uid = game.createUser()
         val before = stock(uid)
         val old = game.listShop("ru").flatMap { it.packs }.associate { it.id to requireNotNull(game.findPack(it.id)) }
         game.setDiscount("fresh_boost_s", 25, day, day.plusDays(1))
+        val tournaments = TournamentService()
+        val tournament = tournaments.createTournament("Кубок", "Cup", Instant.EPOCH, Instant.EPOCH.plusSeconds(60),
+            null, null, "count", 1, """[{"pack":"salt_boost_s"}]""")
+        val prizeId = transaction {
+            UserPrizes.insertAndGetId {
+                it[userId] = uid
+                it[tournamentId] = tournament
+                it[packageId] = "salt_boost_s"
+                it[rank] = 1
+            }.value
+        }
         transaction {
             ReferralRewards.insert {
                 it[userId] = uid
@@ -71,31 +82,61 @@ class BaitRewardsTest {
         assertEquals(before, stock(uid))
         val packs = game.listShop("en").flatMap { it.packs }.associateBy { it.id }
         assertEquals(old.keys, packs.keys)
-        assertEquals("Boilies and Minnows S", packs.getValue("fresh_boost_s").name)
-        assertEquals("Гребешок и кальмар L", game.findPack("salt_boost_l")?.name)
+        assertEquals("Freshwater Mix S", packs.getValue("fresh_boost_s").name)
+        assertEquals("Морское ассорти L", game.findPack("salt_boost_l")?.name)
         assertEquals(25, packs.getValue("fresh_boost_s").price)
         assertEquals(35, packs.getValue("fresh_boost_s").originalPrice)
         ReferralService.claimAllRewards(uid, game)
         ReferralService.claimAllRewards(uid, game)
-        val expected = before + mapOf("fish_boilies" to 5, "live_minnow" to 5)
-        assertEquals(expected, stock(uid))
-        val total = expected.toMutableMap()
+        val fresh = mapOf("live_minnow" to 3, "leech" to 2, "halibut_pellets" to 2,
+            "krill_boilies" to 2, "crayfish" to 1)
+        assertEquals(before + fresh, stock(uid))
+        assertEquals("salt_boost_s", tournaments.pendingPrizes(uid).single().packageId)
+        tournaments.claimPrize(uid, prizeId, game)
+        assertFails { tournaments.claimPrize(uid, prizeId, game) }
+        val salt = mapOf("sardine" to 3, "krill" to 2, "crab_meat" to 2,
+            "octopus_tentacles" to 2, "scallop_meat" to 1)
+        val total = (before + fresh + salt).toMutableMap()
+        assertEquals(total, stock(uid))
+
+        val ru = game.listShop("ru").flatMap { it.packs }.associateBy { it.id }
+        val allCrafted = mutableSetOf<String>()
         for ((id, previous) in old) {
             val current = requireNotNull(game.findPack(id))
             assertEquals(previous.price, current.price)
             assertEquals(previous.coinPrice, current.coinPrice)
             if (previous.items.isEmpty()) continue
-            val shown = packs.getValue(id)
-            val contents = previous.items.map { (name, qty) ->
-                val code = BaitResolver.legacy.getValue(name)
-                total[code] = total.getOrDefault(code, 0) + qty
-                BaitCatalog.seed.baits.single { it.code == code }.en.name to qty
+            assertEquals(previous.items.sumOf { it.second }, current.items.sumOf { it.second }, id)
+            val contents = current.items.map { (name, qty) ->
+                BaitCatalog.seed.baits.single { it.ru.name == name } to qty
             }
-            assertEquals(contents, shown.items)
-            assertTrue(contents.all { (name, qty) -> "$name × $qty" in shown.desc })
+            assertEquals(contents.size, contents.distinctBy { it.first.code }.size)
+            val basic = contents.filter { it.first.tier == "basic" }.associate { it.first.code to it.second }
+            assertEquals(previous.items.filterNot { it.first.endsWith("+") }
+                .associate { BaitResolver.legacy.getValue(it.first) to it.second }, basic, id)
+            val crafted = contents.filter { it.first.tier == "crafted" }
+            if ("_boost_" in id) {
+                val counts = crafted.map { it.second }
+                assertEquals(mapOf("s" to 5, "m" to 8, "l" to 12).getValue(id.takeLast(1)), counts.size)
+                assertEquals(counts.sortedDescending(), counts)
+                assertTrue(counts.first() > counts.last() && counts.last() > 0)
+                allCrafted += crafted.map { it.first.code }
+            } else if (id.startsWith("bundle_")) {
+                assertEquals(mapOf("bundle_starter" to 2, "bundle_pro" to 6, "bundle_whale" to 8)
+                    .getValue(id), crafted.size)
+            }
+            val en = packs.getValue(id)
+            assertEquals(contents.map { (bait, qty) -> bait.en.name to qty }, en.items)
+            assertEquals(current.items, ru.getValue(id).items)
+            for (shown in listOf(en, ru.getValue(id))) {
+                assertTrue(shown.desc.length <= 255, id)
+                assertEquals(shown.items.joinToString(", ") { (name, qty) -> "$name × $qty" }, shown.desc)
+            }
+            for ((bait, qty) in contents) total[bait.code] = total.getOrDefault(bait.code, 0) + qty
             game.buyPackage(uid, id)
-            assertEquals(total, stock(uid))
+            assertEquals(total, stock(uid), id)
         }
+        assertEquals(24, allCrafted.size)
         assertFails { game.buyPackage(uid, "unknown_offer") }
         assertEquals(total, stock(uid))
     }
@@ -116,12 +157,12 @@ class BaitRewardsTest {
             assertIs<PlayPurchaseService.CompletionResult.Success>(play.completePurchase(uid, id, id))
             assertIs<PlayPurchaseService.CompletionResult.Duplicate>(play.completePurchase(uid, id, id))
         }
-        assertEquals(4, stock(uid)["scallop_meat"])
-        assertEquals(6, stock(uid)["squid_strips"])
-        assertEquals(3, ReferralService.pendingRewards(ref).size)
+        val purchased = mapOf("sardine" to 3, "krill" to 2, "crab_meat" to 2,
+            "octopus_tentacles" to 2, "scallop_meat" to 1)
+        assertEquals(purchased, stock(uid).filterKeys { it in purchased })
+        assertEquals(6, ReferralService.pendingRewards(ref).size)
         ReferralService.claimAllRewards(ref, game)
-        assertEquals(1, stock(ref)["scallop_meat"])
-        assertEquals(2, stock(ref)["squid_strips"])
+        assertEquals(purchased.mapValues { 1 }, stock(ref).filterKeys { it in purchased })
         transaction {
             assertEquals(2L, Payments.selectAll().count())
             assertTrue(Users.selectAll().all { it[Users.autoFishUntil] != null })
