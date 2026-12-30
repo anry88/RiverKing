@@ -206,7 +206,10 @@ fun Application.apiRoutes(
     // Log only a method and a path label; never read request bodies, headers or query values for telemetry.
     intercept(ApplicationCallPipeline.Plugins) {
         val path = call.request.path()
-        if (env.baitTesterIds != null && path.startsWith("/api/") && path != "/api/auth/telegram") {
+        // Admin routes use their own bearer token, never the tester's Telegram session.
+        val adminPath = path.startsWith("/api/admin/")
+        if (env.baitTesterIds != null && path.startsWith("/api/") && path != "/api/auth/telegram" &&
+            !(adminPath && env.adminApiToken.isNotBlank())) {
             val paidShop = call.request.httpMethod == HttpMethod.Post &&
                 path.startsWith("/api/shop/") && !path.endsWith("/coins")
             if (path.startsWith("/api/auth/") || path == "/api/create-invoice" || paidShop ||
@@ -227,7 +230,7 @@ fun Application.apiRoutes(
             call.isAndroidOrMobileApiCall(path)
         ) {
             // The internal floor is chosen by server route, not by client-controlled headers.
-            val internalApi = path.startsWith("/api/admin/") || path == "/api/bot/cast"
+            val internalApi = adminPath || path == "/api/bot/cast"
             val update = androidUpdates.checkFromHeaders(call.request.headers, internalApi = internalApi)
             if (update.mandatory) {
                 call.respond(HttpStatusCode.UpgradeRequired, update)

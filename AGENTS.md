@@ -87,7 +87,7 @@ AI-oriented repository guide for coding assistants and code-review tools.
 See [Bait & Crafting controls](docs/bait-crafting/clients.md) for the separate picker, guide, keepnet and workshop.
 
 The [closed HDC test](docs/bait-crafting/staging.md) uses @PoGoVoteBot, a separate
-PostgreSQL database and an explicit Telegram ID list. Keep gameplay-stub outside this deployment.
+PostgreSQL database and an explicit Telegram ID list. Keep gameplay-stub outside this deployment. Admin access is opt-in with a separate `BAIT_TEST_ADMIN_API_TOKEN`.
 
 ## Mandatory Git Workflow
 

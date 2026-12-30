@@ -6,7 +6,7 @@ This directory contains the entry points and Ktor HTTP routes. Use the file list
 
 - Achievement claims, tournament standings, event boards and pending prizes include a localized `displayName` for known shop packages. Keep the original `pack` or `packageId` for grants. Rendering a reward does not require opening the shop.
 
-- [Closed HDC test](../../../../docs/bait-crafting/staging.md) uses `BAIT_TESTER_IDS` only with the dedicated `riverking_bait_test` database and @PoGoVoteBot. It limits login to Telegram and payments to in-game coins.
+- [Closed HDC test](../../../../docs/bait-crafting/staging.md) uses `BAIT_TESTER_IDS` only with the dedicated `riverking_bait_test` database and @PoGoVoteBot. It limits player login to Telegram and payments to in-game coins. Only the separate `BAIT_TEST_ADMIN_API_TOKEN` can enable admin access on this test server. Gameplay bot sessions remain disabled.
 
 - [FishingBook](../../../../docs/bait-crafting/clients.md) serves authenticated GET `/api/fishing/book` behind the bait fishing flag. FishingBookBot binds Telegram menu actions to a player and chat.
 - [Crafting](../../../../docs/bait-crafting/crafting.md) uses authenticated GET `/api/crafting/recipes` and POST `/api/crafting/preview` and `/api/crafting/execute` with `BAIT_FISHING_ENABLED`.

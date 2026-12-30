@@ -758,6 +758,32 @@ class AuthRoutesTest {
     }
 
     @Test
+    fun `closed bait admin token only opens admin app routes`() = testApplication {
+        val env = baitDatabase.configure(testEnv("closed-admin")).copy(
+            devMode = false, baitFishingEnabled = true, baitTesterIds = setOf(777L), adminApiToken = "fixture-test-admin",
+        )
+        application {
+            installAuthTestModule(env)
+            adminApiRoutes(env)
+        }
+        suspend fun catalog(token: String?) = client.get("/api/admin/catalog") {
+            androidClientHeaders()
+            if (token != null) bearerAuth(token)
+        }
+        assertEquals(HttpStatusCode.Unauthorized, catalog(null).status)
+        assertEquals(HttpStatusCode.Unauthorized, catalog("wrong").status)
+        assertEquals(HttpStatusCode.OK, catalog(env.adminApiToken).status)
+        assertEquals(HttpStatusCode.Forbidden, client.get("/api/me") {
+            androidClientHeaders()
+            bearerAuth(env.adminApiToken)
+        }.status)
+        assertEquals(HttpStatusCode.NotFound, client.post("/api/admin/gameplay-bots/sessions") {
+            androidClientHeaders()
+            bearerAuth(env.adminApiToken)
+        }.status)
+    }
+
+    @Test
     fun `closed bait test admits only listed Telegram ids and grants the starter balance once`() = testApplication {
         val env = baitDatabase.configure(testEnv("closed-bait")).copy(
             botToken = "telegram-test-token", devMode = false, baitFishingEnabled = true, baitTesterIds = setOf(777L, 778L)

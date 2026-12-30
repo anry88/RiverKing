@@ -303,6 +303,7 @@ fun Application.adminApiRoutes(env: Env) {
 
             // Provision/reuse the fixed roster and issue ordinary player sessions to an operator.
             post("/gameplay-bots/sessions") {
+                if (env.baitTesterIds != null) return@post call.respond(HttpStatusCode.NotFound)
                 val auth = AuthService(env, fishing)
                 val sessions = onDb {
                     val ids = service.GameplayBotAccounts.provision(fishing)

@@ -43,7 +43,7 @@ fun main() {
         apiRoutes(env)
 
         // Admin API
-        if (env.baitTesterIds == null) adminApiRoutes(env)
+        if (env.baitTesterIds == null || env.adminApiToken.isNotBlank()) adminApiRoutes(env)
 
         // Public support and policy pages
         publicPagesRoutes(env)

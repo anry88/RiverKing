@@ -82,6 +82,9 @@ data class Env(
                 }
                 return null
             }
+            val testers = (System.getenv("BAIT_TESTER_IDS") ?: props.getProperty("BAIT_TESTER_IDS"))?.split(',')?.map {
+                it.trim().toLong().also { id -> require(id > 0) }
+            }?.toSet()
             return Env(
                 botToken = configuredValue("BOT_TOKEN") ?: error("BOT_TOKEN required"),
                 telegramWebhookSecret =
@@ -123,7 +126,8 @@ data class Env(
                     ?: error("AUTH_TOKEN_SECRET required"),
                 authAccessTokenTtlMinutes = configuredValue("AUTH_ACCESS_TOKEN_TTL_MINUTES")?.toLongOrNull() ?: 60L,
                 authRefreshTokenTtlDays = configuredValue("AUTH_REFRESH_TOKEN_TTL_DAYS")?.toLongOrNull() ?: 30L,
-                adminApiToken = configuredValue("ADMIN_API_TOKEN") ?: "",
+                // A closed test must never inherit an operator token from the production configuration.
+                adminApiToken = configuredValue(if (testers == null) "ADMIN_API_TOKEN" else "BAIT_TEST_ADMIN_API_TOKEN").orEmpty(),
                 googleAuthClientId = configuredValue("GOOGLE_AUTH_CLIENT_ID") ?: "",
                 telegramOidcClientId = configuredValue("TELEGRAM_OIDC_CLIENT_ID", "TELEGRAM_LOGIN_CLIENT_ID") ?: "",
                 telegramOidcClientSecret = configuredValue("TELEGRAM_OIDC_CLIENT_SECRET", "TELEGRAM_LOGIN_CLIENT_SECRET") ?: "",
@@ -153,9 +157,7 @@ data class Env(
                     configuredValue("AUTH_LOGIN_MAX_ATTEMPTS")?.toIntOrNull()?.coerceIn(1, 1_000) ?: 10,
                 authLoginWindowMinutes =
                     configuredValue("AUTH_LOGIN_WINDOW_MINUTES")?.toLongOrNull()?.coerceIn(1L, 1_440L) ?: 15L,
-                baitTesterIds = (System.getenv("BAIT_TESTER_IDS") ?: props.getProperty("BAIT_TESTER_IDS"))?.split(',')?.map {
-                    it.trim().toLong().also { id -> require(id > 0) }
-                }?.toSet(),
+                baitTesterIds = testers,
                 baitFishingEnabled = environmentOverrideValue("BAIT_FISHING_ENABLED").equals("true", ignoreCase = true),
                 baitCatalogEnabled = environmentOverrideValue("BAIT_CATALOG_ENABLED").equals("true", ignoreCase = true),
                 durableFishingWebEnabled = configuredValue("DURABLE_FISHING_WEB_ENABLED").equals("true", ignoreCase = true),
