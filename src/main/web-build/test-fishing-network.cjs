@@ -212,6 +212,11 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
         const x=bobber.x+bobber.width/2, y=bobber.y+bobber.height/2;
         const dx=tip.x-grip.x, dy=tip.y-grip.y;
         return {
+          lineStyles:[line,guides].map(path=>{
+            const style=getComputedStyle(path);
+            const layers=[...path.ownerSVGElement.querySelectorAll('path')].filter(p=>p.getAttribute('d')===path.getAttribute('d'));
+            return [style.stroke,style.strokeWidth,layers.length];
+          }),
           size:bobber.width,
           baitWidth:rigElement.querySelector('img').getBoundingClientRect().width,
           hiddenGrip:gripAnchor.x>stageBox.right,
@@ -221,6 +226,9 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
           lower:[rig.x+rig.width/2-bobber.x,rig.y-bobber.y],
         };
       });
+      for(const style of measure.lineStyles){
+        assert.deepEqual(style,['rgba(255, 255, 255, 0.3)','1.2px',1],'line has one translucent stroke and no outline');
+      }
       assert.equal(measure.size,32,'the mobile bobber uses the same 80% scale as the rod');
       assert.equal(measure.baitWidth,24,'the mobile bait uses the same 80% scale');
       assert.ok(measure.hiddenGrip,'the end of the rod grip stays outside the scene');

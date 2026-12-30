@@ -1431,18 +1431,10 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
           </defs>
         )}
         <path
-          d={waterLinePath}
-          stroke="rgba(4, 16, 24, 0.32)"
-          strokeWidth="2.4"
-          strokeLinecap="round"
-          fill="none"
-          clipPath={shouldClipLine ? `url(#${lineClipId})` : undefined}
-        />
-        <path
           data-fishing-water-line=""
           d={waterLinePath}
-          stroke="rgba(255,255,255,0.55)"
-          strokeWidth="1.1"
+          stroke="rgba(255,255,255,0.3)"
+          strokeWidth="1.2"
           strokeLinecap="round"
           fill="none"
           clipPath={shouldClipLine ? `url(#${lineClipId})` : undefined}
@@ -1558,8 +1550,8 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
             <path
               data-fishing-rod-guides=""
               d={rodLinePath}
-              stroke="rgba(255,255,255,0.42)"
-              strokeWidth="1.1"
+              stroke="rgba(255,255,255,0.3)"
+              strokeWidth="1.2"
               strokeLinecap="round"
               fill="none"
             />
