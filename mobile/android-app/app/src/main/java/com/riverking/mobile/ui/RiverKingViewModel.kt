@@ -2006,12 +2006,12 @@ class RiverKingViewModel(
                 activeDurableCast = null
                 _state.update { it.copy(fishing = it.fishing.copy(lastNoBite = true, lastEscape = false)) }
                 startCooldown(triggerAutoCast = true)
-            } else enterBitePhase()
+            } else enterBitePhase(plan.hasBite == true)
         }
     }
 
-    private fun enterBitePhase() {
-        biteStartedAtMillis = System.currentTimeMillis()
+    private fun enterBitePhase(planned: Boolean) {
+        biteStartedAtMillis = android.os.SystemClock.elapsedRealtime()
         _state.update {
             it.copy(
                 fishing = it.fishing.copy(
@@ -2023,8 +2023,8 @@ class RiverKingViewModel(
         biteJob?.cancel()
         biteJob = viewModelScope.launch {
             while (isActive) {
-                val elapsed = System.currentTimeMillis() - biteStartedAtMillis
-                val remaining = (BITE_WINDOW_MILLIS - elapsed).coerceAtLeast(0L)
+                val elapsed = android.os.SystemClock.elapsedRealtime() - biteStartedAtMillis
+                val remaining = hookTimeLeftMillis(elapsed, planned)
                 _state.update { it.copy(fishing = it.fishing.copy(phaseTimeLeftMillis = remaining)) }
                 if (remaining <= 0L) break
                 delay(50L)
@@ -2040,7 +2040,7 @@ class RiverKingViewModel(
         val reaction = if (auto) {
             FAIL_REACTION_SECONDS
         } else {
-            ((System.currentTimeMillis() - biteStartedAtMillis).coerceAtLeast(0L) / 1_000.0)
+            ((android.os.SystemClock.elapsedRealtime() - biteStartedAtMillis).coerceAtLeast(0L) / 1_000.0)
         }
         fishingRequestJob = viewModelScope.launch {
             _state.update { it.copy(fishing = it.fishing.copy(phase = FishingPhase.RESOLVING)) }
@@ -2407,6 +2407,13 @@ class RiverKingViewModel(
 private const val TAP_CHALLENGE_GOAL = 10
 private const val TAP_CHALLENGE_MILLIS = 5_000L
 private const val BITE_WINDOW_MILLIS = 5_000L
+private const val HOOK_GRACE_MILLIS = 1_000L
+
+internal fun hookTimeLeftMillis(elapsed: Long, planned: Boolean): Long {
+    val grace = if (planned) HOOK_GRACE_MILLIS else 0L
+    return (BITE_WINDOW_MILLIS - (elapsed - grace).coerceAtLeast(0L)).coerceAtLeast(0L)
+}
+
 private const val CAST_READY_DELAY_MILLIS = 3_000L
 private const val CAST_ANIMATION_DEFAULT_MILLIS = 560
 private const val CATCH_DETAILS_OPEN_DELAY_MILLIS = 1_150L

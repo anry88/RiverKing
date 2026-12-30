@@ -101,6 +101,7 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
       if(empty) return json({castId:knownId,result:{currentLureId:switchBait?null:1,lureChanged:switchBait,castId:knownId,hasBite:false,waitSeconds:30}});
       if(durable && startLoss>0 && startBodies.length<=startLoss) return req.abort('connectionreset');
       const result={currentLureId:switchBait?2:1,lureChanged:switchBait,catchArtHint:'Щука'};
+      if(hookLoss>0) Object.assign(result,{hasBite:true,waitSeconds:5});
       return json(durable?{castId:knownId,result}:result);
     }
     if(layoutCheck && mini && p.includes('/web-startup/menu/bobber-')) await bobberGate;
@@ -345,13 +346,18 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
     const strokeInPixels = await ripple.evaluate(group => Number(group.getAttribute('stroke-width')) * window.devicePixelRatio);
     assert.equal(strokeInPixels,3,'ring stroke is three physical pixels as on Android');
     assert.equal(count('schuka'),switchBait?0:1,'stale hint must not fetch after bait change');
+    if(hookLoss>0){
+      await page.waitForTimeout(5150);
+      assert.equal(hookBodies.length,0,'a planned bite stays actionable after five seconds');
+    }
     const hook=page.waitForResponse(r=>['/api/hook','/api/fishing/v2/'+knownId+'/hook'].includes(new URL(r.url()).pathname));
     await page.mouse.click(box.x+box.width*0.55,box.y+box.height*0.46);
     await hook;
     if(hookLoss>0){
       assert.equal(hookBodies.length,hookLoss+1,'hook must replay exactly once per lost reply');
       assert.equal(new Set(hookBodies).size,1,'hook replay must use the identical payload');
-      assert.ok((hookBodies[0]||'').includes('reaction'),'hook replay must keep the original command body');
+      const {reaction}=JSON.parse(hookBodies[0]);
+      assert.ok(reaction>=5 && reaction<6,'hook sends elapsed time including grace');
       assert.equal(await page.locator('[data-fishing-recovery]').count(),0,'one lost hook reply stays quiet');
       console.log('v2 hook result restored: '+hookLoss+' lost reply, same cast and payload, no text');
     }

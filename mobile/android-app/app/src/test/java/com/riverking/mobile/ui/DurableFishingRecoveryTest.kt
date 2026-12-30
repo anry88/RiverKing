@@ -15,6 +15,14 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class DurableFishingRecoveryTest {
+    @Test fun `planned bites hold the full countdown for the first second`() {
+        assertEquals(5000L, hookTimeLeftMillis(1000L, true))
+        assertEquals(4999L, hookTimeLeftMillis(1001L, true))
+        assertEquals(1000L, hookTimeLeftMillis(5000L, true))
+        assertEquals(0L, hookTimeLeftMillis(6000L, true))
+        assertEquals(0L, hookTimeLeftMillis(5000L, false))
+    }
+
     private val castId = "350855af-6f0b-4886-8498-f898e5d67fb6"
     private val pending = PendingFishingFinish(12, castId, CastRequestDto(7, 0.42, true), 1000)
     @Test

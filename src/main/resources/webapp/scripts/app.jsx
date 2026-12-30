@@ -83,7 +83,9 @@ const openInTelegramUrl = `https://t.me/${TELEGRAM_BOT_NAME}/app`;
 
 const MAIN_TAB_IDS = new Set(['fish', 'tournaments', 'ratings', 'guide', 'shop']);
 
-const FAIL_REACTION_SECONDS = 5.1;
+const HOOK_WINDOW_MS = 5000;
+const HOOK_GRACE_MS = 1000;
+const FAIL_REACTION_SECONDS = (HOOK_WINDOW_MS + HOOK_GRACE_MS) / 1000;
 const BOBBER_ICON = window.BOBBER_ICON || '/app/assets/menu/bobber.png';
 const AssetImage = window.AssetImage;
 const preloadAsset = window.preloadAsset;
@@ -1888,7 +1890,7 @@ function App(){
       tapTimerRef.current = null;
     }
     setTapActive(false);
-    finalizeCatch(tapReactionRef.current || FAIL_REACTION_SECONDS, success);
+    finalizeCatch(tapReactionRef.current, success);
   }
 
   function handleTap(){
@@ -1984,7 +1986,8 @@ function App(){
     biteTimeRef.current = Date.now();
     setBiting(true);
     bitingRef.current = true;
-    hookTimeoutRef.current = setTimeout(()=>hook(true),5000);
+    const grace = plan.hasBite === true ? HOOK_GRACE_MS : 0;
+    hookTimeoutRef.current = setTimeout(()=>hook(true), HOOK_WINDOW_MS + grace);
   }
 
   async function hook(auto=false){

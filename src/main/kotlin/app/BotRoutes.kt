@@ -797,8 +797,7 @@ fun Application.botRoutes(env: Env, bot: TelegramBot = TelegramBot(env.botToken)
                             return@launch
                         }
                         val escapeInfo = fishing.locationEscapeChance(uid)
-                        val extraEscapeChance = if (escapeInfo.rodBonusMultiplier < 1.0) 0.05 else 0.10
-                        val hookRes = fishing.hook(uid, waitSeconds, 0.0, extraEscapeChance, castId = id)
+                        val hookRes = fishing.hook(uid, waitSeconds, 0.0, escapeInfo.botPenalty(id != null), castId = id)
                         if (hookRes.outcome == "CANCELLED") {
                             trySend(chatId, if (lang == "ru") "Заброс отменён. Приманка возвращена." else "Cast cancelled. Bait returned.", replyToMessageId = replyTo)
                             success = false

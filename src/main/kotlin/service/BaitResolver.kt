@@ -60,18 +60,35 @@ internal class BaitResolver(locationIds: Collection<Long>, private val rules: In
 
     fun preference(fishId: Long, bait: Lure) = links[fishId to bait.id]?.get(FishBaitPreferences.role)
 
-    fun forecast(site: Long, bait: Lure): Map<Long, Double> {
+    // The guide assigns a colour to the pair, independent of the wait rolled for one cast.
+    private fun rates(site: Long, bait: Lure): List<Map<Long, Double>> {
         val rows = candidates(site, bait)
+        val windows = (5..30).map { distribution(rows, bait.basic, it) }
+        val mean = windows.map { it.values.sum() }.average()
+        val recovery = recoveredMissShare(mean)
+        if (recovery == 0.0) return windows
+        return windows.map { chances ->
+            val bite = chances.values.sum()
+            if (bite == 0.0) chances else {
+                // Preserve the species mix for this wait, including all rarity restrictions.
+                val scale = 1.0 + (1.0 - bite) * recovery / bite
+                chances.mapValues { it.value * scale }
+            }
+        }
+    }
+
+    fun forecast(site: Long, bait: Lure): Map<Long, Double> {
+        val windows = rates(site, bait)
         val mean = mutableMapOf<Long, Double>()
-        for (wait in 5..30) {
-            for ((id, p) in distribution(rows, bait.basic, wait)) mean[id] = (mean[id] ?: 0.0) + p / 26
+        for (chances in windows) {
+            for ((id, p) in chances) mean[id] = (mean[id] ?: 0.0) + p / windows.size
         }
         return mean.toList().sortedByDescending { it.second }.toMap()
     }
 
     fun draw(site: Long, bait: Lure, random: Random): BaitCastStore.Result {
         val wait = random.nextInt(5, 31)
-        val probabilities = distribution(candidates(site, bait), bait.basic, wait)
+        val probabilities = rates(site, bait)[wait - 5]
         // One draw on [0,1). Unassigned mass is NO_BITE, even on auto or a first cast.
         var roll = random.nextDouble()
         for ((id, p) in probabilities) {
@@ -117,6 +134,13 @@ internal class BaitResolver(locationIds: Collection<Long>, private val rules: In
             p < 0.25 -> "weak"
             p < 0.65 -> "moderate"
             else -> "good"
+        }
+
+        fun recoveredMissShare(mean: Double): Double = when (quality(mean)) {
+            "good" -> 0.57
+            // Approach green without promoting yellow pairs into a misleading class.
+            "moderate" -> min(0.05, (0.65 - mean) / 2) / (1.0 - mean)
+            else -> 0.0
         }
 
         fun modifier(rarity: String, t: Double) = when (rarity) {

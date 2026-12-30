@@ -21,9 +21,8 @@ class BotCastService(
                 fishing.finishEmptyBotCast(userId, requireNotNull(id))
                 return@blocking FishingService.CastResultDTO(false, outcome = "NO_BITE")
             }
-            val escape = fishing.locationEscapeChance(userId)
-            val extraEscape = if (escape.rodBonusMultiplier < 1.0) 0.05 else 0.10
-            val hook = fishing.hook(userId, wait, 0.0, extraEscape, castId = id)
+            val extra = if (id != null) 0.0 else fishing.locationEscapeChance(userId).botPenalty(planned = false)
+            val hook = fishing.hook(userId, wait, 0.0, extra, castId = id)
             Metrics.counter("hook_total", mapOf("result" to if (hook.success) "caught" else "escaped"))
             if (hook.success) fishing.cast(userId, wait, 0.0, true, castId = id)
             else FishingService.CastResultDTO(caught = false, outcome = hook.outcome)

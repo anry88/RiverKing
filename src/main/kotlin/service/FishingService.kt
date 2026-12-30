@@ -2051,7 +2051,13 @@ class FishingService(
         val locationId: Long,
         val escapeChance: Double,
         val rodBonusMultiplier: Double,
-    )
+    ) {
+        fun botPenalty(planned: Boolean): Double = when {
+            planned -> 0.0
+            rodBonusMultiplier < 1.0 -> 0.05
+            else -> 0.10
+        }
+    }
 
     fun locationEscapeChance(userId: Long): LocationEscapeChance = transaction {
         val userRow = Users.select { Users.id eq userId }.single()
@@ -2185,7 +2191,8 @@ class FishingService(
 
     internal fun baseEscapeChance(locId: Long): Double {
         val tier = locationTier(locId)
-        return (0.02 * tier).coerceAtMost(0.5)
+        val step = if (DB.baitFishingEnabled) 0.017 else 0.02
+        return (step * tier).coerceAtMost(0.5)
     }
 
     private fun coinsEarnedBetween(userId: Long, start: Instant, end: Instant): Long {
@@ -2213,6 +2220,11 @@ class FishingService(
         val zone = ratingZone
         val today = LocalDate.now(zone)
         coinsEarnedOnDate(userId, today, zone)
+    }
+
+    internal fun reactionMultiplier(seconds: Double, planned: Boolean): Double {
+        val grace = if (planned) 1.0 else 0.0
+        return (1.0 - (seconds - grace) / 5.0).coerceIn(0.0, 1.0)
     }
 
     fun hook(
@@ -2295,12 +2307,10 @@ class FishingService(
 
         val isBeginner = applyBeginnerProtection && isBeginnerUser(userId)
 
-        if (!auto && !isBeginner && reactionTime >= 5.0) return@transaction escape()
-
-        val catchChance = if (auto || isBeginner) 1.0 else {
-            (1.0 - escapeChance) * (1.0 - reactionTime / 5.0).coerceIn(0.0, 1.0)
+        if (!auto && !isBeginner) {
+            val chance = (1.0 - escapeChance) * reactionMultiplier(reactionTime, plan != null)
+            if (chance <= 0.0 || rnd.nextDouble() >= chance) return@transaction escape()
         }
-        if (!auto && !isBeginner && rnd.nextDouble() > catchChance) return@transaction escape()
 
         val fishId = picked.fishId
         val fishName = picked.fishName

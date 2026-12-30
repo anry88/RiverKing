@@ -452,6 +452,40 @@ class BaitFishingTest {
         assertFalse(next.lureChanged)
     }
 
+    @Test fun plannedBitesGiveOneSecondBeforeTheFiveSecondPenalty() {
+        for (seconds in listOf(0.0, 0.5, 1.0)) assertEquals(1.0, fishing.reactionMultiplier(seconds, true))
+        assertEquals(0.8, fishing.reactionMultiplier(2.0, true))
+        assertEquals(0.2, fishing.reactionMultiplier(5.0, true), 1e-12)
+        assertEquals(0.0, fishing.reactionMultiplier(6.0, true))
+        assertEquals(0.0, fishing.reactionMultiplier(5.0, false))
+        roll = 0.0
+        val id = start()
+        elapsed = 8000
+        assertTrue(api.hook(uid, id, 8, 1.0).success)
+    }
+
+    @Test fun plannedBotCastAndManualHookUseTheSameLocationOdds() {
+        transaction {
+            val sites = Locations.selectAll().associate { it[Locations.name] to it[Locations.id].value }
+            val resolver = BaitResolver(listOf(sites.getValue("Пруд"), sites.getValue("Открытый океан")))
+            fun catches(site: String, basic: Boolean): Double {
+                val id = sites.getValue(site)
+                val best = resolver.lures.filter { it.basic == basic }.maxOf { resolver.forecast(id, it).values.sum() }
+                return 100 * best * (1 - fishing.baseEscapeChance(id))
+            }
+            assertEquals(90.1, catches("Пруд", true), 0.1)
+            assertEquals(93.6, catches("Пруд", false), 0.1)
+            assertEquals(70.3, catches("Открытый океан", true), 0.1)
+            assertEquals(73.1, catches("Открытый океан", false), 0.1)
+        }
+        val escape = fishing.locationEscapeChance(uid)
+        assertEquals(0.0, escape.botPenalty(planned = true))
+        assertEquals(0.10, escape.botPenalty(planned = false))
+        assertEquals(0.0, BaitResolver.recoveredMissShare(0.24))
+        assertEquals(0.05, BaitResolver.recoveredMissShare(0.50) * 0.50)
+        assertEquals(0.57, BaitResolver.recoveredMissShare(0.65))
+    }
+
     @Test fun forecastsMatchEverySpeciesInApprovedModel() {
         val codes = transaction { FishDietProfiles.selectAll().associate { it[FishDietProfiles.code] to it[FishDietProfiles.fish].value } }
         val rows = javaClass.getResourceAsStream("/bait-forecasts.tsv")!!.bufferedReader().readLines().map {
