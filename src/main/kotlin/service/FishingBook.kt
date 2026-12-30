@@ -118,13 +118,16 @@ internal class FishingBook(private val fishing: FishingService, private val craf
                     shortage.takeIf { it.isNotEmpty() }?.let { t("Не хватает", "Short") + " — $it" },
                 ), sources.mapNotNull { c ->
                     val debit = q.inputs[c.category] ?: 0L
+                    if (debit == 0L) return@mapNotNull null
                     val used = c.fishUsed(debit)
-                    val change = (c.units - debit) % c.unitsPerCatch
-                    if (used == 0L && c.remainder == 0L) return@mapNotNull null
+                    val fromChange = minOf(c.remainder, debit)
+                    val saved = used * c.unitsPerCatch - (debit - fromChange)
                     val count = if (used == 0L) "" else " −$used " + t("шт.", "fish")
-                    val leftover = if (change == 0L && c.remainder == 0L) "" else
-                        t("Остаток сырья", "Leftover") + " ${c.remainder} → $change $units"
-                    Row("${type(c.group)} · ${size(c)}$count", leftover, image = "keepnet/${c.category}")
+                    val detail = lines(
+                        if (fromChange > 0) t("Из остатков", "From leftovers") + " — $fromChange $units" else null,
+                        if (saved > 0) t("Останется для следующего крафта", "Saved for next craft") + " — $saved $units" else null,
+                    )
+                    Row("${type(c.group)} · ${size(c)}$count", detail, image = "keepnet/${c.category}")
                 }, quote = q)
             }
             // Old clients still request this page above the fishing scene.

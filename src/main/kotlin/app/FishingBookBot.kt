@@ -60,6 +60,10 @@ internal class FishingBookBot(private val bot: TelegramBot, private val fishing:
             val current = data.currentBait ?: t("не выбрана", "not selected")
             text.appendLine(t("Текущая приманка: $current", "Current bait: $current"))
         } else text.appendLine(data.title)
+        if (v.page == "work") text.appendLine(t(
+            "Выберите приманку. Для крафта нужны рыба из садка и монеты.",
+            "Choose a bait to craft with fish from your keepnet and coins.",
+        ))
         if (data.intro.isNotBlank()) text.appendLine(data.intro)
         data.quote?.let { q ->
             text.appendLine(t("Партий", "Batches") + " ${q.batches} · MAX ${q.availableBatches}")

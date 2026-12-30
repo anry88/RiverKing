@@ -56,12 +56,12 @@ class CraftingServiceTest {
         assertTrue(plan.rows.single { it.image == medium }.label.endsWith("−1 шт."))
         val debit = plan.rows.single { it.image == large }
         assertTrue(debit.label.endsWith("−3 шт."))
-        assertEquals("Остаток сырья 0 → 1 ед.", debit.detail)
+        assertEquals("Останется для следующего крафта — 1 ед.", debit.detail)
         service.execute(uid, request())
         assertEquals("Средняя 0", stock().getValue(medium).label)
         assertEquals("Крупная 7", stock().getValue(large).label)
         val next = book.page(uid, "r.$lure").rows.single { it.image == large }
-        assertEquals("Остаток сырья 1 → 0 ед.", next.detail)
+        assertEquals("Из остатков — 1 ед.", next.detail)
         service.execute(uid, request())
         assertEquals("Крупная 4", stock().getValue(large).label)
     }
@@ -74,6 +74,40 @@ class CraftingServiceTest {
     private fun coins() = transaction { Users.selectAll().where { Users.id eq uid }.single()[Users.coins] }
     private fun reject(code: String, request: CraftingService.Request) =
         assertEquals(code, assertFailsWith<CraftingService.Rejected> { service.execute(uid, request) }.code)
+
+    @Test fun savesOneSmallFishInsteadOfSplittingAMedium() {
+        seed(6, "fresh_peaceful_small" to 9L, "fresh_peaceful_medium" to 2L)
+        val cmd = request()
+        val plan = service.preview(uid, cmd)
+        assertEquals(mapOf("fresh_peaceful_small" to 8L, "fresh_peaceful_medium" to 2L), plan.inputs)
+        val rows = FishingBook(fishing, service).page(uid, "r.$lure").rows
+        assertTrue(rows.all { it.detail.isBlank() })
+        assertEquals(plan.inputs, service.execute(uid, cmd).inputs)
+        val left = transaction { KeepnetService.inventoryTx(uid).categories }
+        assertEquals(1L, left.single { it.category == "fresh_peaceful_small" }.fishCount)
+        assertTrue(left.all { it.remainder == 0L })
+    }
+
+    @Test fun usesBothGroupsLeftoversBeforeWholeFishAndKeepsOtherWater() {
+        seed(6, "fresh_peaceful_small" to 10L, "fresh_peaceful_medium" to 1L,
+            "fresh_predator_large" to 2L, "salt_predator_large" to 2L)
+        val recipe = service.workshop(uid).recipes.single { it.batch.lureId == lure }
+        val cmd = request()
+        assertEquals(recipe.batch, service.preview(uid, cmd))
+        assertEquals(mapOf("fresh_peaceful_small" to 7L, "fresh_peaceful_medium" to 1L,
+            "fresh_predator_large" to 2L), recipe.batch.inputs)
+        val card = FishingBook(fishing, service).page(uid, "r.$lure")
+        assertEquals(listOf("Из остатков — 1 ед.", "Из остатков — 2 ед."), card.rows.map { it.detail }.filter { it.isNotBlank() })
+        assertEquals(recipe.batch.inputs, service.execute(uid, cmd).inputs)
+        val left = transaction { KeepnetService.inventoryTx(uid).categories }
+        assertEquals(2L, left.single { it.category == "salt_predator_large" }.remainder)
+        assertTrue(left.filter { it.water == "fresh" }.all { it.remainder == 0L })
+    }
+
+    @Test fun canExceedGroupMinimumToAvoidSplittingFish() {
+        seed(6, "fresh_peaceful_medium" to 10L, "fresh_predator_large" to 6L)
+        assertEquals(mapOf("fresh_peaceful_medium" to 10L), service.execute(uid, request()).inputs)
+    }
 
     @Test fun batchWithoutBasicBaitHasExactReceiptAndSurvivesRestart() {
         val other = lureId("live_minnow")
@@ -88,7 +122,7 @@ class CraftingServiceTest {
         assertEquals(12L, quote.coins)
         assertEquals(20L, quote.units)
         assertEquals(12L, quote.minimum)
-        assertEquals(mapOf("fresh_peaceful_small" to 5L, "fresh_peaceful_large" to 7L,
+        assertEquals(mapOf("fresh_peaceful_small" to 3L, "fresh_peaceful_large" to 9L,
             "fresh_predator_medium" to 8L), quote.inputs)
         assertEquals(12L, coins())
         assertEquals(mapOf(other to 7), lures())
@@ -107,7 +141,8 @@ class CraftingServiceTest {
         reject("operation_conflict", cmd.copy(lureId = other))
         transaction {
             val amounts = KeepnetService.inventoryTx(uid).categories.associate { it.category to it.units }
-            assertEquals(8L, amounts["fresh_peaceful_large"])
+            assertEquals(2L, amounts["fresh_peaceful_small"])
+            assertEquals(6L, amounts["fresh_peaceful_large"])
             assertEquals(4L, amounts["fresh_predator_medium"])
             assertEquals(40L, amounts["salt_predator_large"])
             assertEquals(1L, BaitCraftLog.selectAll().count())

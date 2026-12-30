@@ -88,26 +88,9 @@ internal class CraftingService(private val clock: Clock = Clock.systemUTC()) {
                 stock.coins / price, all / units, (capacity / quantity).toLong(),
                 if (minimum > 0) matching / minimum else Long.MAX_VALUE,
             ).toInt()
-            val inputs = sortedMapOf<String, Long>()
-            if (matching >= reserved && all >= total) {
-                // RIV-30: reserve the required group, then use the other group before any surplus.
-                fun take(rows: List<KeepnetService.Balance>, amount: Long): Long {
-                    var remaining = amount
-                    for (row in rows) {
-                        val used = inputs[row.category] ?: 0L
-                        val debit = minOf(remaining, row.units - used)
-                        if (debit > 0) inputs[row.category] = used + debit
-                        remaining -= debit
-                        if (remaining == 0L) break
-                    }
-                    return remaining
-                }
-                val first = if (group == "any") "peaceful" else group
-                val preferred = sources.filter { it.group == first }
-                check(take(preferred, reserved) == 0L)
-                val rest = take(sources.filter { it.group != first }, total - reserved)
-                check(take(preferred, rest) == 0L)
-            }
+            val inputs = if (matching >= reserved && all >= total)
+                CraftingInputs.plan(sources, group, reserved, total)
+            else emptyMap()
             return Quote(
                 BaitCatalog.VERSION, lureId, batches, output, cost, water, group, total, reserved, owned, max, inputs,
                 (cost - stock.coins).coerceAtLeast(0), (total - all).coerceAtLeast(0),

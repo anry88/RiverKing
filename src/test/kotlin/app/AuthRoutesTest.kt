@@ -213,6 +213,8 @@ class AuthRoutesTest {
             .callback_data.substringAfter(':')
         suspend fun press(key: String, owner: Long = uid) = book.show(owner, 15, "en", edit = 10, callback = key)
         book.show(uid, 15, "en", "work", "Maggot")
+        assertTrue("fish from your keepnet and coins" in responses.last().first)
+        assertTrue("Leftovers" !in responses.last().first)
         val open = token("Maggot")
         press(open, uid + 1)
         assertEquals(1, responses.size)
