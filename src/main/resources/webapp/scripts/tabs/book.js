@@ -1,3 +1,26 @@
+// Restore only navigation within the current Telegram WebView. Pages are always
+// fetched again, and the picker, keepnet and workshop never use this state.
+const GUIDE_SESSION_KEY = 'rk.guide.v1';
+function clearGuideSession(){
+  try{ sessionStorage.removeItem(GUIDE_SESSION_KEY); }catch{}
+}
+
+function readGuideSession(me){
+  if(window.RK_BROWSER_MODE || !me?.capabilities?.serverBites || me.id==null) return null;
+  try{
+    const saved = JSON.parse(sessionStorage.getItem(GUIDE_SESSION_KEY));
+    if(!saved) return null;
+    const {stack} = saved;
+    if(saved.owner===me.id && Array.isArray(stack) && stack.length<=24 &&
+        ['baits','fish','waters','rods','awards'].includes(stack[0]) &&
+        stack.slice(1).every(k=>typeof k==='string' && k.length<=64 && /^(?:[fw]\.\d+|b\.[a-z0-9_]+)$/.test(k))){
+      return saved;
+    }
+    clearGuideSession();
+  }catch{}
+  return null;
+}
+
 function FishingBook({me, initial='baits', onSelect, onClose, onRefresh, achievements}) {
   const tr = (ru,en)=>me.language==='en'?en:ru;
   const workshop = tr('Мастерская','Workshop');
@@ -5,7 +28,8 @@ function FishingBook({me, initial='baits', onSelect, onClose, onRefresh, achieve
     ['baits',t('baits')], ['fish',t('fish')], ['waters',tr('Водоёмы','Waters')], ['rods',t('rods')],
     ...(achievements ? [['awards',t('achievementsTab')+(achievements.achievementsClaimable?' ●':'')]] : [])
   ];
-  const [stack,setStack] = React.useState([initial]);
+  const [saved] = React.useState(()=>onClose ? null : readGuideSession(me));
+  const [stack,setStack] = React.useState(saved?.stack || [initial]);
   const key = stack[stack.length-1];
   const [count,setCount] = React.useState(1);
   const [revision,reload] = React.useReducer(n=>n+1,0);
@@ -13,10 +37,18 @@ function FishingBook({me, initial='baits', onSelect, onClose, onRefresh, achieve
   const [failure,setFailure] = React.useState(false);
   const [busy,setBusy] = React.useState(false);
   const [notice,setNotice] = React.useState('');
-  const [search,setSearch] = React.useState('');
-  const [group,setGroup] = React.useState('');
+  const [search,setSearch] = React.useState(typeof saved?.search==='string' ? saved.search : '');
+  const [group,setGroup] = React.useState(saved?.language===me.language && typeof saved?.group==='string' ? saved.group : '');
   const operation = React.useRef(null);
-  const [caughtOnly,setCaughtOnly] = React.useState(false);
+  const [caughtOnly,setCaughtOnly] = React.useState(saved?.caughtOnly===true);
+  React.useLayoutEffect(()=>{
+    if(onClose || window.RK_BROWSER_MODE || me.id==null) return;
+    try{
+      sessionStorage.setItem(GUIDE_SESSION_KEY, JSON.stringify({
+        owner:me.id, language:me.language, stack, search, group, caughtOnly
+      }));
+    }catch{}
+  },[onClose,me.id,me.language,stack,search,group,caughtOnly]);
   const top = React.useRef(null);
   const awards = key==='awards';
   const baitCard = key.startsWith('b.');
@@ -42,8 +74,11 @@ function FishingBook({me, initial='baits', onSelect, onClose, onRefresh, achieve
   },[key,count,revision,me.language,me.id]);
   function navigate(next){
     setPage(null);
-    setStack(next.slice(-24));
-    setSearch(''); setGroup(''); setCaughtOnly(false); setCount(1); setNotice('');
+    setStack(next.length>24 ? [next[0],...next.slice(-23)] : next);
+    if(onClose || next[0]!==stack[0]){
+      setSearch(''); setGroup(''); setCaughtOnly(false);
+    }
+    setCount(1); setNotice('');
     reload();
     const drawer=top.current?.closest('[data-drawer-scroll]');
     if(drawer) drawer.scrollTop=0;
@@ -88,7 +123,8 @@ function FishingBook({me, initial='baits', onSelect, onClose, onRefresh, achieve
   const button='rounded-xl px-3 min-h-[44px] bg-white/10 hover:bg-white/20 disabled:opacity-40';
   const groups=[...new Set((page?.rows||[]).map(row=>row.group).filter(Boolean))];
   const filters=page?.filters?.length ? page.filters : groups.map(group=>({group,label:group}));
-  const matches=(page?.rows||[]).filter(r=>(!group || group===r.group) &&
+  const rows=page?.rows||[];
+  const matches=!searchable ? rows : rows.filter(r=>(!group || group===r.group) &&
     (!caughtOnly || (me.caughtFishIds||[]).includes(Number(r.target?.slice(2)))) &&
     [r.label,r.detail,r.group].join(' ').toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
   const pending=operation.current!=null;
@@ -202,7 +238,7 @@ function FishingBook({me, initial='baits', onSelect, onClose, onRefresh, achieve
 
 function Guide(props){
   if(!props.me.capabilities?.serverBites) return <LegacyGuide {...props}/>;
-  return <FishingBook me={props.me} achievements={props} onRefresh={props.onRefresh}/>;
+  return <FishingBook key={props.me.id} me={props.me} achievements={props} onRefresh={props.onRefresh}/>;
 }
 
 function BaitsDrawer(props){

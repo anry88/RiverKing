@@ -646,6 +646,7 @@ function App(){
     setPrizeHint(null);
     const prev = tabRef.current;
     if(prev === nextTab) return;
+    if(!BROWSER_MODE && prev==='guide') clearGuideSession();
     if(BROWSER_MODE){
       try{
         window.history.pushState(
@@ -1078,6 +1079,7 @@ function App(){
         window.t = t;
         document.documentElement.lang = profile.language;
         try{ localStorage.setItem('lang', profile.language); }catch(e){}
+        if(!BROWSER_MODE && !profile.activeFishingCastId && readGuideSession(profile)) setTab('guide');
         setMe(profile);
         try{ window.assetAuthReady?.(); }catch(e){}
       }catch(e){

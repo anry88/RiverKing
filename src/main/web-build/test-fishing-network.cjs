@@ -756,10 +756,37 @@ async function bookFlow(browser,mini){
     assert.deepEqual(await guide.locator('select option').allTextContents(),['All','Common','Rare']);
     await guide.locator('select').selectOption('Rare');
     assert.equal(await guide.getByText('Roach',{exact:true}).count(),0);
+    if(mini){
+      await page.clock.install();
+      await page.clock.fastForward(6*60*1000);
+    }
     await guide.getByText('Pike',{exact:true}).click();
     await guide.getByText('Eel strips').waitFor();
     assert.equal(await guide.getByText('Best baits',{exact:true}).count(),1);
     assert.equal(await guide.getByRole('searchbox').count(),0);
+    if(mini){
+      // Backgrounded Telegram WebViews can reload the document between taps.
+      await page.clock.fastForward(6*60*1000);
+      await guide.getByText('Pond',{exact:true}).click();
+      await guide.getByText('🟡 Corn').click();
+      await guide.getByText('🔴 Ocean').waitFor();
+      await page.reload();
+      await guide.getByText('🔴 Ocean').waitFor();
+      const back=guide.getByRole('button',{name:/Back/});
+      await back.click();
+      await guide.getByText('🟡 Corn').waitFor();
+      await back.click();
+      await guide.getByText('Eel strips').waitFor();
+      await page.clock.fastForward(6*60*1000);
+      await back.click();
+      await guide.getByText('Pike',{exact:true}).waitFor();
+      assert.equal(await guide.locator('select').inputValue(),'Rare');
+      await page.locator('.app-footer button').first().click();
+      await page.reload();
+      await page.locator(stage).waitFor();
+      await page.locator('.app-footer button').nth(3).click();
+      await guide.getByText('Corn',{exact:true}).waitFor();
+    }
     await guide.getByRole('button',{name:'Waters',exact:true}).click();
     await guide.locator('.glass').getByText('Pond',{exact:true}).click();
     await guide.locator('.glass').getByText('🟡 Corn').waitFor();
@@ -789,8 +816,9 @@ async function bookFlow(browser,mini){
       await scenario(browser,true,true,0,0,0,false,9/19);
       return;
     }
-    await bookFlow(browser,false);
     await bookFlow(browser,true);
+    await bookFlow(browser,false);
+    if(process.env.RIV_BOOK_ONLY) return;
     await resetInterruptedCast(browser,true,true);
     await Promise.all([
       scenario(browser,true,false,0,0,0,true,0,true),
