@@ -1,5 +1,5 @@
 60905c38993686cdcb63190c3c98e04620c3cf11d018c6be7902c6f3d123cd67  shared/fish-catalog/fish-names-ru.json
-e43811f4bdab20c13b2f306ce0f4501dc550d508931a5dbb641b775608098925  src/main/resources/webapp/bundles/fishing-e43811f4bdab20c1.mp3
+b8589fa25684c101ecd53ac8d279c98ff1ae297403a09cff61304b315b901f5c  src/main/resources/webapp/bundles/fishing-b8589fa25684c101.mp3
 2ae125a7a19bbc7a85a48f86236ef10374d7634ecbe7917666cb1fc011c82080  src/main/resources/webapp/bundles/game-2ae125a7a19bbc7a.js
 76fa1e02d3cd826f6e8f0d3d4e64631bfedc8805c585475dee9b06f917a5151f  src/main/resources/webapp/bundles/game-2ae125a7a19bbc7a.js.br
 80b186dc43d3007a27b3eee638a34998bd9af5038673725ac5e8fde29fa29374  src/main/resources/webapp/bundles/game-2ae125a7a19bbc7a.js.gz
@@ -9,7 +9,7 @@ e4b5ee5e9e8c727e97d4ab10ee997928db0b71de6ddc7a7d5526b86205066559  src/main/resou
 43e9e21953855864e68482b7290d5532c762e0a658abd338ed20b8ad20dcd932  src/main/resources/webapp/bundles/vendor-43e9e21953855864.js
 23aebd1b1d49e6f7ae21e47877d277f45628db5e5f91f4d240cf37220114c840  src/main/resources/webapp/bundles/vendor-43e9e21953855864.js.br
 7e5e9bb0d5eb3f3ecd8754db7c2c337389630c1733be21c55161af6b766de7a7  src/main/resources/webapp/bundles/vendor-43e9e21953855864.js.gz
-6ffdfc308aadcbbed6d57282ae3ae198dcebdc77b09258c651424b7b8b80ae41  src/main/resources/webapp/index.html
+6e43fd265efd29467fd665ee70d4fd92a2bf7fba1184422a0992080c690b1490  src/main/resources/webapp/index.html
 2c996d8d56dc4b69b5681d99eaef35936f8d6c9372f5bc65112588bcefbe4b84  src/main/resources/webapp/scripts/analytics.js
 7e5f13bb6bf04ecb4af943cf48bd2150957d94637d27a469876cc937a681bb1d  src/main/resources/webapp/scripts/app.jsx
 6794849f8064f99c5776eabe61e5ffec52245e771adc382fb9c790702427eae8  src/main/resources/webapp/scripts/browser.js
@@ -22,7 +22,7 @@ c4154a7067d804dd189623aa48597b8b2fc6c3b8bc94a64e04c1fea8a1a1a2c6  src/main/resou
 dfc3b8b94560e7751aa8609728cbe5881b8db758182a02c9af1280ca96286c65  src/main/resources/webapp/scripts/tabs/ratings.js
 71bb03e4fce20af838c0e9e7808daa44860df779bb85de7c5867f01874293e57  src/main/resources/webapp/scripts/tabs/shop.js
 bd9a699c50dd1cd76df0ba362b3818af0b20d4c61314a74408f21b2b15beec24  src/main/resources/webapp/scripts/tabs/tournaments.js
-bac23c3fef63bab0fefa9caab45147396f68c68bf72486431f174ffacbce6dba  src/main/web-build/build.cjs
+fdf991344b14606cecc13ab1907b70b915ba51e682ce71cb531caf81c15fa3c1  src/main/web-build/build.cjs
 228f7f7ece0c9822cdcbd89651835f56201a3d602d7fe751c17234cdca0dd9b9  src/main/web-build/index.template.html
 a32b1916f8d78f00effb0600568d573e0dc828c6b768aa1610c6300fb61c834b  src/main/web-build/package-lock.json
 ea81f49abb22d7e5c2b4f57ace05a644b579c53c0d474ccf4c0b4317f9fa7266  src/main/web-build/package.json

@@ -56,7 +56,7 @@ async function main() {
         .split('\n').map(line => line.trim()).filter(Boolean).join('\n');
     const inputs = [template, __filename, path.join(__dirname, 'package.json'),
         path.join(__dirname, 'package-lock.json'), fishLabels, ...files];
-    const sound = path.join(generated, 'fishing-e43811f4bdab20c1.mp3');
+    const sound = path.join(generated, 'fishing-b8589fa25684c101.mp3');
     if (fs.statSync(sound).size > 40 * 1024 || path.basename(sound) !== 'fishing-' + hashsum(sound).slice(0,16) + '.mp3')
         throw new Error('Fishing audio exceeds budget or needs a new content hash');
     const outputs = [sound];
