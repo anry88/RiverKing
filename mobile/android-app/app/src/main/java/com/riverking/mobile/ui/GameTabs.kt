@@ -8534,7 +8534,7 @@ private fun achievementRewardTitle(
         if (strings.login == "Логин") "Монеты" else "Coins"
     reward.pack.isBlank() ->
         if (strings.login == "Логин") "Награда" else "Reward"
-    else -> pack?.name ?: achievementRewardPackName(strings, reward.pack)
+    else -> reward.displayName ?: pack?.name ?: achievementRewardPackName(strings, reward.pack)
 }
 
 private fun achievementRewardQuantityLabel(strings: RiverStrings, qty: Int): String =

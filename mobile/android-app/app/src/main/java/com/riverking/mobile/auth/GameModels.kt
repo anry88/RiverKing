@@ -434,6 +434,7 @@ data class AchievementRewardDto(
     val pack: String = "",
     val qty: Int = 1,
     val coins: Int? = null,
+    val displayName: String? = null,
 )
 
 @Serializable

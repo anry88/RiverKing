@@ -31,7 +31,6 @@ import service.PrizeSpec
 import service.COIN_PRIZE_ID
 import service.ReferralService
 import service.AchievementService
-import service.AchievementRewardDTO
 import service.QuestService
 import service.ClubService
 import service.ClubQuestService
@@ -362,7 +361,13 @@ fun Application.apiRoutes(
     )
 
     @Serializable
-    data class PrizeSpecDTO(val packageId: String, val qty: Int, val coins: Int? = null)
+    data class PrizeSpecDTO(val packageId: String, val qty: Int, val coins: Int? = null, val displayName: String? = null)
+
+    @Serializable
+    data class AchievementPrizeDTO(val pack: String, val qty: Int, val coins: Int?, val displayName: String?)
+
+    @Serializable
+    data class AchievementClaimDTO(val code: String, val rewards: List<AchievementPrizeDTO>)
 
     @Serializable
     data class ReferralRewardDTO(val packageId: String, val qty: Int, val name: String)
@@ -531,7 +536,9 @@ fun Application.apiRoutes(
         val prize: PrizeSpecDTO? = null,
     )
 
-    fun PrizeSpec.toDtoOrNull(): PrizeSpecDTO? {
+    fun packName(id: String, language: String) = fishing.findPack(id)?.let { I18n.text(it.name, language) }
+
+    fun PrizeSpec.toDtoOrNull(language: String): PrizeSpecDTO? {
         val isCoins = pack == COIN_PRIZE_ID || coins != null
         return when {
             isCoins -> {
@@ -539,7 +546,7 @@ fun Application.apiRoutes(
                 if (amount <= 0) null else PrizeSpecDTO(COIN_PRIZE_ID, amount, amount)
             }
             pack.isBlank() -> null
-            else -> PrizeSpecDTO(pack, qty, coins)
+            else -> PrizeSpecDTO(pack, qty, coins, packName(pack, language))
         }
     }
 
@@ -750,13 +757,13 @@ fun Application.apiRoutes(
             castZone = castZone,
         )
 
-    fun SpecialEventClubEntry.toDto(): SpecialEventClubEntryDTO =
+    fun SpecialEventClubEntry.toDto(language: String): SpecialEventClubEntryDTO =
         SpecialEventClubEntryDTO(
             rank = rank,
             clubId = clubId,
             club = club,
             value = value,
-            prize = prize?.toDtoOrNull(),
+            prize = prize?.toDtoOrNull(language),
         )
 
     fun SpecialEventPersonalEntry.toDto(language: String): SpecialEventPersonalEntryDTO =
@@ -771,7 +778,7 @@ fun Application.apiRoutes(
             rarity = rarity,
             weight = weight,
             at = at.epochSecond,
-            prize = prize?.toDtoOrNull(),
+            prize = prize?.toDtoOrNull(language),
         )
 
     fun SpecialEventClubMemberEntry.toDto(language: String): SpecialEventClubMemberEntryDTO =
@@ -800,11 +807,11 @@ fun Application.apiRoutes(
         SpecialEventResponseDTO(
             event = event.toDto(language),
             leaderboards = SpecialEventLeaderboardsDTO(
-                totalWeight = weight.map { it.toDto() },
-                totalCount = count.map { it.toDto() },
+                totalWeight = weight.map { it.toDto(language) },
+                totalCount = count.map { it.toDto(language) },
                 personalFish = fish.map { it.toDto(language) },
-                mineTotalWeight = mineWeight?.toDto(),
-                mineTotalCount = mineCount?.toDto(),
+                mineTotalWeight = mineWeight?.toDto(language),
+                mineTotalCount = mineCount?.toDto(language),
                 minePersonalFish = mineFish?.toDto(language),
             ),
             clubMembers = clubMembers?.toDto(language),
@@ -1441,7 +1448,7 @@ fun Application.apiRoutes(
                         fishId = it.fishId,
                         location = it.location?.let { l -> I18n.location(l, language) },
                         at = it.at?.epochSecond,
-                        prize = prizes.getOrNull(it.rank - 1)?.toDtoOrNull(),
+                        prize = prizes.getOrNull(it.rank - 1)?.toDtoOrNull(language),
                     )
                 },
                 mine = mine?.let {
@@ -1455,7 +1462,7 @@ fun Application.apiRoutes(
                         fishId = it.fishId,
                         location = it.location?.let { l -> I18n.location(l, language) },
                         at = it.at?.epochSecond,
-                        prize = prizes.getOrNull(it.rank - 1)?.toDtoOrNull(),
+                        prize = prizes.getOrNull(it.rank - 1)?.toDtoOrNull(language),
                     )
                 },
             )
@@ -1508,6 +1515,7 @@ fun Application.apiRoutes(
         post("/api/achievements/{code}/claim") {
             val uid = call.requireUserId() ?: return@post call.respond(HttpStatusCode.Unauthorized)
             val code = call.parameters["code"] ?: return@post call.respond(HttpStatusCode.BadRequest)
+            val language = onDb { fishing.userLanguage(uid) }
             val reward = onDb { AchievementService.claim(uid, code) }
                 ?: return@post call.respond(HttpStatusCode.NotFound)
             reward.rewards.forEach { prize ->
@@ -1522,7 +1530,9 @@ fun Application.apiRoutes(
                 }
             }
             Metrics.counter("achievements_claim_total", mapOf("source" to "app", "code" to code))
-            call.respond(reward)
+            call.respond(AchievementClaimDTO(reward.code, reward.rewards.map { prize ->
+                AchievementPrizeDTO(prize.pack, prize.qty, prize.coins, packName(prize.pack, language))
+            }))
         }
 
         get("/api/tournament/{id}") {
@@ -1558,7 +1568,7 @@ fun Application.apiRoutes(
                         fishId = it.fishId,
                         location = it.location?.let { l -> I18n.location(l, language) },
                         at = it.at?.epochSecond,
-                        prize = prizes.getOrNull(it.rank - 1)?.toDtoOrNull(),
+                        prize = prizes.getOrNull(it.rank - 1)?.toDtoOrNull(language),
                     )
                 },
                 mine = mine?.let {
@@ -1572,7 +1582,7 @@ fun Application.apiRoutes(
                         fishId = it.fishId,
                         location = it.location?.let { l -> I18n.location(l, language) },
                         at = it.at?.epochSecond,
-                        prize = prizes.getOrNull(it.rank - 1)?.toDtoOrNull(),
+                        prize = prizes.getOrNull(it.rank - 1)?.toDtoOrNull(language),
                     )
                 },
             )
@@ -1633,7 +1643,7 @@ fun Application.apiRoutes(
                     it.coins,
                     it.source.name.lowercase(),
                     it.sourceLabel,
-                    fishing.findPack(it.packageId)?.let { pack -> I18n.text(pack.name, language) },
+                    packName(it.packageId, language),
                 )
             }
             call.respond(pending)
@@ -2210,9 +2220,8 @@ fun Application.apiRoutes(
             Metrics.counter("referral_rewards_get_total")
             val uid = call.requireUserId() ?: return@get call.respond(HttpStatusCode.Unauthorized)
             val language = onDbTransaction { Users.select { Users.id eq uid }.single()[Users.language] }
-            val shopItems = onDb { fishing.listShop(language) }.flatMap { it.packs }
             val rewards = onDb { ReferralService.pendingRewardsSimple(uid) }.map {
-                val name = shopItems.find { p -> p.id == it.packageId }?.name
+                val name = packName(it.packageId, language)
                     ?: if (it.packageId == "autofish_week") {
                         if (language == "en") "Auto Catch (week)" else "Автоловля (неделя)"
                     } else I18n.lure(it.packageId, language)

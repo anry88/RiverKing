@@ -599,6 +599,10 @@ async function bookFlow(browser,mini){
     if(p==='/app/config.js') return route.fulfill({contentType:'application/javascript',body:'window.APP_CONFIG={devMode:false};'});
     if(p==='/api/browser/session') return json({authenticated:true,csrfToken:'fixture-only',profile});
     if(p==='/api/auth/telegram'||p==='/api/me') return json(profile);
+    if(p==='/api/achievements') return json([{code:'simple_fisher',name:'Simple Fisher',levelIndex:1,progress:5,target:5,claimable:true}]);
+    if(p==='/api/achievements/simple_fisher/claim') return json({code:'simple_fisher',rewards:[
+      {pack:'fresh_topup_s',qty:2,displayName:'Freshwater refill'},
+      {pack:'hidden_reward',qty:1}]});
     if(p==='/api/fishing/book'){
       const key=url.searchParams.get('page'), batches=Number(url.searchParams.get('batches'));
       pages.push(key);
@@ -707,6 +711,11 @@ async function bookFlow(browser,mini){
     await guide.locator('.glass').getByText('🟢 Pond').waitFor();
     await waitForBaitArt();
     assert.equal(await guide.getByText(/Workshop|Keepnet/).count(),0);
+    await guide.getByRole('button',{name:/Achievements/}).click();
+    await guide.getByRole('button',{name:'Claim reward'}).click();
+    await page.getByText('Freshwater refill x2',{exact:true}).waitFor();
+    await page.getByText('Reward pack',{exact:true}).waitFor();
+    assert.equal(await page.getByText(/fresh_topup_s|hidden_reward/).count(),0);
     assert.ok(!pages.includes('tip'));
     console.log(mini?'Mini App':'Browser','separate picker, keepnet, workshop MAX/retry and waters OK');
   }finally{await page.close();}

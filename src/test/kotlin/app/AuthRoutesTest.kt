@@ -1,5 +1,7 @@
 package app
 
+import db.AchievementProgress
+import db.Achievements
 import db.BaitCraftLog
 import db.Catches
 import db.Clubs
@@ -177,6 +179,41 @@ class AuthRoutesTest {
         assertEquals(HttpStatusCode.BadRequest, claim("club"))
         assertEquals(0, pending().size)
         assertEquals(originalCoins + 50, transaction { Users.select { Users.id eq uid }.single()[Users.coins] })
+    }
+
+    @Test
+    fun `achievement pack names match the localized store before first shop visit`() = testApplication {
+        val env = baitDatabase.configure(testEnv("achievement-packs")).copy(devMode = false, baitFishingEnabled = true)
+        application { installAuthTestModule(env) }
+        for (language in listOf("ru", "en")) {
+            val player = registerPasswordUser(client, "reward.$language", "password123", language)
+            transaction {
+                val koi = Achievements.selectAll().where { Achievements.code eq "koi_collector" }.single()[Achievements.id]
+                AchievementProgress.insert {
+                    it[userId] = player.user.id
+                    it[achievementId] = koi
+                    it[level] = 2
+                }
+            }
+            val claim = client.post("/api/achievements/koi_collector/claim") {
+                androidClientHeaders()
+                bearerAuth(player.accessToken)
+            }
+            assertEquals(HttpStatusCode.OK, claim.status)
+            val prizes = json.parseToJsonElement(claim.bodyAsText()).jsonObject.getValue("rewards").jsonArray.map { it.jsonObject }
+            val shop = client.get("/api/shop") {
+                androidClientHeaders()
+                bearerAuth(player.accessToken)
+            }
+            val packs = json.parseToJsonElement(shop.bodyAsText()).jsonArray.flatMap { it.jsonObject.getValue("packs").jsonArray }
+                .associate { it.jsonObject.getValue("id").jsonPrimitive.content to it.jsonObject.getValue("name").jsonPrimitive.content }
+            assertEquals(listOf("fresh_topup_s", "fresh_stock_m"), prizes.map { it.getValue("pack").jsonPrimitive.content })
+            for (prize in prizes) {
+                val id = prize.getValue("pack").jsonPrimitive.content
+                assertEquals(packs.getValue(id), prize.getValue("displayName").jsonPrimitive.content)
+                assertTrue(packs.getValue(id) != id)
+            }
+        }
     }
 
     @Test

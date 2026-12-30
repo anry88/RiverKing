@@ -605,7 +605,7 @@ function App(){
   const deferStartupAlertsRef = React.useRef(null);
   const achievementFlightRef = React.useRef(null);
   const starterPackName = React.useMemo(() => (
-    shop.reduce((acc,c)=>acc.concat(c.packs),[]).find(p=>p.id==='bundle_starter')?.name || 'bundle_starter'
+    shop.reduce((acc,c)=>acc.concat(c.packs),[]).find(p=>p.id==='bundle_starter')?.name || t('prizePackage')
   ), [shop]);
   const [boardRevision,bumpBoardRevision] = React.useReducer(n=>n+1,0);
   const boardScope = me && !authRequired ? JSON.stringify([me.id,me.language]) : null;
@@ -938,7 +938,7 @@ function App(){
       return t('achievementRewardCoins', coins);
     }
     const pack = (shop.reduce((acc,c)=>acc.concat(c.packs||[]),[]).find(p=>p.id===reward.pack));
-    const label = pack?.name || (reward.pack === 'autofish' ? t('autoFishExtend') : reward.pack || t('achievementRewardTitle'));
+    const label = reward.displayName || pack?.name || (reward.pack === 'autofish' ? t('autoFishExtend') : t('prizePackage'));
     return t('achievementRewardPack', { name: label, qty: reward.qty || 1 });
   }, [shop, t]);
 
@@ -2167,9 +2167,9 @@ function App(){
               {refRewards.map(r => (
                 <div key={r.packageId} className="text-lg font-semibold mb-1">
                   {
-                    r.name
+                    (r.name!==r.packageId && r.name)
                     || shop.reduce((acc,c)=>acc.concat(c.packs),[]).find(p=>p.id===r.packageId)?.name
-                    || (r.packageId==='autofish_week' ? t('autofishWeek') : r.packageId)
+                    || (r.packageId==='autofish_week' ? t('autofishWeek') : t('prizePackage'))
                   } x{r.qty}
                 </div>
               ))}
