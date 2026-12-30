@@ -30,6 +30,16 @@ import support.testEnv
 
 class ClubServiceTest {
     @Test
+    fun ordinaryClubStillNeedsOneThousandKg() {
+        DB.init(testEnv("club-minimum"))
+        val game = FishingService()
+        val uid = game.ensureUserByTgId(50_001L)
+        game.addCoins(uid, 2000)
+        val error = kotlin.test.assertFailsWith<ClubService.ClubException> { ClubService().createClub(uid, "Heron") }
+        assertEquals("weight_required:1000", error.code)
+    }
+
+    @Test
     fun lastMemberLeavesAndClubRemainsEmpty() {
         DB.init(testEnv("club-leave-empty"))
 

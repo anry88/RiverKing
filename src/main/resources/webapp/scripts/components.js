@@ -649,7 +649,7 @@ function SegmentedControl({items, value, onChange, className = ''}){
 
 function ClubScreen({active,onClose,me,onReloadProfile,shop=[],prizePanel}){
   const CLUB_CREATE_COST = 1000;
-  const CLUB_MIN_WEIGHT = 1000;
+  const CLUB_MIN_WEIGHT = me?.capabilities?.clubCreateMinKg ?? 1000;
   const [mode, setMode] = React.useState('hub');
   const [club, setClub] = React.useState(null);
   const [clubView, setClubView] = React.useState('ratings');

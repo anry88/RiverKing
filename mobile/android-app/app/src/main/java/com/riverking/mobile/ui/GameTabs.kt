@@ -2560,7 +2560,7 @@ private fun ClubScreen(
         ?: questWeekData?.quests?.firstOrNull()
     val clubPrizes = state.tournaments.prizes.filter(::isClubPrize)
     val createCostCoins = 1_000L
-    val minCreateWeightKg = 1_000.0
+    val minCreateWeightKg = me?.capabilities?.clubCreateMinKg ?: 1_000.0
     val hasCreateWeight = (me?.totalWeight ?: 0.0) >= minCreateWeightKg
     val hasCreateCoins = (me?.coins ?: 0L) >= createCostCoins
     val canCreateClub = hasCreateWeight && hasCreateCoins

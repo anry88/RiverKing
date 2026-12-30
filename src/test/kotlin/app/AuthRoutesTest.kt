@@ -804,6 +804,16 @@ class AuthRoutesTest {
             assertEquals(HttpStatusCode.OK, shop.status)
             assertTrue(!shop.bodyAsText().contains("autofish"))
             assertEquals("100000", profile.getValue("coins").jsonPrimitive.content)
+            assertEquals(0.0, profile.getValue("capabilities").jsonObject.getValue("clubCreateMinKg").jsonPrimitive.content.toDouble())
+            if (id == 778L) {
+                val created = client.post("/api/club/create") {
+                    header(HttpHeaders.Cookie, cookie)
+                    header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+                    setBody("""{"name":"Heron"}""")
+                }
+                assertEquals(HttpStatusCode.OK, created.status)
+                assertEquals(99000L, transaction { Users.selectAll().where { Users.tgId eq id }.single()[Users.coins] })
+            }
             assertEquals(false, profile.getValue("autoFish").jsonPrimitive.boolean)
             val locations = profile.getValue("locations").jsonArray
             assertTrue(locations.size > 1 && locations.all { it.jsonObject.getValue("unlocked").jsonPrimitive.boolean })

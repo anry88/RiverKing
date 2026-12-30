@@ -1,6 +1,7 @@
 package service
 
 import db.Catches
+import db.DB
 import db.Clubs
 import db.ClubChatMessages
 import db.ClubMembers
@@ -182,9 +183,9 @@ class ClubService {
             if (!ClubMembers.select { ClubMembers.userId eq userId }.empty()) {
                 throw ClubException("already_in_club")
             }
-            val total = totalCaughtKg(userId)
-            if (total < MIN_CREATE_WEIGHT_KG) {
-                throw ClubException(weightRequiredCode(MIN_CREATE_WEIGHT_KG))
+            val minimum = minCreateWeightKg
+            if (minimum > 0 && totalCaughtKg(userId) < minimum) {
+                throw ClubException(weightRequiredCode(minimum))
             }
             val userRow = Users.select { Users.id eq userId }.forUpdate().single()
             val balance = userRow[Users.coins]
@@ -889,6 +890,7 @@ class ClubService {
         const val MAX_INFO_LENGTH = 500
         const val CREATE_COST_COINS = 1000L
         const val MIN_CREATE_WEIGHT_KG = 1000.0
+        val minCreateWeightKg: Double get() = if (DB.baitTesterIds == null) MIN_CREATE_WEIGHT_KG else 0.0
         const val MAX_JOIN_WEIGHT_KG = 1000000.0
         const val ROLE_PRESIDENT = "president"
         const val ROLE_HEIR = "heir"

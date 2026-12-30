@@ -116,6 +116,7 @@ data class MeCapabilitiesDTO(
     val shop: List<String>,
     val recoverFishing: Boolean = false,
     val serverBites: Boolean = false,
+    val clubCreateMinKg: Double = ClubService.MIN_CREATE_WEIGHT_KG,
 )
 
 @Serializable
@@ -951,6 +952,7 @@ fun Application.apiRoutes(
             shop = paymentMethods,
             recoverFishing = authContext.channel == AuthChannel.BEARER,
             serverBites = env.baitFishingEnabled,
+            clubCreateMinKg = ClubService.minCreateWeightKg,
         )
 
         return MeResp(

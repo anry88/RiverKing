@@ -1759,7 +1759,8 @@ fun Application.botRoutes(env: Env, bot: TelegramBot = TelegramBot(env.botToken)
             ) {
                 val totalWeight = fishing.totalCaughtKg(uid)
                 val balance = transaction { Users.select { Users.id eq uid }.single()[Users.coins] }
-                val enoughWeight = totalWeight >= ClubService.MIN_CREATE_WEIGHT_KG
+                val minimum = ClubService.minCreateWeightKg
+                val enoughWeight = totalWeight >= minimum
                 val enoughCoins = balance >= ClubService.CREATE_COST_COINS
                 val canCreate = enoughWeight && enoughCoins
                 val locale = if (lang == "ru") Locale("ru", "RU") else Locale.US
@@ -1767,11 +1768,11 @@ fun Application.botRoutes(env: Env, bot: TelegramBot = TelegramBot(env.botToken)
                 val text = buildString {
                     if (lang == "ru") {
                         appendLine("Условия создания клуба:")
-                        appendLine("• общий улов от ${formatClubKg(ClubService.MIN_CREATE_WEIGHT_KG)} кг")
+                        if (minimum > 0) appendLine("• общий улов от ${formatClubKg(minimum)} кг")
                         appendLine("• стоимость ${numberFormat.format(ClubService.CREATE_COST_COINS)} монет")
                         appendLine("• название до ${ClubService.MAX_NAME_LENGTH} символов без ругательств")
                         appendLine()
-                        appendLine("Твой улов: ${formatClubKg(totalWeight)} кг")
+                        if (minimum > 0) appendLine("Твой улов: ${formatClubKg(totalWeight)} кг")
                         appendLine("Твой баланс: ${numberFormat.format(balance)} монет")
                         appendLine()
                         append(
@@ -1783,11 +1784,11 @@ fun Application.botRoutes(env: Env, bot: TelegramBot = TelegramBot(env.botToken)
                         )
                     } else {
                         appendLine("Club creation requirements:")
-                        appendLine("• total catch from ${formatClubKg(ClubService.MIN_CREATE_WEIGHT_KG)} kg")
+                        if (minimum > 0) appendLine("• total catch from ${formatClubKg(minimum)} kg")
                         appendLine("• cost ${numberFormat.format(ClubService.CREATE_COST_COINS)} coins")
                         appendLine("• name up to ${ClubService.MAX_NAME_LENGTH} characters, no profanity")
                         appendLine()
-                        appendLine("Your catch: ${formatClubKg(totalWeight)} kg")
+                        if (minimum > 0) appendLine("Your catch: ${formatClubKg(totalWeight)} kg")
                         appendLine("Your balance: ${numberFormat.format(balance)} coins")
                         appendLine()
                         append(
