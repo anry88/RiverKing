@@ -464,7 +464,7 @@ class SpecialEventService(private val clock: Clock = Clock.systemUTC()) {
             return Pair(emptyList(), null)
         }
         var res: Pair<List<FishingService.LureDTO>, Long?>? = null
-        repeat(qty) { res = fishing.buyPackage(userId, pack) }
+        repeat(qty) { res = fishing.buyPackage(userId, pack, prizeSource = PrizeSource.EVENT) }
         return res ?: Pair(emptyList(), null)
     }
 

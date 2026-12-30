@@ -1710,11 +1710,15 @@ class FishingService(
         }
     }
 
-    fun buyPackage(userId: Long, packageId: String): Pair<List<LureDTO>, Long?> = transaction {
+    fun buyPackage(
+        userId: Long,
+        packageId: String,
+        prizeSource: PrizeSource? = null,
+    ): Pair<List<LureDTO>, Long?> = transaction {
         val row = Users.select { Users.id eq userId }.forUpdate().single()
         if (packageId == "autofish" || packageId == "autofish_week") {
-            // In a closed test even achievement prizes must not activate auto-fishing.
-            if (DB.baitTesterIds != null) return@transaction Pair(emptyList(), null)
+            // Only a verified event prize can activate auto-fishing in the closed test.
+            if (DB.baitTesterIds != null && prizeSource != PrizeSource.EVENT) return@transaction Pair(emptyList(), null)
             val cur = row[Users.autoFishUntil]
             val base = if (cur != null && cur.isAfter(Instant.now())) cur else Instant.now()
             val newUntil = if (packageId == "autofish") {

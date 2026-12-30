@@ -23,6 +23,46 @@ class BaitRewardsTest {
             .associate { (it[Lures.code] ?: it[Lures.name]) to it[InventoryLures.qty] }
     }
 
+    @Test fun closedTestAutoFishingRequiresAnUnclaimedEventPrize() {
+        DB.init(env.copy(baitTesterIds = setOf(777L, 778L)))
+        val game = FishingService()
+        val winner = game.ensureUserByTgId(777L)
+        val other = game.ensureUserByTgId(778L)
+        fun until(uid: Long) = transaction { Users.selectAll().where { Users.id eq uid }.single()[Users.autoFishUntil] }
+        val events = SpecialEventService()
+        val start = Instant.parse("2026-12-30T00:00:00Z")
+        val none = SpecialEventPrizeConfig(0, "[]")
+        val fish = transaction { FishDietProfiles.selectAll().first()[FishDietProfiles.fish].value }
+        val event = events.createEvent("Остров Херон", "Heron Island", start, start.plusSeconds(345600),
+            null, null, listOf(SpecialEventFishSpec(fish, 1.0)), none, none, none)
+        fun award(pack: String, count: Int) = events.encodePrizeId(transaction {
+            SpecialEventPrizes.insertAndGetId {
+                it[eventId] = event
+                it[userId] = winner
+                it[category] = SpecialEventService.Category.TOTAL_WEIGHT.id
+                it[rank] = 1
+                it[packageId] = pack
+                it[qty] = count
+            }.value
+        })
+        game.buyPackage(winner, "autofish")
+        game.buyPackage(winner, "autofish_week")
+        val weeks = award("autofish_week", 2)
+        assertFails { events.claimPrize(other, weeks, game) }
+        assertNull(until(other))
+        assertNull(until(winner))
+        val zone = ZoneId.systemDefault()
+        val before = ZonedDateTime.now(zone)
+        events.claimPrize(winner, weeks, game)
+        val first = assertNotNull(until(winner))
+        assertTrue(first >= before.plusDays(14).toInstant().minusSeconds(1))
+        assertTrue(first <= ZonedDateTime.now(zone).plusDays(14).toInstant().plusSeconds(1))
+        assertFails { events.claimPrize(winner, weeks, game) }
+        assertEquals(first, until(winner))
+        events.claimPrize(winner, award("autofish", 1), game)
+        assertEquals(first.atZone(zone).plusMonths(1).toInstant(), until(winner))
+    }
+
     @Test fun dailyMatchesBothSchedulesAndUsesCatalogRowsForAllBotProfiles() {
         DB.init(env)
         val game = fishing()
