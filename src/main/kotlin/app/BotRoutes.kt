@@ -204,8 +204,7 @@ private fun parsePrizes(str: String): MutableList<PrizeSpec> {
 
 private val DATE_FMT: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy")
 
-fun Application.botRoutes(env: Env) {
-    val bot = TelegramBot(env.botToken)
+fun Application.botRoutes(env: Env, bot: TelegramBot = TelegramBot(env.botToken)) {
     val fishing = FishingService()
     val bookBot = FishingBookBot(bot, fishing)
     val auth = AuthService(env, fishing)
@@ -2538,8 +2537,11 @@ fun Application.botRoutes(env: Env) {
                         val lang = fishing.userLanguage(uid)
                         if (env.baitTesterIds != null) {
                             val button = if (lang == "ru") "Открыть игру" else "Open game"
-                            trySend(chatId, "River King · Bait & Crafting",
-                                startAppButtonMarkup(button, env.botName, env.publicBaseUrl, true), replyTo)
+                            // Telegram accepts only one reply_markup per message. Clear the former bot's
+                            // reply keyboard before sending the inline Mini App button.
+                            trySend(chatId, "River King · Bait & Crafting", REMOVE_KEYBOARD, replyTo)
+                            trySend(chatId, if (lang == "ru") "Закрытый тест" else "Closed test",
+                                startAppButtonMarkup(button, env.botName, env.publicBaseUrl, true))
                             return true
                         }
                         val androidLine = if (lang == "ru") {

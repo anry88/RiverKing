@@ -1,7 +1,7 @@
 # Закрытый тест Bait & Crafting на HDC
 
 Запуск через личный чат с [@PoGoVoteBot](https://t.me/PoGoVoteBot).
-Команды `/start`, `/startapp` и кнопка меню ведут на
+При `/start` бот убирает старую клавиатуру в личном чате тестера. Команды `/start`, `/startapp` и кнопка меню ведут на
 `https://riverking-test.tg-games.com/app`. Кнопку профиля Main Mini App
 настраивает владелец через BotFather отдельно.
 

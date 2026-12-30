@@ -714,6 +714,50 @@ class AuthRoutesTest {
     }
 
     @Test
+    fun `closed bait start removes the old keyboard before the launch button`() = testApplication {
+        val env = baitDatabase.configure(testEnv("closed-start")).copy(
+            botToken = "fake", telegramWebhookSecret = "fixture", publicBaseUrl = "https://staging.example.test",
+            baitFishingEnabled = true, baitTesterIds = setOf(777L),
+        )
+        val replies = mutableListOf<JsonObject>()
+        externalServices {
+            hosts("https://api.telegram.org") {
+                routing {
+                    post("/botfake/sendMessage") {
+                        val params = call.receiveParameters()
+                        replies += json.parseToJsonElement(requireNotNull(params["reply_markup"])).jsonObject
+                        call.respondText("""{"ok":true}""")
+                    }
+                }
+            }
+        }
+        val bot = TelegramBot("fake", client)
+        application {
+            installAuthTestModule(env)
+            botRoutes(env, bot)
+        }
+        suspend fun start(sender: Long, chat: Long, command: String) {
+            val response = client.post("/bot") {
+                header("X-Telegram-Bot-Api-Secret-Token", env.telegramWebhookSecret)
+                header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+                setBody("""{"message":{"message_id":1,"from":{"id":$sender},"chat":{"id":$chat},"text":"$command"}}""")
+            }
+            assertEquals(HttpStatusCode.OK, response.status)
+        }
+        start(778, 778, "/start")
+        start(777, -10, "/start")
+        assertTrue(replies.isEmpty())
+        start(777, 777, "/start")
+        assertEquals(2, replies.size)
+        assertTrue(replies.first().getValue("remove_keyboard").jsonPrimitive.boolean)
+        val button = replies.last().getValue("inline_keyboard").jsonArray.single().jsonArray.single().jsonObject
+        assertEquals("${env.publicBaseUrl}/app", button.getValue("web_app").jsonObject.getValue("url").jsonPrimitive.content)
+        start(777, 777, "/startapp")
+        assertEquals(3, replies.size)
+        assertTrue("inline_keyboard" in replies.last())
+    }
+
+    @Test
     fun `closed bait test admits only listed Telegram ids and grants the starter balance once`() = testApplication {
         val env = baitDatabase.configure(testEnv("closed-bait")).copy(
             botToken = "telegram-test-token", devMode = false, baitFishingEnabled = true, baitTesterIds = setOf(777L, 778L)
