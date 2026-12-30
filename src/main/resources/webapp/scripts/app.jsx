@@ -579,7 +579,7 @@ function App(){
   const [result,setResult] = React.useState(null);
   const [error,setError] = React.useState(null);
   const [drawerOpen, setDrawerOpen] = React.useState(false);
-  const [supplyScreen, setSupplyScreen] = React.useState(null);
+  const [keepnetOpen, setKeepnetOpen] = React.useState(false);
   const [baitsOpen, setBaitsOpen] = React.useState(false);
   const [rodsOpen, setRodsOpen] = React.useState(false);
   const [tab, setTab] = React.useState('fish');
@@ -2185,7 +2185,7 @@ function App(){
           onOpenLocations={!casting ? ()=>setDrawerOpen(true) : undefined}
           onOpenBaits={!casting ? ()=>setBaitsOpen(true) : undefined}
           onOpenRods={!casting ? ()=>setRodsOpen(true) : undefined}
-          onOpenKeepnet={me.capabilities?.serverBites ? ()=>setSupplyScreen('keep') : undefined}
+          onOpenKeepnet={me.capabilities?.serverBites ? ()=>setKeepnetOpen(true) : undefined}
           onToggleLanguage={toggleLanguage}
           onOpenAccount={BROWSER_MODE ? ()=>setAccountOpen(true) : undefined}
         />
@@ -2278,7 +2278,6 @@ function App(){
               hasCatchAnimationBeenShown={hasCatchAnimationBeenShown}
               markCatchAnimationShown={markCatchAnimationShown}
               onCatchClick={handleCatchClick}
-              onOpenWorkshop={me.capabilities?.serverBites ? ()=>setSupplyScreen('work') : undefined}
               onOpenQuests={openQuests}
               onOpenLocations={!casting ? ()=>setDrawerOpen(true) : undefined}
               onOpenBaits={!casting ? ()=>setBaitsOpen(true) : undefined}
@@ -2365,8 +2364,8 @@ function App(){
           onReload={loadQuests}
         />
         <LocationsDrawer open={drawerOpen} onClose={()=>setDrawerOpen(false)} me={me} onSelect={selectLocation} />
-        {supplyScreen && <BookDrawer initial={supplyScreen} me={me} onRefresh={reloadProfile} onClose={()=>setSupplyScreen(null)}/>}
-        <BaitsDrawer open={baitsOpen} onClose={()=>setBaitsOpen(false)} me={me} onSelect={async id=>{
+        {keepnetOpen && <FishingBook initial="keep" me={me} onClose={()=>setKeepnetOpen(false)}/>}
+        <BaitsDrawer open={baitsOpen} onRefresh={reloadProfile} onClose={()=>setBaitsOpen(false)} me={me} onSelect={async id=>{
           if(id===me.currentLureId || castingRef.current || firstCastPendingRef.current || lureSelectingRef.current || me.activeFishingCastId) return;
           lureSelectingRef.current = true;
           stopAutoCast();

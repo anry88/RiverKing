@@ -237,7 +237,6 @@ private enum class FishingSheetType {
     LOCATIONS,
     RODS,
     LURES,
-    WORKSHOP,
     QUESTS,
 }
 
@@ -1435,7 +1434,6 @@ private fun FishingScreen(
             onOpenLocations = { activeSheet = FishingSheetType.LOCATIONS },
             onOpenLures = { activeSheet = FishingSheetType.LURES },
             onOpenRods = { activeSheet = FishingSheetType.RODS },
-            onOpenWorkshop = { activeSheet = FishingSheetType.WORKSHOP },
             onOpenQuests = {
                 activeSheet = FishingSheetType.QUESTS
                 if (state.guide.quests == null) {
@@ -1488,7 +1486,6 @@ private fun FishingScreen(
                 onSelectLure(lureId)
             },
         )
-        FishingSheetType.WORKSHOP -> FishingBookSheet(me, book, "work", dismiss = { activeSheet = null })
         FishingSheetType.QUESTS -> QuestSheet(
             strings = strings,
             quests = state.guide.quests,
@@ -3104,7 +3101,6 @@ private fun FishingStageScene(
     onOpenLures: () -> Unit = {},
     onOpenRods: () -> Unit = {},
     onOpenQuests: () -> Unit = {},
-    onOpenWorkshop: () -> Unit = {},
     onBeginCast: (FishingCastSpot?) -> Unit = {},
     onHookFish: () -> Unit = {},
     onTapChallenge: () -> Unit = {},
@@ -4030,11 +4026,6 @@ private fun FishingStageScene(
                     modifier = Modifier
                         .align(Alignment.TopStart)
                         .padding(start = 12.dp, top = 86.dp),
-                )
-                if (me.capabilities.serverBites) FishingOverlayAction(
-                    label = if (me.language == "ru") "Мастерская" else "Workshop",
-                    onClick = onOpenWorkshop,
-                    modifier = Modifier.align(Alignment.TopEnd).padding(end = 12.dp, top = 86.dp),
                 )
                 if (proNotice != null && proNoticeAlpha > 0.01f) {
                     Text(

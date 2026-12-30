@@ -38,8 +38,7 @@ internal fun FishingBookSheet(me: MeResponseDto, book: FishingBookActions, initi
     ModalBottomSheet(onDismissRequest = dismiss, containerColor = RiverPanelRaised.copy(alpha = 0.98f),
         shape = RiverSheetShape, dragHandle = { RiverSheetDragHandle() },
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        val bounds = if (initial == "work") Modifier.fillMaxHeight(0.93f) else Modifier.heightIn(max = 560.dp)
-        FishingBookScreen(me, book, bounds, initial, select)
+        FishingBookScreen(me, book, Modifier, initial, select)
     }
 }
 
@@ -112,8 +111,16 @@ internal fun FishingBookScreen(
             }
         }
     }
-    Column(modifier.fillMaxWidth()) {
+    val bounds = when {
+        initial == "baits" -> modifier
+        key == "pick" || key == "keep" -> modifier.heightIn(max = 560.dp)
+        else -> modifier.fillMaxHeight(0.93f)
+    }
+    Column(bounds.fillMaxWidth()) {
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (key == "pick") OutlinedButton(enabled = !locked, onClick = { navigate(path + "work") }) {
+                Text(t("Мастерская", "Workshop"))
+            }
             if (path.size > 1) TextButton(enabled = !locked, onClick = { navigate(path.dropLast(1)) }) { Text(t("Назад", "Back")) }
             sections.forEach { (id, label) ->
                 FilterChip(selected = path.first() == id, enabled = !locked, onClick = { navigate(listOf(id)) }, label = { Text(label) })
@@ -188,7 +195,9 @@ internal fun FishingBookScreen(
                         (!caught || r.target?.substringAfter('.')?.toLongOrNull() in me.caughtFishIds) &&
                         listOf(r.label, r.group, r.detail).any { it.contains(search.trim(), ignoreCase = true) }
                 }
-                if (rows.isEmpty() && data.quote == null) item { Text(t("Ничего не найдено", "No matches")) }
+                if (rows.isEmpty() && data.quote == null) item {
+                    Text(if (key == "pick") t("Нет приманок", "No baits left") else t("Ничего не найдено", "No matches"))
+                }
                 if (key == "keep") {
                     rows.groupBy { it.group }.forEach { (group, fish) ->
                         item {

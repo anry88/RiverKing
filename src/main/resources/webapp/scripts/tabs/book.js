@@ -1,6 +1,7 @@
 function FishingBook({me, initial='baits', onSelect, onClose, onRefresh, achievements}) {
   const tr = (ru,en)=>me.language==='en'?en:ru;
-  const sections = ['pick','keep','work'].includes(initial) ? [] : [
+  const workshop = tr('Мастерская','Workshop');
+  const sections = onClose ? [] : [
     ['baits',t('baits')], ['fish',t('fish')], ['waters',tr('Водоёмы','Waters')], ['rods',t('rods')],
     ...(achievements ? [['awards',t('achievementsTab')+(achievements.achievementsClaimable?' ●':'')]] : [])
   ];
@@ -91,7 +92,11 @@ function FishingBook({me, initial='baits', onSelect, onClose, onRefresh, achieve
     (!caughtOnly || (me.caughtFishIds||[]).includes(Number(r.target?.slice(2)))) &&
     [r.label,r.detail,r.group].join(' ').toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
   const pending=operation.current!=null;
-  return <div className="space-y-3 text-sm pb-6 pt-2" ref={top} data-fishing-book={key} aria-busy={busy}>
+  const content = <div className="space-y-3 text-sm pb-6 pt-2" ref={top} data-fishing-book={key} aria-busy={busy}>
+    {picker && <button type="button" disabled={busy} onClick={()=>navigate([...stack,'work'])}
+      className="w-full flex items-center justify-between rounded-xl px-3 min-h-[44px] bg-emerald-500/10 border border-emerald-500 font-semibold">
+      {workshop}<span aria-hidden="true">›</span>
+    </button>}
     {(sections.length>0 || stack.length>1) && <div className="flex flex-wrap gap-2">
       {stack.length>1 && <button className={button} disabled={busy||pending} onClick={()=>navigate(stack.slice(0,-1))}>‹ {tr('Назад','Back')}</button>}
       {sections.map(([id,label])=><button key={id} className={button+(id===stack[0]?' bg-emerald-700 ring-1 ring-emerald-300':'')}
@@ -104,7 +109,7 @@ function FishingBook({me, initial='baits', onSelect, onClose, onRefresh, achieve
       {failure ? <div role="alert">{t('loadFailed')} <button className={button} onClick={reload}>{tr('Повторить','Retry')}</button></div>
         : !page ? <div role="status">{t('loading')}</div> : <>
         {!tabRoot && !picker && !baitCard && !waterPage && key!=='keep' && <section className="glass p-4 rounded-2xl space-y-2">
-          {(!onClose || key!==initial) && <h2 className="text-lg font-semibold">{page.title}</h2>}
+          {key!=='work' && <h2 className="text-lg font-semibold">{page.title}</h2>}
           {page.intro && <p className="whitespace-pre-line leading-relaxed">{page.intro}</p>}
           {quote && <>
             <div className="flex flex-wrap items-center gap-2">
@@ -141,7 +146,7 @@ function FishingBook({me, initial='baits', onSelect, onClose, onRefresh, achieve
             <option value="">{tr('Все','All')}</option>{filters.map(f=><option key={f.group} value={f.group}>{f.label}</option>)}
           </select>}
         </div>}
-        {!matches.length && !quote && <p>{tr('Ничего не найдено','No matches')}</p>}
+        {!matches.length && !quote && <p>{picker ? tr('Нет приманок','No baits left') : tr('Ничего не найдено','No matches')}</p>}
         {key==='keep' ? groups.map(name=><section key={name} className="rounded-xl glass p-3">
           <h3 className="font-semibold mb-2">{name}</h3>
           <div className="grid grid-cols-3 gap-1">
@@ -190,6 +195,9 @@ function FishingBook({me, initial='baits', onSelect, onClose, onRefresh, achieve
       </>}
     </>}
   </div>;
+  if(!onClose) return content;
+  const title = picker ? t('baits') : key==='keep' ? tr('Садок','Keepnet') : workshop;
+  return <GameDrawer title={title} onClose={onClose}>{content}</GameDrawer>;
 }
 
 function Guide(props){
@@ -197,15 +205,7 @@ function Guide(props){
   return <FishingBook me={props.me} achievements={props} onRefresh={props.onRefresh}/>;
 }
 
-function BookDrawer({initial='pick', ...props}){
-  const ru = props.me.language==='ru';
-  const title = initial==='pick' ? t('baits') : initial==='work' ? (ru?'Мастерская':'Workshop') : (ru?'Садок':'Keepnet');
-  return <GameDrawer title={title} onClose={props.onClose}>
-    <FishingBook {...props} initial={initial}/>
-  </GameDrawer>;
-}
-
 function BaitsDrawer(props){
   if(!props.me.capabilities?.serverBites) return <LegacyBaitsDrawer {...props}/>;
-  return props.open ? <BookDrawer {...props}/> : null;
+  return props.open ? <FishingBook {...props} initial="pick"/> : null;
 }

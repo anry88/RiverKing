@@ -606,6 +606,9 @@ async function bookFlow(browser,mini){
     if(p==='/api/fishing/book'){
       const key=url.searchParams.get('page'), batches=Number(url.searchParams.get('batches'));
       pages.push(key);
+      if(key==='pick' && purchases.length===2) return json({title:'Baits',rows:[
+        {label:'🟢 Maggot ×15',lureId:2,image:'baits/maggot',effectiveness:'good'}]});
+      if(key==='pick' && pages.filter(k=>k==='pick').length===2) return json({title:'Baits',rows:[]});
       if(key==='pick') return json({title:'Baits',intro:'',rows:[
         {label:'🔴 Worm ×30 ✓',lureId:1,image:'baits/earthworm',effectiveness:'weak'},{label:'🟢 Maggot ×30',lureId:2,image:'baits/maggot',effectiveness:'good'}]});
       if(key==='keep') return json({title:'Keepnet',rows:['Small 5','Medium 1','Large 0'].map((label,i)=>({label,group:'Freshwater · Predator',image:'keepnet/fresh_predator_'+['small','medium','large'][i]}))});
@@ -649,7 +652,8 @@ async function bookFlow(browser,mini){
     const bounds=await drawer.boundingBox();
     assert.ok(Math.abs(bounds.width-360*0.88)<1 && Math.abs(bounds.x+bounds.width-360)<1);
     assert.equal(await page.locator('.app-content').evaluate(n=>getComputedStyle(n).overflow),'hidden');
-    assert.equal(await el.getByRole('button').count(),3);
+    assert.equal(await el.getByRole('button').count(),4);
+    assert.match(await drawer.locator('[data-fishing-book] button').first().innerText(),/^Workshop/);
     await el.getByText('🟢 Maggot ×30').click();
     await page.getByRole('button',{name:/Baits.*Fixture Maggot/i}).waitFor();
     for(const stat of ['Total','Today']){
@@ -664,7 +668,12 @@ async function bookFlow(browser,mini){
     await page.getByRole('button',{name:/Location.*Pond/i}).first().click();
     assert.deepEqual(await drawer.boundingBox(),bounds);
     await page.keyboard.press('Escape');
-    await page.getByText('Workshop',{exact:true}).click();
+    assert.equal(await page.getByRole('button',{name:'Workshop'}).count(),0);
+    await page.getByRole('button',{name:/Baits.*Fixture Maggot/i}).click();
+    await el.getByText('No baits left').waitFor();
+    const sameDrawer=await drawer.elementHandle();
+    await el.getByRole('button',{name:'Workshop'}).click();
+    await el.getByRole('heading',{name:'Workshop'}).waitFor();
     await el.getByText('Maggot').click();
     await el.getByText('MAX 3').click();
     await el.getByText('Craft ×15').click();
@@ -675,6 +684,12 @@ async function bookFlow(browser,mini){
     assert.ok(purchases[0].operationId);
     assert.deepEqual(purchases[0],purchases[1]);
     assert.ok(await el.evaluate(node=>node.scrollWidth<=node.clientWidth+1));
+    await el.getByRole('button',{name:/Back/}).click();
+    await el.getByText('Maggot',{exact:true}).waitFor();
+    await el.getByRole('button',{name:/Back/}).click();
+    await el.getByText('🟢 Maggot ×15').waitFor();
+    assert.equal(await el.getAttribute('aria-label'),'Baits');
+    assert.ok(await sameDrawer.evaluate(node=>node.isConnected));
     await page.keyboard.press('Escape');
     await page.locator('.app-footer button').nth(3).click();
     const guide=page.locator('[data-fishing-book]');
