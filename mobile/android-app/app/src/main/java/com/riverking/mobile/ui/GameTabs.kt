@@ -3115,6 +3115,7 @@ private fun FishingStageScene(
             null
         }
     }
+    val fishingSounds = LocalFishingSounds.current
     val phase = state.fishing.phase
     val fightIntensity = state.fishing.struggleIntensity.toFloat().coerceIn(0f, 1f)
     val castSpot = state.fishing.castSpot
@@ -3700,6 +3701,7 @@ private fun FishingStageScene(
                 bobberRel = activeCastTarget
                 lastLandedRel = activeCastTarget
                 castLanded = true
+                fishingSounds?.land(activeCastSpot)
             }
 
             val animatedCatch = state.fishing.lastCast?.takeIf { it.caught }?.catch

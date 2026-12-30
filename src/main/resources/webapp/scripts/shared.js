@@ -202,6 +202,7 @@
     const original = `/api/assets/${requestPath}${assetVersion}`;
     const variant = assetVariant(info, artSize);
     const options = { credentials: 'include', priority };
+    const release = window.fishingAudio?.foreground();
     const inflight = (async () => {
       if (variant && await canDecodeStartupWebp()) {
         const response = await fetch(`/api/assets/${variant}`, options);
@@ -226,7 +227,7 @@
       .catch(err => {
         assetCache.delete(cacheKey);
         throw err;
-      });
+      }).finally(release);
     storeAsset(cacheKey, inflight);
     return inflight;
   }

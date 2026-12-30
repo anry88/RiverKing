@@ -21,7 +21,7 @@ import service.FishingService
 import util.Metrics
 import util.UserMetrics
 
-private val versionedClientBundle = Regex("""(?:game|vendor|theme)-[0-9a-f]{16}\.(?:js|css)""")
+private val versionedClientBundle = Regex("""(?:game|vendor|theme)-[0-9a-f]{16}\.(?:js|css)|fishing-[0-9a-f]{16}\.mp3""")
 
 fun main() {
     val env = Env.fromConfig()

@@ -51,6 +51,19 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
   const analyticsGate = new Promise(r=>{releaseAnalytics=r;});
   page.on('pageerror',e=>errors.push(e.message));
   await page.addInitScript(()=>{
+    const start = AudioBufferSourceNode.prototype.start;
+    window.cueStarts = [];
+    AudioBufferSourceNode.prototype.start = function(when, offset, duration){
+      window.cueStarts.push({offset, duration, state:this.context.state});
+      return start.apply(this, arguments);
+    };
+    const decode = BaseAudioContext.prototype.decodeAudioData;
+    BaseAudioContext.prototype.decodeAudioData = function(){
+      return decode.apply(this,arguments).then(buffer=>{
+        window.decodedClip = buffer.duration;
+        return buffer;
+      });
+    };
     const setItem = Storage.prototype.setItem;
     Storage.prototype.setItem = function(key,value){
       if(this===window.localStorage && key==='rk.pending.finish.v2') window.fixtureSavedFinish=true;
@@ -277,6 +290,8 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
         return button?.getAttribute('aria-pressed')==='true';
       });
     }
+    // Exercise both a fully decoded sprite and casts started before it is ready.
+    if(layoutCheck) await page.waitForFunction(()=>window.decodedClip > 3.85);
     const startSeen=page.waitForRequest(r=>['/api/start-cast','/api/fishing/v2/start'].includes(new URL(r.url()).pathname));
     const box=await page.locator(stage).boundingBox();
     await page.mouse.move(box.x+box.width*0.48,box.y+box.height*0.8);
@@ -299,6 +314,8 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
       assert.equal(hookBodies.length+finishBodies.length,0);
       assert.equal(requests.filter(r=>r.path.startsWith('/api/fishing/v2/') && !r.path.endsWith('/start')).length,0);
       assert.deepEqual(errors,[]);
+      const cues = await page.evaluate(()=>window.cueStarts);
+      assert.ok(cues.every(s=>s.offset===0 || s.offset===0.55),'no bite or escape sound on an empty cast');
       console.log('Server plan: full empty wait, no poll, no hook',switchBait?'stopped on depletion':'automatic recast');
       return;
     }
@@ -380,6 +397,19 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
     assert.equal(await ripple.count(),0,'the rings disappear after reeling');
     if(switchBait) await page.getByRole('button',{name:/Baits.*Fixture Maggot/i}).waitFor();
     assert.equal(cast?.success,true,'fixture confirmed the catch after a successful tap');
+    if(layoutCheck){
+      const cues = await page.evaluate(()=>window.cueStarts);
+      assert.deepEqual(cues.map(s=>s.offset),[0,0.55,0.955,1.56,1.827,2.985],
+        'cast, contact, bite, hook, reel and catch each sound once');
+      assert.ok(cues.every(s=>s.state==='running'));
+      assert.equal(count('.mp3'),1,'one sprite for the whole session');
+      await page.evaluate(()=>{
+        window.fishingAudio.result(false,'CANCELLED');
+        window.fishingAudio.result(false,'NO_BITE');
+        window.fishingAudio.result(false,'ESCAPED');
+      });
+      assert.deepEqual(await page.evaluate(()=>window.cueStarts.slice(-2).map(s=>s.offset)),[2.985,2.274]);
+    }
     assert.ok(count('okun')>0,'actual fish art loaded');
     assert.equal(requests.filter(r=>boards.includes(r.path)).length,0,'no live standings while fishing');
     if(durable){
@@ -754,6 +784,11 @@ async function bookFlow(browser,mini){
   const executablePath=process.env.RIV_CHROME;
   const browser=await chromium.launch({headless:true,executablePath});
   try {
+    if(process.env.RIV_SOUNDS_ONLY){
+      await scenario(browser,false,false);
+      await scenario(browser,true,true,0,0,0,false,9/19);
+      return;
+    }
     await bookFlow(browser,false);
     await bookFlow(browser,true);
     await resetInterruptedCast(browser,true,true);

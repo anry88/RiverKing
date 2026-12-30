@@ -15,7 +15,7 @@ const manifest = path.join(__dirname, 'artifact-checksums.txt');
 const fishLabels = path.join(root, 'shared/fish-catalog/fish-names-ru.json');
 const checkOnly = process.argv.includes('--check');
 const entries = [
-    'browser.js', 'shared.js', 'components.js', 'tabs/fishing.js',
+    'browser.js', 'shared.js', 'fishing-audio.js', 'components.js', 'tabs/fishing.js',
     'tabs/tournaments.js', 'tabs/ratings.js', 'tabs/guide.js', 'tabs/book.js', 'tabs/shop.js',
     'analytics.js', 'app.jsx',
 ];
@@ -56,7 +56,10 @@ async function main() {
         .split('\n').map(line => line.trim()).filter(Boolean).join('\n');
     const inputs = [template, __filename, path.join(__dirname, 'package.json'),
         path.join(__dirname, 'package-lock.json'), fishLabels, ...files];
-    const outputs = [];
+    const sound = path.join(generated, 'fishing-e43811f4bdab20c1.mp3');
+    if (fs.statSync(sound).size > 40 * 1024 || path.basename(sound) !== 'fishing-' + hashsum(sound).slice(0,16) + '.mp3')
+        throw new Error('Fishing audio exceeds budget or needs a new content hash');
+    const outputs = [sound];
     function outputFile(label, suffix, content) {
         const body = Buffer.from(content);
         const name = `${label}-${sha(body).slice(0,16)}.${suffix}`;
@@ -89,7 +92,8 @@ async function main() {
     ].map(src => `<script defer src="${src}"></script>`).join('\n  ');
     const html = fs.readFileSync(template, 'utf8')
         .replace('<!-- BUILD_STYLES -->', `<link rel="stylesheet" href="${themeUrl}" />`)
-        .replace('<!-- BUILD_SCRIPTS -->', scripts);
+        .replace('<!-- BUILD_SCRIPTS -->', scripts)
+        .replace('<!-- FISHING_AUDIO -->', `<meta name="rk-fishing-audio" content="/app/bundles/${path.basename(sound)}" />`);
     const index = path.join(web, 'index.html');
     if (checkOnly) {
         if (fs.readFileSync(index, 'utf8') !== html) throw new Error('Stale web index');

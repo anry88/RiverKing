@@ -586,6 +586,10 @@ function App(){
   const [rodsOpen, setRodsOpen] = React.useState(false);
   const [tab, setTab] = React.useState('fish');
   const [authRequired, setAuthRequired] = React.useState(false);
+  React.useEffect(()=>{
+    window.fishingAudio.activate(Boolean(me && !loading && !authRequired && tab === 'fish'));
+    return ()=>window.fishingAudio.activate(false);
+  }, [me?.id, me?.locationId, loading, authRequired, tab]);
   const [accountOpen, setAccountOpen] = React.useState(false);
   const [shop,setShop] = React.useState([]);
   const loadedStartupFeedsRef = React.useRef(new Set());
@@ -1784,6 +1788,7 @@ function App(){
       }
       if(typeof d.caught!=='boolean') throw new Error('fishing_unconfirmed');
       caught = d.caught;
+      window.fishingAudio.result(caught, d.outcome);
       autoFishActive = d.autoFish;
       setMe(p=>({...p,autoFish:d.autoFish}));
       if(!d.autoFish) setAutoCast(false);
@@ -1895,6 +1900,7 @@ function App(){
 
   function handleTap(){
     if(!tapActiveRef.current) return;
+    window.fishingAudio.play('reel');
     const next = tapCountRef.current + 1;
     tapCountRef.current = next;
     setTapCount(next);
@@ -1983,6 +1989,7 @@ function App(){
       }
       return;
     }
+    window.fishingAudio.play('bite');
     biteTimeRef.current = Date.now();
     setBiting(true);
     bitingRef.current = true;
@@ -1993,6 +2000,7 @@ function App(){
   async function hook(auto=false){
     if(!bitingRef.current) return;
     cancelPendingCatchArt();
+    if(!auto) window.fishingAudio.play('hook');
     const reaction = auto ? FAIL_REACTION_SECONDS : (Date.now()-biteTimeRef.current)/1000;
     clearTimeout(hookTimeoutRef.current);
     hookTimeoutRef.current = null;
@@ -2009,6 +2017,7 @@ function App(){
       setMe(p=>({...p, autoFish:data.autoFish}));
       if(!data.autoFish) setAutoCast(false);
       if(!data.success){
+        window.fishingAudio.result(false, data.outcome);
         if(data.outcome==='CANCELLED') reloadProfile();
         setError(t(data.outcome==='CANCELLED'?'castReturned':'fishEscaped'));
         castingRef.current = false;

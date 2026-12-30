@@ -1162,11 +1162,13 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
           CAST_ANIMATION_MIN_MS,
           Math.min(CAST_ANIMATION_MAX_MS, Number(castSpot?.castDurationMs) || CAST_ANIMATION_DEFAULT_MS)
         );
+        window.fishingAudio.play('cast');
         tweenCancelRef.current = tweenTo(target, castDurationMs, {
           arcHeight,
           onComplete: () => {
             tweenCancelRef.current = null;
             setCastLanded(true);
+            window.fishingAudio.play('land');
           }
         });
         prevCastingRef.current = true;

@@ -257,6 +257,7 @@ internal fun autoCastAfterLureChange(
 
 class RiverKingViewModel(
     private val repository: AuthRepository,
+    private val sounds: FishingSounds? = null,
 ) : ViewModel() {
     private val _state = MutableStateFlow(RiverKingUiState())
     val state: StateFlow<RiverKingUiState> = _state.asStateFlow()
@@ -584,6 +585,7 @@ class RiverKingViewModel(
         }
 
         val castSpot = visualSpot ?: randomFishingCastSpot()
+        sounds?.cast(castSpot)
         val durable = me.capabilities.recoverFishing || debugFishingRecovery
         fishingRequestJob = viewModelScope.launch {
             _state.update {
@@ -661,11 +663,13 @@ class RiverKingViewModel(
 
     fun hookFish() {
         if (state.value.fishing.phase != FishingPhase.BITING) return
+        sounds?.hook()
         performHook(auto = false)
     }
 
     fun registerTap() {
         if (state.value.fishing.phase != FishingPhase.TAP_CHALLENGE) return
+        sounds?.reel()
         val nextCount = state.value.fishing.tapCount + 1
         _state.update { it.copy(fishing = it.fishing.copy(tapCount = nextCount)) }
         if (nextCount >= state.value.fishing.tapGoal) {
@@ -2011,6 +2015,7 @@ class RiverKingViewModel(
     }
 
     private fun enterBitePhase(planned: Boolean) {
+        sounds?.bite()
         biteStartedAtMillis = android.os.SystemClock.elapsedRealtime()
         _state.update {
             it.copy(
@@ -2072,6 +2077,7 @@ class RiverKingViewModel(
                     return@launch
                 }
                 if (!result.success) {
+                    sounds?.result(false, result.outcome)
                     activeDurableCast = null
                     _state.update {
                         it.copy(
@@ -2147,6 +2153,7 @@ class RiverKingViewModel(
                 } else repository.cast(command.wait, command.reaction, command.success)
                 activeDurableCast = null
                 val isNewFish = cast.catch?.fishId?.let { fishId -> fishId !in previousCaughtFishIds } == true
+                sounds?.result(cast.caught, cast.outcome)
                 applyPostCatchProfileUpdate(cast, isNewFish)
                 _state.update {
                     it.copy(
