@@ -64,6 +64,13 @@ import db.Locations
 import org.jetbrains.exposed.sql.*
 import org.jetbrains.exposed.sql.transactions.transaction
 
+internal fun baitKeywordCommand(keyword: String): String? = when (keyword) {
+    "крафт", "мастерская", "craft", "crafting", "workshop" -> "/craft"
+    "садок", "keepnet" -> "/keepnet"
+    "гайд", "справочник", "guide" -> "/guide"
+    else -> null
+}
+
 internal fun parseInvoicePayload(payload: String, userId: Long): String? {
     return if ('=' in payload) {
         val parts = payload.split(';').mapNotNull {
@@ -2424,7 +2431,9 @@ fun Application.botRoutes(env: Env, bot: TelegramBot = TelegramBot(env.botToken)
                 val text = rawText.trim()
                 if (text.isEmpty()) return false
 
-                val keywordCommand = keywordCommandMap[text.lowercase(Locale.ROOT)]
+                val keyword = text.lowercase(Locale.ROOT)
+                val keywordCommand = keywordCommandMap[keyword]
+                    ?: if (env.baitFishingEnabled) baitKeywordCommand(keyword) else null
                 if (keywordCommand != null && !text.startsWith("/")) {
                     return processUserCommand(
                         keywordCommand,
