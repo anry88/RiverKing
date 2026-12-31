@@ -13,7 +13,7 @@ class DynamicRatesTest(unittest.TestCase):
         cls.rows = list(calculate(cls.matrix))
 
     def test_tiers_and_protected_species(self):
-        self.assertEqual(len(self.rows), 588)
+        self.assertEqual(len(self.rows), 616)
         for row in self.rows:
             code = row['bait']
             pool = self.matrix['locations'][row['location']]
@@ -47,7 +47,7 @@ class DynamicRatesTest(unittest.TestCase):
 
     def test_basic_coverage_and_weak_matches(self):
         basic = {(r['location'], r['bait']): r['bite'] for r in self.rows if r['basic']}
-        self.assertEqual(len(basic), 84)
+        self.assertEqual(len(basic), 88)
         for loc in self.matrix['locations']:
             best = max(v for (l, _), v in basic.items() if l == loc)
             self.assertTrue(.70 <= best <= .80, (loc, best))

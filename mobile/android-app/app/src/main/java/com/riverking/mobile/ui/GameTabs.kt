@@ -4430,6 +4430,7 @@ private fun proFishingSceneSpec(location: String?): ProFishingSceneSpec = when (
     "Болото", "Swamp" -> ProFishingSceneSpec(minX = 0.04f, maxX = 0.86f, farY = 0.48f, nearY = 0.90f)
     "Река", "River" -> ProFishingSceneSpec(minX = 0.03f, maxX = 0.84f, farY = 0.46f, nearY = 0.88f)
     "Озеро", "Lake" -> ProFishingSceneSpec(minX = 0.03f, maxX = 0.84f, farY = 0.44f, nearY = 0.90f)
+    "Озеро лотосов", "Lotus Lake" -> ProFishingSceneSpec(minX = 0.21f, maxX = 0.79f, farY = 0.44f, nearY = 0.78f)
     "Водохранилище", "Reservoir" -> ProFishingSceneSpec(minX = 0.04f, maxX = 0.74f, farY = 0.44f, nearY = 0.88f)
     "Горная река", "Mountain River" -> ProFishingSceneSpec(minX = 0.03f, maxX = 0.79f, farY = 0.48f, nearY = 0.86f)
     "Дельта реки", "River Delta" -> ProFishingSceneSpec(minX = 0.04f, maxX = 0.82f, farY = 0.44f, nearY = 0.84f)
@@ -8847,6 +8848,7 @@ private fun locationBackgroundAsset(location: String?): String? {
         "Болото", "Swamp" -> "backgrounds/swamp.webp"
         "Река", "River" -> "backgrounds/river.webp"
         "Озеро", "Lake" -> "backgrounds/lake.webp"
+        "Озеро лотосов", "Lotus Lake" -> "backgrounds/lotus_lake.webp"
         "Водохранилище", "Reservoir" -> "backgrounds/reservoir.webp"
         "Горная река", "Mountain River" -> "backgrounds/mountain_river.webp"
         "Дельта реки", "River Delta" -> "backgrounds/river_delta.webp"
@@ -9258,6 +9260,48 @@ private val FISH_ASSET_MAP = mapOf(
     "Coral Grouper" to "fish/koralloviy_grupper.webp",
     "Спинорог-титан" to "fish/spinorog_titan.webp",
     "Titan Triggerfish" to "fish/spinorog_titan.webp",
+    "Рыбка золотая (Обыкновенная)" to "fish/goldfish_common.webp",
+    "Common Goldfish" to "fish/goldfish_common.webp",
+    "Рыбка золотая (Шубункин лондонский)" to "fish/goldfish_london_shubunkin.webp",
+    "London Shubunkin" to "fish/goldfish_london_shubunkin.webp",
+    "Рыбка золотая (Шубункин бристольский)" to "fish/goldfish_bristol_shubunkin.webp",
+    "Bristol Shubunkin" to "fish/goldfish_bristol_shubunkin.webp",
+    "Рыбка золотая (Комета)" to "fish/goldfish_comet.webp",
+    "Comet" to "fish/goldfish_comet.webp",
+    "Рыбка золотая (Дзикин)" to "fish/goldfish_jikin.webp",
+    "Jikin" to "fish/goldfish_jikin.webp",
+    "Рыбка золотая (Вакин)" to "fish/goldfish_wakin.webp",
+    "Wakin" to "fish/goldfish_wakin.webp",
+    "Рыбка золотая (Веерохвост)" to "fish/goldfish_fantail.webp",
+    "Fantail" to "fish/goldfish_fantail.webp",
+    "Рыбка золотая (Жемчужинка)" to "fish/goldfish_pearlscale.webp",
+    "Pearlscale" to "fish/goldfish_pearlscale.webp",
+    "Рыбка золотая (Рюкин)" to "fish/goldfish_ryukin.webp",
+    "Ryukin" to "fish/goldfish_ryukin.webp",
+    "Рыбка золотая (Вуалехвост)" to "fish/goldfish_veiltail.webp",
+    "Veiltail" to "fish/goldfish_veiltail.webp",
+    "Рыбка золотая (Телескоп чёрный)" to "fish/goldfish_moor.webp",
+    "Moor" to "fish/goldfish_moor.webp",
+    "Рыбка золотая (Телескоп)" to "fish/goldfish_globe_eye.webp",
+    "Globe-Eye" to "fish/goldfish_globe_eye.webp",
+    "Рыбка золотая (Бабочка)" to "fish/goldfish_butterfly.webp",
+    "Butterfly" to "fish/goldfish_butterfly.webp",
+    "Рыбка золотая (Оранда)" to "fish/goldfish_oranda.webp",
+    "Oranda" to "fish/goldfish_oranda.webp",
+    "Рыбка золотая (Красная шапочка)" to "fish/goldfish_redcap.webp",
+    "Redcap" to "fish/goldfish_redcap.webp",
+    "Рыбка золотая (Тосакин)" to "fish/goldfish_tosakin.webp",
+    "Tosakin" to "fish/goldfish_tosakin.webp",
+    "Рыбка золотая (Львиноголовка)" to "fish/goldfish_lionhead.webp",
+    "Lionhead" to "fish/goldfish_lionhead.webp",
+    "Рыбка золотая (Ранчу)" to "fish/goldfish_ranchu.webp",
+    "Ranchu" to "fish/goldfish_ranchu.webp",
+    "Рыбка золотая (Водяные глазки)" to "fish/goldfish_bubble_eye.webp",
+    "Bubble-Eye" to "fish/goldfish_bubble_eye.webp",
+    "Рыбка золотая (Звездочёт)" to "fish/goldfish_celestial.webp",
+    "Celestial" to "fish/goldfish_celestial.webp",
+    "Рыбка золотая (Помпон)" to "fish/goldfish_pom_pon.webp",
+    "Pom-Pon" to "fish/goldfish_pom_pon.webp",
     "Карп кои (Кохаку)" to "fish/koi_kohaku.webp",
     "Koi (Kohaku)" to "fish/koi_kohaku.webp",
     "Карп кои (Тайсё Сансёку)" to "fish/koi_taisho_sanke.webp",

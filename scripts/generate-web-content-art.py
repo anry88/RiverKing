@@ -69,7 +69,7 @@ def encode(src_item, staging):
 
 def check_inventory_art(paths):
     # A manifest built from globs alone cannot detect a missing catalog icon.
-    catalog = json.loads((WEB.parent / "bait-catalog-v1.json").read_text())
+    catalog = json.loads((WEB.parent / "bait-catalog-v2.json").read_text())
     codes = {
         "baits": {bait["code"] for bait in catalog["baits"]},
         "hook-baits": {bait["code"] for bait in catalog["baits"]},

@@ -193,9 +193,7 @@ internal class FishingBook(private val fishing: FishingService, private val craf
                 val tiers = b.allowedRarities.filter { it in rarities }.joinToString(", ") { rarity(it).lowercase() }
                 Page(b.name, lines(b.description,
                     tiers.takeIf { it.isNotBlank() }?.let { t("Редкость улова", "Catch rarity") + " — $it." }),
-                    forecasts.sortedBy { (_, forecast) ->
-                        listOf("good", "moderate", "weak", "none").indexOf(forecast.effectiveness)
-                    }.map { (location, forecast) -> site(location, forecast) })
+                    forecasts.map { (location, forecast) -> site(location, forecast) })
             }
             else -> invalid()
         }

@@ -393,7 +393,8 @@ class AuthRoutesTest {
         assertEquals(book("waters").getValue("rows").jsonArray.size, locations.size)
         assertTrue(locations.all { it.getValue("target").jsonPrimitive.content.startsWith("w.") })
         val colors = locations.map { listOf("🟢", "🟡", "🔴").indexOf(it.getValue("label").jsonPrimitive.content.take(2)) }
-        assertTrue(-1 !in colors && colors == colors.sorted())
+        assertTrue(-1 !in colors)
+        assertEquals(book("waters").getValue("rows").jsonArray.map { it.jsonObject["target"] }, locations.map { it["target"] })
         assertEquals(batch, book("r.${batch["lureId"]}").getValue("quote"))
         val fishPage = book("fish")
         assertEquals(listOf("Обычные", "Необычные", "Редкие", "Эпические", "Мифические", "Легендарные"),

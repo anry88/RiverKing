@@ -11,7 +11,7 @@ class TestBycatch(unittest.TestCase):
         cls.rules = read_rules(cls.matrix)
 
     def test_seed_and_unchanged_locations(self):
-        self.assertEqual(len(self.rows), 28 * (14 + 7))
+        self.assertEqual(len(self.rows), 28 * (15 + 7))
         for row in self.rows:
             loc = self.matrix['locations'][row['location']]
             code = row['bait']
@@ -54,7 +54,7 @@ class TestBycatch(unittest.TestCase):
             for k, p in row['baseline']['fish'].items():
                 self.assertEqual(row['selective']['fish'][k], p)
         primary = [r for r in self.rows if r['primary'] and not r['event']]
-        self.assertEqual(len(primary), 77)
+        self.assertEqual(len(primary), 82)
         self.assertTrue(all(r['selective']['empty10'] < .5 for r in primary))
 
 

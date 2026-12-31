@@ -690,6 +690,8 @@ object DB {
         val coralFlats  = upsertLocation("Коралловые отмели",       2000.0, 3.2)
         val fjord       = upsertLocation("Фьорд",           2600.0, 3.4)
         val openOcean   = upsertLocation("Открытый океан",  5000.0, 4.2)
+        // Append to preserve existing IDs. Display order follows unlockKg.
+        val lotusLake   = upsertLocation("Озеро лотосов", 130.0, 1.95)
 
         // November 2026 South America event fish; regular location pools are unchanged.
         upsertFish("Куримбата", "common", 1.2, 0.5, false, "fresh")
@@ -735,7 +737,7 @@ object DB {
         val fCommonPredatorFreshOkun  = upsertFish("Окунь", "common", 0.25, 0.07, true, "fresh")
         val fCommonPredatorFreshRotan  = upsertFish("Ротан", "common", 0.15, 0.05, true, "fresh")
         val fCommonPredatorFreshErsch  = upsertFish("Ёрш", "common", 0.08, 0.03, true, "fresh")
-        upsertFish("Жёлтый сомик", "common", 0.25, 0.10, true, "fresh")
+        val fZheltyySomik = upsertFish("Жёлтый сомик", "common", 0.25, 0.10, true, "fresh")
         val fCommonPredatorFreshBersh = upsertFish("Берш", "common", 1.1, 0.5, true, "fresh")
         val fCommonPredatorFreshMecherotCommon = upsertFish("Мечерот обыкновенный", "common", 0.35, 0.15, true, "fresh")
         val fCommonPredatorFreshTatia = upsertFish("Татия леопардовая", "common", 0.08, 0.03, true, "fresh")
@@ -762,7 +764,7 @@ object DB {
         val fUncommonPredatorFreshNalim  = upsertFish("Налим", "uncommon", 1.5, 0.8, true, "fresh")
         val fUncommonPredatorFreshGolavl  = upsertFish("Голавль", "uncommon", 0.8, 0.4, true, "fresh")
         val fUncommonPredatorFreshYaz = upsertFish("Язь", "uncommon", 1.20, 0.50, true, "fresh")
-        upsertFish("Амурский сом", "uncommon", 2.0, 0.9, true, "fresh")
+        val fAmurskiySom = upsertFish("Амурский сом", "uncommon", 2.0, 0.9, true, "fresh")
         val fUncommonPredatorFreshPiranhaRed = upsertFish("Пиранья краснобрюхая", "uncommon", 0.8, 0.4, true, "fresh")
         val fUncommonPredatorFreshGymnotus = upsertFish("Гимнотус угревидный", "uncommon", 0.30, 0.15, true, "fresh")
         val fUncommonPredatorFreshPimelodus = upsertFish("Пимелодус пятнистый", "uncommon", 0.20, 0.10, true, "fresh")
@@ -783,7 +785,7 @@ object DB {
         val fRarePredatorFreshHarius  = upsertFish("Хариус", "rare", 0.6, 0.25, true, "fresh")
         val fRarePredatorFreshForelStream  = upsertFish("Форель ручьевая", "rare", 1.2, 0.6, true, "fresh")
         val fRarePredatorFreshZhereh  = upsertFish("Жерех", "rare", 2.0, 1.0, true, "fresh")
-        upsertFish("Ауха", "rare", 1.4, 0.6, true, "fresh")
+        val fAuha = upsertFish("Ауха", "rare", 1.4, 0.6, true, "fresh")
         val fRarePredatorFreshSchuka = upsertFish("Щука", "rare", 3.0, 1.2, true, "fresh")
         val fRarePredatorFreshBicuda = upsertFish("Бикуда", "rare", 1.0, 0.5, true, "fresh")
         val fRarePredatorFreshOscar  = upsertFish("Астронотус глазчатый", "rare", 1.5, 0.7, true, "fresh")
@@ -794,7 +796,7 @@ object DB {
 
         // --- Fish: epic пресные мирные---
         val fEpicPeaceFreshSterlyad= upsertFish("Стерлядь", "epic", 3.0, 1.2, false, "fresh")
-        upsertFish("Китайский чукучан", "epic", 3.0, 1.2, false, "fresh")
+        val fKitayskiyChukuchan = upsertFish("Китайский чукучан", "epic", 3.0, 1.2, false, "fresh")
         val fEpicPeaceFreshPacuBrown = upsertFish("Паку бурый", "epic", 12.0, 6.0, false, "fresh")
         val fEpicPeaceFreshDiscus = upsertFish("Дискус обыкновенный", "epic", 0.20, 0.10, false, "fresh")
         val fEpicPeaceFreshAltum = upsertFish("Скалярия альтум", "epic", 0.35, 0.15, false, "fresh")
@@ -802,7 +804,7 @@ object DB {
         // --- Fish: epic пресные хищные---
         val fEpicPredatorFreshEelEuropean = upsertFish("Угорь европейский", "epic", 1.5, 0.7, true, "fresh")
         val fEpicPredatorFreshSom = upsertFish("Сом европейский", "epic", 8.0, 4.0, true, "fresh")
-        upsertFish("Желтощёк", "epic", 8.0, 3.5, true, "fresh")
+        val fZheltoschek = upsertFish("Желтощёк", "epic", 8.0, 3.5, true, "fresh")
         val fEpicPredatorFreshArcticGolets = upsertFish("Голец арктический", "epic", 2.8, 1.2, true, "fresh")
         val fEpicPredatorFreshForelKumzha = upsertFish("Форель кумжа", "epic", 4.0, 1.5, true, "fresh")
         val fEpicPredatorFreshElectricEel = upsertFish("Угорь электрический", "epic", 15.0, 5.0, true, "fresh")
@@ -845,8 +847,8 @@ object DB {
 
         // --- Fish: legendary пресные мирные---
         val fLegendaryPeaceFreshOsetr = upsertFish("Осётр европейский", "legendary", 12.0, 6.0, false, "fresh")
-        upsertFish("Янцзынский осётр", "legendary", 10.0, 5.0, false, "fresh")
-        upsertFish("Китайский осётр", "legendary", 18.0, 8.0, false, "fresh")
+        val fYangtzeSturgeon = upsertFish("Янцзынский осётр", "legendary", 10.0, 5.0, false, "fresh")
+        val fChineseSturgeon = upsertFish("Китайский осётр", "legendary", 18.0, 8.0, false, "fresh")
 
         // --- Fish: legendary пресные хищные---
         val fLegendaryPredatorFreshTaimen  = upsertFish("Таймень", "legendary", 15.0, 7.0, true, "fresh")
@@ -995,7 +997,7 @@ object DB {
         upsertFish("Чизелмаут", "common", 0.25, 0.10, false, "fresh")
         upsertFish("Пимут", "common", 0.18, 0.08, false, "fresh")
         upsertFish("Окунь малоротый", "uncommon", 0.6, 0.25, true, "fresh")
-        upsertFish("Сомик канальный", "uncommon", 1.5, 0.7, true, "fresh")
+        val fSomikKanalniy = upsertFish("Сомик канальный", "uncommon", 1.5, 0.7, true, "fresh")
         upsertFish("Судак светлопёрый", "rare", 1.5, 0.7, true, "fresh")
         upsertFish("Алоза американская", "rare", 1.0, 0.4, false, "salt")
         upsertFish("Кижуч", "rare", 4.0, 1.8, true, "salt")
@@ -1043,6 +1045,30 @@ object DB {
             upsertFish("Карп кои (Кин Ки Уцури)", "mythic", 2.9, 1.3, false, "fresh"),
             upsertFish("Карп кои (Ака Мацуба)", "mythic", 2.8, 1.4, false, "fresh"),
             upsertFish("Карп кои (Хирэнага Харивакэ)", "mythic", 2.3, 1.1, false, "fresh"),
+        )
+
+        val lotusGoldfish = listOf(
+            upsertFish("Рыбка золотая (Обыкновенная)", "mythic", 0.22, 0.088, false, "fresh"),
+            upsertFish("Рыбка золотая (Шубункин лондонский)", "mythic", 0.19, 0.076, false, "fresh"),
+            upsertFish("Рыбка золотая (Шубункин бристольский)", "mythic", 0.18, 0.072, false, "fresh"),
+            upsertFish("Рыбка золотая (Комета)", "mythic", 0.16, 0.064, false, "fresh"),
+            upsertFish("Рыбка золотая (Дзикин)", "mythic", 0.15, 0.06, false, "fresh"),
+            upsertFish("Рыбка золотая (Вакин)", "mythic", 0.2, 0.08, false, "fresh"),
+            upsertFish("Рыбка золотая (Веерохвост)", "mythic", 0.16, 0.064, false, "fresh"),
+            upsertFish("Рыбка золотая (Жемчужинка)", "mythic", 0.12, 0.048, false, "fresh"),
+            upsertFish("Рыбка золотая (Рюкин)", "mythic", 0.18, 0.072, false, "fresh"),
+            upsertFish("Рыбка золотая (Вуалехвост)", "mythic", 0.15, 0.06, false, "fresh"),
+            upsertFish("Рыбка золотая (Телескоп чёрный)", "mythic", 0.14, 0.056, false, "fresh"),
+            upsertFish("Рыбка золотая (Телескоп)", "mythic", 0.13, 0.052, false, "fresh"),
+            upsertFish("Рыбка золотая (Бабочка)", "mythic", 0.12, 0.048, false, "fresh"),
+            upsertFish("Рыбка золотая (Оранда)", "mythic", 0.2, 0.08, false, "fresh"),
+            upsertFish("Рыбка золотая (Красная шапочка)", "mythic", 0.17, 0.068, false, "fresh"),
+            upsertFish("Рыбка золотая (Тосакин)", "mythic", 0.14, 0.056, false, "fresh"),
+            upsertFish("Рыбка золотая (Львиноголовка)", "mythic", 0.18, 0.072, false, "fresh"),
+            upsertFish("Рыбка золотая (Ранчу)", "mythic", 0.16, 0.064, false, "fresh"),
+            upsertFish("Рыбка золотая (Водяные глазки)", "mythic", 0.1, 0.04, false, "fresh"),
+            upsertFish("Рыбка золотая (Звездочёт)", "mythic", 0.08, 0.032, false, "fresh"),
+            upsertFish("Рыбка золотая (Помпон)", "mythic", 0.12, 0.048, false, "fresh"),
         )
 
         // --- Rods ---
@@ -1171,6 +1197,36 @@ object DB {
         setLFWeight(lake, fEpicPredatorFreshLenok, 0.06)
         setLFWeight(lake, fMythicPredatorFreshKristivomer, 0.05)
         setLFWeight(lake, fLegendaryPredatorFreshTaimen, 0.03)
+
+        // Озеро лотосов
+        setLFWeight(lotusLake, fCommonPeaceFreshKaras, 0.9)
+        setLFWeight(lotusLake, fCommonPeaceFreshVerhoplavka, 0.68)
+        setLFWeight(lotusLake, fCommonPeaceFreshVyun, 1.05)
+        setLFWeight(lotusLake, fZheltyySomik, 0.55)
+        setLFWeight(lotusLake, fCommonPeaceFreshPlotva, 0.65)
+        setLFWeight(lotusLake, fCommonPeaceFreshUkleyka, 0.68)
+        setLFWeight(lotusLake, fCommonPeaceFreshGustera, 0.48)
+        setLFWeight(lotusLake, fCommonPeaceFreshKrasnoperka, 0.47)
+        setLFWeight(lotusLake, fCommonPredatorFreshRotan, 0.45)
+        setLFWeight(lotusLake, fUncommonPeaceFreshLin, 0.47)
+        setLFWeight(lotusLake, fAmurskiySom, 0.4)
+        setLFWeight(lotusLake, fUncommonPeaceFreshLesch, 0.4)
+        setLFWeight(lotusLake, fUncommonPredatorFreshYaz, 0.32)
+        setLFWeight(lotusLake, fSomikKanalniy, 0.3)
+        setLFWeight(lotusLake, fRarePeaceFreshTolstolobik, 0.35)
+        setLFWeight(lotusLake, fRarePeaceFreshWhiteAmur, 0.32)
+        setLFWeight(lotusLake, fRarePeaceFreshKarp, 0.3)
+        setLFWeight(lotusLake, fAuha, 0.25)
+        setLFWeight(lotusLake, fRarePredatorFreshSudak, 0.22)
+        setLFWeight(lotusLake, fRarePredatorFreshSchuka, 0.2)
+        setLFWeight(lotusLake, fKitayskiyChukuchan, 0.08)
+        setLFWeight(lotusLake, fZheltoschek, 0.06)
+        setLFWeight(lotusLake, fMythicPeaceFreshBlackAmur, 0.03)
+        setLFWeight(lotusLake, fMythicPredatorFreshNorthSnakehead, 0.025)
+        setLFWeight(lotusLake, fYangtzeSturgeon, 0.04)
+        setLFWeight(lotusLake, fChineseSturgeon, 0.03)
+        val goldfishWeight = 0.16 / lotusGoldfish.size
+        lotusGoldfish.forEach { setLFWeight(lotusLake, it, goldfishWeight) }
 
         // Водохранилище мирные
         setLFWeight(reservoir, fCommonPeaceFreshPlotva, 0.8)
@@ -1618,11 +1674,7 @@ object DB {
         if (!needsMigration) return
 
         val zone = ZoneId.systemDefault()
-        val tierByLocation = Locations.selectAll()
-            .map { it[Locations.id].value to it[Locations.unlockKg] }
-            .sortedBy { it.second }
-            .mapIndexed { index, (id, _) -> id to index }
-            .toMap()
+        val tierByLocation = Locations.balanceTiers()
 
         val dailyTotals = mutableMapOf<Long, MutableMap<LocalDate, Long>>()
         val processedUsers = mutableSetOf<Long>()
@@ -1651,7 +1703,7 @@ object DB {
             val water = row[Fish.water]
             val weight = row[Catches.weight]
             val createdAt = row[Catches.createdAt]
-            val tier = tierByLocation[locationId] ?: 0
+            val tier = tierByLocation[locationId] ?: 0.0
             val localDate = createdAt.atZone(zone).toLocalDate()
             val earnedBefore = dailyTotals
                 .getOrPut(userId) { mutableMapOf() }
@@ -1844,6 +1896,20 @@ object Locations : LongIdTable() {
     val sizeMultiplier = double("size_multiplier").default(1.0)
     val specialEventId = long("special_event_id").nullable().index()
     val castZoneJson = text("cast_zone_json").nullable()
+
+    // Closed test worlds set every unlock threshold to zero.
+    val progressionOrder = arrayOf(unlockKg to SortOrder.ASC, sizeMultiplier to SortOrder.ASC, id to SortOrder.ASC)
+
+    // Lotus Lake sits halfway between two tiers without changing existing rewards or escape rates.
+    fun balanceTiers(): Map<Long, Double> {
+        var nextTier = 0.0
+        return select(id, name).where { specialEventId.isNull() }
+            .orderBy(*progressionOrder)
+            .associate { row ->
+                val tier = if (nextTier > 0.0 && row[name] == "Озеро лотосов") nextTier - 0.5 else nextTier++
+                row[id].value to tier
+            }
+    }
 }
 
 object Fish : LongIdTable() {

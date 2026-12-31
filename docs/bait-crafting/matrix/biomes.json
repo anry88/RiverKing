@@ -3,6 +3,7 @@
   "Болото": ["wetland", "still", "vegetation"],
   "Река": ["river", "current"],
   "Озеро": ["lake", "still", "deep"],
+  "Озеро лотосов": ["lake", "still", "vegetation"],
   "Водохранилище": ["reservoir", "deep", "river"],
   "Горная река": ["mountain", "cold", "current"],
   "Дельта реки": ["delta", "estuary", "brackish"],

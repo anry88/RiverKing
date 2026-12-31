@@ -107,8 +107,8 @@ class Profile:
         self.streak = 6 if self.days == 28 else 0
         self.index = slot
         self.stats = Counter()
-        self.open = model.locs[:14 if slot < g['ocean_open'] else 9 if self.salt else 1]
-        self.fresh = [l for l in self.open if model.tiers[l][0] not in (7,10,11,12,13)]
+        self.open = model.locs[:15 if slot < g['ocean_open'] else 10 if self.salt else 1]
+        self.fresh = [l for l in self.open if l not in ('Прибрежье моря', 'Мангровые заросли', 'Коралловые отмели', 'Фьорд', 'Открытый океан')]
         self.sea = [l for l in self.open if l not in self.fresh]
 
     def begin(self, day):

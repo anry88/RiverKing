@@ -4,6 +4,8 @@
     "ru": "Озеро лотосов",
     "en": "Lotus Lake",
     "event": false,
+    "unlockKg": 130,
+    "sizeMultiplier": 1.95,
     "water": "fresh",
     "tags": [
       "lake",
@@ -11,7 +13,7 @@
       "vegetation"
     ],
     "background": "src/main/resources/webapp/assets/originals/backgrounds/lotus_lake.png",
-    "fishArtwork": "fish/{code}.png"
+    "fishArtwork": "src/main/resources/webapp/assets/fish/{code}.png"
   },
   "standard": {
     "edition": "Nationwide Goldfish Standards of the United Kingdom, 3rd edition (2024)",
@@ -255,8 +257,8 @@
       "standard": "https://amgk.co.uk/wp-content/uploads/2026/02/3rd-Addition-Standards-Edition-2024.pdf#page=49"
     }
   ],
-  "proposedBaitProfile": {
-    "basedOn": "feature/bait-crafting@c1c46dcb",
+  "baitProfile": {
+    "catalogue": "src/main/resources/bait-catalog-v2.json",
     "diet": "coarse",
     "category": "fresh_peaceful_small",
     "preferred": [
@@ -272,7 +274,7 @@
       "earthworm"
     ],
     "appliesTo": "goldfish",
-    "categoryNote": "Предварительно для средней массы ниже 0,3 кг. При подключении вывести категорию из фактического meanKg."
+    "categoryNote": "Базовая средняя масса всех разновидностей ниже 0,3 кг."
   },
   "reuse": {
     "source": "c1c46dcb:src/main/resources/bait-catalog-v1.json",

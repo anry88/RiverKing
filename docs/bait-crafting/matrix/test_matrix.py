@@ -12,11 +12,11 @@ class MatrixTests(unittest.TestCase):
         cls.places = cls.data['locations']
 
     def test_coverage_and_upserts(self):
-        self.assertEqual((len(self.fish), len(self.places)), (288, 21))
-        self.assertEqual(sum(len(p['weights']) for p in self.places.values()), 754)
+        self.assertEqual((len(self.fish), len(self.places)), (309, 22))
+        self.assertEqual(sum(len(p['weights']) for p in self.places.values()), 801)
         self.assertEqual(self.places['Пруд']['weights']['okun'], 0.4)
         self.assertEqual(sum(not any(self.places[l]['unlockKg'] is not None
-                                     for l in f['locations']) for f in self.fish.values()), 55)
+                                     for l in f['locations']) for f in self.fish.values()), 47)
         koi = [f for f in self.fish.values() if f['profile'] == 'koi']
         self.assertEqual(len(koi), 30)
         self.assertAlmostEqual(sum(self.places['Пруд']['weights'][f['id']] for f in koi), 0.16)

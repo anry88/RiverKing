@@ -1,5 +1,5 @@
 {
-  "revision": "f2f765397de7",
+  "revision": "11b64a553d3a",
   "entries": {
     "fish/akula_mako.png": {
       "source_sha256": "a5d9f64cca588836fd9376a8c04f983d3a0a805704e8aee58100aed495032e14",
@@ -928,6 +928,321 @@
           "path": "full/fish/golden_dorado.webp",
           "bytes": 26490,
           "sha256": "ad6d357a994442b742d7542d493d1868c0ad82175ce2e109d1a9ebd8e203e056"
+        }
+      }
+    },
+    "fish/goldfish_bristol_shubunkin.png": {
+      "source_sha256": "dfce593a47fae94471139a190d6b070387f0ace823ee588cce50a31e3d027fad",
+      "variants": {
+        "thumb": {
+          "path": "thumb/fish/goldfish_bristol_shubunkin.webp",
+          "bytes": 6076,
+          "sha256": "98739d26f6535f6144ab11a46af11300a88b7e8e64d4e82d8e45fb198bc421e6"
+        },
+        "full": {
+          "path": "full/fish/goldfish_bristol_shubunkin.webp",
+          "bytes": 26974,
+          "sha256": "2bab96840a057db14a2f91ea85a4546134d01a25d952cd12066baa3dc29a863f"
+        }
+      }
+    },
+    "fish/goldfish_bubble_eye.png": {
+      "source_sha256": "83caaae7371999f1c3b8d94163edd89aac4250a55f46b42feb0dc539e03378c3",
+      "variants": {
+        "thumb": {
+          "path": "thumb/fish/goldfish_bubble_eye.webp",
+          "bytes": 5104,
+          "sha256": "e321ffacfdcf43be5303fe01d07042c18c50128700fbdbebb8a07b80a3756bea"
+        },
+        "full": {
+          "path": "full/fish/goldfish_bubble_eye.webp",
+          "bytes": 23284,
+          "sha256": "6863f1129062d163b029ded92e6c12e6c26ba94b97e0c9f1e86662e2f43056ed"
+        }
+      }
+    },
+    "fish/goldfish_butterfly.png": {
+      "source_sha256": "a8495321dd20f02a5df213b059f84821cfabc8cd43bc83e7df81fe12974d6f1e",
+      "variants": {
+        "thumb": {
+          "path": "thumb/fish/goldfish_butterfly.webp",
+          "bytes": 8736,
+          "sha256": "8ec9742f5cc2ff509fda161aa25cf79fe960114df0c9dc29e77b9bd08d233c62"
+        },
+        "full": {
+          "path": "full/fish/goldfish_butterfly.webp",
+          "bytes": 37436,
+          "sha256": "135095104bb9d538dbc94b5dbd636310246909ed526c375a17ed3c1501a97dff"
+        }
+      }
+    },
+    "fish/goldfish_celestial.png": {
+      "source_sha256": "740e8d763397e104a7b937ebb6ba3f1f78485ad8f315d289aaed2fc371d3ba15",
+      "variants": {
+        "thumb": {
+          "path": "thumb/fish/goldfish_celestial.webp",
+          "bytes": 5228,
+          "sha256": "2339307f1635ce296375a01e2453d5dc32d3a8b0fc06ca53a538b0b5f8aa188a"
+        },
+        "full": {
+          "path": "full/fish/goldfish_celestial.webp",
+          "bytes": 23858,
+          "sha256": "4d288aca9313b49dc1fdf1cd31c04851a242bd503938ffacda24c9d9cd348f71"
+        }
+      }
+    },
+    "fish/goldfish_comet.png": {
+      "source_sha256": "c11178c83955b75089daa4795c0aa1e1d943f9b51d00424e7957c915a6736387",
+      "variants": {
+        "thumb": {
+          "path": "thumb/fish/goldfish_comet.webp",
+          "bytes": 5494,
+          "sha256": "894712415f3e5a6b54abb7a5089b7a89a4e5ac4667d511fde883c8ad7e6116f6"
+        },
+        "full": {
+          "path": "full/fish/goldfish_comet.webp",
+          "bytes": 24856,
+          "sha256": "c75845681c197e98d1f8524dddebfc52c008a81289f457b70aa6f0eb28eec743"
+        }
+      }
+    },
+    "fish/goldfish_common.png": {
+      "source_sha256": "11798ba53840901e89224e470b85802de7b1a316c333110dbe696e2afa601f23",
+      "variants": {
+        "thumb": {
+          "path": "thumb/fish/goldfish_common.webp",
+          "bytes": 4660,
+          "sha256": "d3764fada1dc0da66f222bae74ea0625dd22efc9074c4925ab7bf8cebb085bcb"
+        },
+        "full": {
+          "path": "full/fish/goldfish_common.webp",
+          "bytes": 20872,
+          "sha256": "8bd7740bf77e04838949d9b568123494249790813232c304dbef92eafb1a3001"
+        }
+      }
+    },
+    "fish/goldfish_fantail.png": {
+      "source_sha256": "5a8d7b5e32ecd697b36aeaec4251a13e03e945ff6ba523ef197e9d57c147c724",
+      "variants": {
+        "thumb": {
+          "path": "thumb/fish/goldfish_fantail.webp",
+          "bytes": 5778,
+          "sha256": "4eac6a6314702ab578e5710fc1e71f038bb62be243322bcda16351bdd360a0fe"
+        },
+        "full": {
+          "path": "full/fish/goldfish_fantail.webp",
+          "bytes": 24810,
+          "sha256": "10ffd4d47dabf0bafae658bce4e53ae41e993dcf5d89498721d27422fee0e012"
+        }
+      }
+    },
+    "fish/goldfish_globe_eye.png": {
+      "source_sha256": "f09da2edf5679631c59a5fa90d898f77640892319a31043e7baec19b905d132a",
+      "variants": {
+        "thumb": {
+          "path": "thumb/fish/goldfish_globe_eye.webp",
+          "bytes": 7286,
+          "sha256": "1316f452e822ff192e44b4a2a4aa97efe91469b4a813b3a27da6bc94df027a24"
+        },
+        "full": {
+          "path": "full/fish/goldfish_globe_eye.webp",
+          "bytes": 31596,
+          "sha256": "a850a293ed3f73cae3337d56c4f2e539c3159416c07dfd87411c567176955dad"
+        }
+      }
+    },
+    "fish/goldfish_jikin.png": {
+      "source_sha256": "2d73d0b5c83d1f7d8313a578756560399bb7625e1eb88300b80a13f5ecb49c17",
+      "variants": {
+        "thumb": {
+          "path": "thumb/fish/goldfish_jikin.webp",
+          "bytes": 5278,
+          "sha256": "cbaa19a75a210e05c5e63706e87d473e16a538d728966a8b5fbe208f0e47417b"
+        },
+        "full": {
+          "path": "full/fish/goldfish_jikin.webp",
+          "bytes": 21928,
+          "sha256": "b8686efebf757d3ae38c5e4401f99321a05870f4ea98a4a678c7ac9e22a4dd3d"
+        }
+      }
+    },
+    "fish/goldfish_lionhead.png": {
+      "source_sha256": "51f70133ec3a6de0a503e9e94d6e9a0970856f60496d9cdb5915ac598e15ce3d",
+      "variants": {
+        "thumb": {
+          "path": "thumb/fish/goldfish_lionhead.webp",
+          "bytes": 5666,
+          "sha256": "70ca196219861b1526cf86a745d67e4ee5bea271cf4688b6dab382a4a596a0bd"
+        },
+        "full": {
+          "path": "full/fish/goldfish_lionhead.webp",
+          "bytes": 24458,
+          "sha256": "f6dd8b775dd06fc1450e3f512984197b070ba8ac4b710f1aa8270461f76c9996"
+        }
+      }
+    },
+    "fish/goldfish_london_shubunkin.png": {
+      "source_sha256": "e8489a2da4f2123d6a7424e7734ee08ff76c91b4fb05412dc4defe110ae34cf9",
+      "variants": {
+        "thumb": {
+          "path": "thumb/fish/goldfish_london_shubunkin.webp",
+          "bytes": 6836,
+          "sha256": "2c0d6789520bb38a789783e3be1c0448f4496cf090e3997972ac0976eeff979d"
+        },
+        "full": {
+          "path": "full/fish/goldfish_london_shubunkin.webp",
+          "bytes": 31010,
+          "sha256": "13c282034cc60c16dacd068613ad9658b2f7e3d9e2adff39bd829c2395ee91bb"
+        }
+      }
+    },
+    "fish/goldfish_moor.png": {
+      "source_sha256": "11550aa539b88763e0c2badb0cce557060aa520540c6ff9a6b8e4f743325b4f0",
+      "variants": {
+        "thumb": {
+          "path": "thumb/fish/goldfish_moor.webp",
+          "bytes": 4332,
+          "sha256": "8e3086f76de0f2bff6ac7933687a29ffdf6c5d05d890b88fb7e38f5c8aecd988"
+        },
+        "full": {
+          "path": "full/fish/goldfish_moor.webp",
+          "bytes": 19486,
+          "sha256": "9fbfc735d651d77c4d97956affa32df336c37406b0e34cd9e0a4a4e270342dd1"
+        }
+      }
+    },
+    "fish/goldfish_oranda.png": {
+      "source_sha256": "981c0d37be8e2eeba6336d1d00164023bee08b9934fa79e6de026b475693bd82",
+      "variants": {
+        "thumb": {
+          "path": "thumb/fish/goldfish_oranda.webp",
+          "bytes": 6418,
+          "sha256": "cde1d5bcf0ce87b615ad73d33436fd9401b10622d6319d7313dab34cb9d15504"
+        },
+        "full": {
+          "path": "full/fish/goldfish_oranda.webp",
+          "bytes": 29086,
+          "sha256": "616040c2f8ec1876a5944d36f1439fd0aa91e3d8a917f2ba7dece767024d5f9f"
+        }
+      }
+    },
+    "fish/goldfish_pearlscale.png": {
+      "source_sha256": "ee986192171672016cd327bfa80c7433ba197e44175793d9fe403d67cd3c2b17",
+      "variants": {
+        "thumb": {
+          "path": "thumb/fish/goldfish_pearlscale.webp",
+          "bytes": 7288,
+          "sha256": "bebf019b2d02c6d283b898b0856db932163e3eaf8d6564f2173290117f08723b"
+        },
+        "full": {
+          "path": "full/fish/goldfish_pearlscale.webp",
+          "bytes": 32522,
+          "sha256": "f401c06dbfbc5d99a0d5bc36cda6dcc4043d7c68643611bd79568d0fe3d2d356"
+        }
+      }
+    },
+    "fish/goldfish_pom_pon.png": {
+      "source_sha256": "2bf74cdbb66f7de42891f06d500e7dd8de43bf8ef0ec251947dae1253fc71d47",
+      "variants": {
+        "thumb": {
+          "path": "thumb/fish/goldfish_pom_pon.webp",
+          "bytes": 5428,
+          "sha256": "13a00fdfeb0d3c65dc86ab0d18c1149f450d2418ceb41dbb209e3d0329f4e239"
+        },
+        "full": {
+          "path": "full/fish/goldfish_pom_pon.webp",
+          "bytes": 24624,
+          "sha256": "336810978a862be414402011b7f4b75dce351011ef70f6717b9e2f385140b142"
+        }
+      }
+    },
+    "fish/goldfish_ranchu.png": {
+      "source_sha256": "9f98885624cbd3ddc8ddc3d76d9aca30af438bd4e1d196bccf3c39fa74034694",
+      "variants": {
+        "thumb": {
+          "path": "thumb/fish/goldfish_ranchu.webp",
+          "bytes": 5700,
+          "sha256": "208e99ea08981ecf9fa70f7c634142154cad4746e147c4c983c194dc176732da"
+        },
+        "full": {
+          "path": "full/fish/goldfish_ranchu.webp",
+          "bytes": 24368,
+          "sha256": "86cc3b892c2a4b094af13fad4d10bf69a876ede1f99171a48b931d76d2a8e790"
+        }
+      }
+    },
+    "fish/goldfish_redcap.png": {
+      "source_sha256": "b1ef777660e81f6ec07a812a4868e2a3c928ee8bf198e5c496f3cc92f0e2a2c8",
+      "variants": {
+        "thumb": {
+          "path": "thumb/fish/goldfish_redcap.webp",
+          "bytes": 6200,
+          "sha256": "b7a448e2d09e7f523a8f48c1c11a38f1321f4325a40f15aa176271debcff8d90"
+        },
+        "full": {
+          "path": "full/fish/goldfish_redcap.webp",
+          "bytes": 25664,
+          "sha256": "32fceba51b6ad928e2ede586f55db584642255b344e5debd1fe41c85bf49cbdd"
+        }
+      }
+    },
+    "fish/goldfish_ryukin.png": {
+      "source_sha256": "cca301995b33ac8c26770718ce185920143927b43cc6a73e389d5ec1f30b4a81",
+      "variants": {
+        "thumb": {
+          "path": "thumb/fish/goldfish_ryukin.webp",
+          "bytes": 7108,
+          "sha256": "cd0c0d8f4b0217c3d0147b455ee7f2f114a39b0ecac4759079ec6f5c32fda948"
+        },
+        "full": {
+          "path": "full/fish/goldfish_ryukin.webp",
+          "bytes": 30590,
+          "sha256": "4b2b655c37f3122d7a0b28ee0dd2d50d7acbcb1308b02a56d587ebabd5cf2cd9"
+        }
+      }
+    },
+    "fish/goldfish_tosakin.png": {
+      "source_sha256": "eb04f909fb5e23c9b82ab3249eadbde18c6a4060f03b4ac25b7944bd9ec940cf",
+      "variants": {
+        "thumb": {
+          "path": "thumb/fish/goldfish_tosakin.webp",
+          "bytes": 7240,
+          "sha256": "fa60791a002901b9918bebcf6ce6aaa9cbfea90959c8e2430d60d0607cb84a84"
+        },
+        "full": {
+          "path": "full/fish/goldfish_tosakin.webp",
+          "bytes": 31012,
+          "sha256": "5a85532e9ecdf00c71d36bdd9ceff029a8797370e005e7b62fe67c3e805c07a7"
+        }
+      }
+    },
+    "fish/goldfish_veiltail.png": {
+      "source_sha256": "72e56b7d71aa9f87b0a345e82adbeefc7f9dc62bbe79ccf5ea22c3c62941564a",
+      "variants": {
+        "thumb": {
+          "path": "thumb/fish/goldfish_veiltail.webp",
+          "bytes": 6876,
+          "sha256": "33d17d910bfb4ddb84d3a02ef568bc9c8786ff9c0b827239d205167a08b11159"
+        },
+        "full": {
+          "path": "full/fish/goldfish_veiltail.webp",
+          "bytes": 29304,
+          "sha256": "4ada54f495e676bccc60303d0693bc50516ce99a521711e2b9dd302b08121187"
+        }
+      }
+    },
+    "fish/goldfish_wakin.png": {
+      "source_sha256": "02f44735bb4f882fce58bb14cf4fd4ed821310e489b907be17252aff3dd10fa5",
+      "variants": {
+        "thumb": {
+          "path": "thumb/fish/goldfish_wakin.webp",
+          "bytes": 5016,
+          "sha256": "79d9c5a841c3fa32d0acb0a74813deec62aefac24e4694bde144963997aff46b"
+        },
+        "full": {
+          "path": "full/fish/goldfish_wakin.webp",
+          "bytes": 21586,
+          "sha256": "a1c7a2ea3e48f71e318eee242738ab55ddf9a1ec6c069ff8d96d7e2bb5a51024"
         }
       }
     },
@@ -4786,6 +5101,56 @@
         }
       }
     },
+    "achievements/explorer_lotus_lake_bronze.png": {
+      "source_sha256": "c7d3d203f3b0877f540baf9d4f7c0b4792c263fd25003bedafbe4938f4b3b5b8",
+      "variants": {
+        "thumb": {
+          "path": "thumb/achievements/explorer_lotus_lake_bronze.webp",
+          "bytes": 10810,
+          "sha256": "e2841c0caf16748ed38f1c212a3e7744815bc88b23df1428d17de66c3f21bf35"
+        }
+      }
+    },
+    "achievements/explorer_lotus_lake_gold.png": {
+      "source_sha256": "e1c93c22dc764a7b5b6feb8266dc03966eb4991361fddc66b69812123c67610b",
+      "variants": {
+        "thumb": {
+          "path": "thumb/achievements/explorer_lotus_lake_gold.webp",
+          "bytes": 17226,
+          "sha256": "d813551e47bb297472b0a61a1cdeea749a231cbef7536828a792d7055cd0bd54"
+        }
+      }
+    },
+    "achievements/explorer_lotus_lake_grey.png": {
+      "source_sha256": "818ed2d6f2ba30c160ed452e76e0d053fa29cb3bba017748c6f37f49fa48d1b1",
+      "variants": {
+        "thumb": {
+          "path": "thumb/achievements/explorer_lotus_lake_grey.webp",
+          "bytes": 10446,
+          "sha256": "89681b480b5796badc32567e408c850643643568462bddbf87c61883e833cd84"
+        }
+      }
+    },
+    "achievements/explorer_lotus_lake_platinum.png": {
+      "source_sha256": "d7b7d20303ce0b97eda9123ed9cd6e46ea33b3f1d9174f90077ade9b48251060",
+      "variants": {
+        "thumb": {
+          "path": "thumb/achievements/explorer_lotus_lake_platinum.webp",
+          "bytes": 15912,
+          "sha256": "55934086c81d64647dbccb5e0d705d56c3e5966e06fe9c33dde5cfbd598b35e2"
+        }
+      }
+    },
+    "achievements/explorer_lotus_lake_silver.png": {
+      "source_sha256": "586a656990516bf30830f250f63a27d641d957db4e3b6f587214f7c0a2340ff3",
+      "variants": {
+        "thumb": {
+          "path": "thumb/achievements/explorer_lotus_lake_silver.webp",
+          "bytes": 13896,
+          "sha256": "0fa447cb4072f456ca96d62c11db1a85d4a823f72927c90c86a4a8410d653cea"
+        }
+      }
+    },
     "achievements/explorer_mangroves_bronze.png": {
       "source_sha256": "879308038e36f800449268240b223fdd3f93a8d746b8d7cb7bb32977731801b1",
       "variants": {
@@ -5183,6 +5548,56 @@
           "path": "thumb/achievements/explorer_swamp_silver.webp",
           "bytes": 7722,
           "sha256": "a5ecebb118de389a46d9d4c320d88b770d2410a23a870c146561eb5606565ab2"
+        }
+      }
+    },
+    "achievements/goldfish_collector_bronze.png": {
+      "source_sha256": "1eed69120e7159b1ba25b435dfd43575f5a5e465ef6d99f208094e4c1d8faf5a",
+      "variants": {
+        "thumb": {
+          "path": "thumb/achievements/goldfish_collector_bronze.webp",
+          "bytes": 10444,
+          "sha256": "de31c216bee0fefd12f521670530c7d67f35cc89ccc2b3d438c8677be826c42d"
+        }
+      }
+    },
+    "achievements/goldfish_collector_gold.png": {
+      "source_sha256": "ecce56a9c33e637124e945086f66273a19b89af98124c07e3c2a6aa045d97ecb",
+      "variants": {
+        "thumb": {
+          "path": "thumb/achievements/goldfish_collector_gold.webp",
+          "bytes": 11496,
+          "sha256": "05d1c5beb760c10da3f441918c11b3d1a6aadb24cd1b2d61ff55520f2a4165cd"
+        }
+      }
+    },
+    "achievements/goldfish_collector_grey.png": {
+      "source_sha256": "fbc9be741463869aa98febc2b6723f2026673486ae3678fdbc8aa727e6c3030b",
+      "variants": {
+        "thumb": {
+          "path": "thumb/achievements/goldfish_collector_grey.webp",
+          "bytes": 8732,
+          "sha256": "bbf4ba79babd027b5880a8d6a863aef033741be812ac9852efe7a157bf2dbde7"
+        }
+      }
+    },
+    "achievements/goldfish_collector_platinum.png": {
+      "source_sha256": "a4f6850a23b1455973d7c581bacb4cf3d1ae1e6733aee974b126aa5fae2d5055",
+      "variants": {
+        "thumb": {
+          "path": "thumb/achievements/goldfish_collector_platinum.webp",
+          "bytes": 15498,
+          "sha256": "7dbfa5a116451d3962638e4032e87c35ccbbbf615b78aad416ce08089aaa3e63"
+        }
+      }
+    },
+    "achievements/goldfish_collector_silver.png": {
+      "source_sha256": "076c53b456f9d456d7395048a656ffa4268490410d2018e9319da734921ab33c",
+      "variants": {
+        "thumb": {
+          "path": "thumb/achievements/goldfish_collector_silver.webp",
+          "bytes": 10716,
+          "sha256": "eb5fd825ef0bb460c2fbb3040e3c82ddd8d061605b9986f66df6c0c5691c73d4"
         }
       }
     },
@@ -6853,6 +7268,16 @@
           "path": "thumb/backgrounds/lake.webp",
           "bytes": 17270,
           "sha256": "d6283223eacbbebc6a6a788690f5346495ef9abdd8714d4cfd45aac8cc01562f"
+        }
+      }
+    },
+    "backgrounds/lotus_lake.png": {
+      "source_sha256": "9964b830ac476380e2639f917245aa8b6da058b058afa85296039fef110fff98",
+      "variants": {
+        "thumb": {
+          "path": "thumb/backgrounds/lotus_lake.webp",
+          "bytes": 35540,
+          "sha256": "824905b0df131335de6017b2629e36ad08ec2555f093bbf0fb39a7be1f52eff4"
         }
       }
     },

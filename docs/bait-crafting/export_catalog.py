@@ -9,7 +9,7 @@ sys.path.insert(0, str(HERE / 'economy'))
 from revision import compile_matrix, load_v2, read_rules
 from compare import AFFINITY
 
-OUTPUT = HERE.parents[1] / 'src/main/resources/bait-catalog-v1.json'
+OUTPUT = HERE.parents[1] / 'src/main/resources/bait-catalog-v2.json'
 BIOMES = {
     'pond': 'Пруд', 'still': 'Стоячая вода', 'shallow': 'Мелководье',
     'wetland': 'Болото', 'vegetation': 'Заросли', 'river': 'Река', 'current': 'Течение',
@@ -58,7 +58,7 @@ def export():
         pools.append(dict(seed=name, event=pool['unlockKg'] is None, tags=tags,
                           ru=', '.join(BIOMES[t] for t in tags),
                           en=', '.join(EN.get(t, t.replace('_', ' ').capitalize()) for t in tags)))
-    return dict(version=1, baits=baits, diets=diets, species=species, pools=pools)
+    return dict(version=2, baits=baits, diets=diets, species=species, pools=pools)
 
 
 if __name__ == '__main__':

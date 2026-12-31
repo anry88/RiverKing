@@ -89,7 +89,13 @@ def seed_parameters(matrix):
     order = sorted((v['unlockKg'], l) for l, v in matrix['locations'].items()
                    if v['unlockKg'] is not None)
     check(set(mult) == {l for _, l in order}, 'Location seed drift')
-    tiers = {l: (i, float(mult[l])) for i, (_, l) in enumerate(order)}
+    tiers = {}
+    next_tier = 0
+    for _, location in order:
+        intermediate = next_tier > 0 and location == 'Озеро лотосов'
+        tiers[location] = (next_tier - .5 if intermediate else next_tier, float(mult[location]))
+        if not intermediate:
+            next_tier += 1
     return params_by_id, tiers
 
 

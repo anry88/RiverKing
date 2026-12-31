@@ -49,7 +49,7 @@ def adjust(old, fish, bait):
             continue
         affinity = (f['preferred'] | f['alternatives'])[bait]
         scale, half = BOOST[f['rarity']]
-        if f['profile'] == 'koi':
+        if f['profile'] == 'koi' or k.startswith('goldfish_'):
             scale, half = .010, .0015
         bonus[k] = p * scale / (p / affinity + half)
     requested = math.fsum(bonus.values())

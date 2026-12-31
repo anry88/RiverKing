@@ -29,7 +29,8 @@ class EconomyTest(unittest.TestCase):
 
     def test_cost_and_equipment(self):
         params, tiers = seed_parameters(self.m)
-        self.assertEqual(len(params), 288)
+        self.assertEqual(len(params), 309)
+        self.assertEqual(tiers['Озеро лотосов'], (3.5, 1.95))
         self.assertEqual(tiers['Открытый океан'], (13, 4.2))
         f = dict(rarity='common', water='salt', group='predator')
         self.assertAlmostEqual(landing(f, 13, 'storm'), .87*.88*.90)

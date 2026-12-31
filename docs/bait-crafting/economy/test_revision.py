@@ -50,7 +50,7 @@ class RevisionTest(unittest.TestCase):
     def test_no_new_fish_and_same_timing(self):
         rules = read_rules(self.matrix)
         fish = self.matrix['fish']
-        self.assertEqual(len(self.new), 588)
+        self.assertEqual(len(self.new), 616)
         for a, b in zip(self.old, self.new):
             self.assertEqual(a['fish'].keys(), b['fish'].keys())
             self.assertAlmostEqual(math.fsum(b['fish'].values()), a['bite'])

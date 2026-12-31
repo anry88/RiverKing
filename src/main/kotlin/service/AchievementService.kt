@@ -82,6 +82,7 @@ object AchievementService {
         val waters: Set<String>,
     )
 
+    private const val GOLDFISH_COLLECTOR_CODE = "goldfish_collector"
     private const val KOI_COLLECTOR_CODE = "koi_collector"
     private const val SIMPLE_FISHER_CODE = "simple_fisher"
     private const val UNCOMMON_FISHER_CODE = "uncommon_fisher"
@@ -107,6 +108,7 @@ object AchievementService {
         LocationAchievementConfig("swamp_all_fish", "Болото", LocationStats(fishCount = 17, waters = setOf("fresh"))),
         LocationAchievementConfig("river_all_fish", "Река", LocationStats(fishCount = 32, waters = setOf("fresh"))),
         LocationAchievementConfig("lake_all_fish", "Озеро", LocationStats(fishCount = 30, waters = setOf("fresh"))),
+        LocationAchievementConfig("lotus_lake_all_fish", "Озеро лотосов", LocationStats(fishCount = 47, waters = setOf("fresh"))),
         LocationAchievementConfig("reservoir_all_fish", "Водохранилище", LocationStats(fishCount = 27, waters = setOf("fresh"))),
         LocationAchievementConfig("mountain_river_all_fish", "Горная река", LocationStats(fishCount = 24, waters = setOf("fresh"))),
         LocationAchievementConfig("river_delta_all_fish", "Дельта реки", LocationStats(fishCount = 49, waters = setOf("fresh", "salt"))),
@@ -152,6 +154,30 @@ object AchievementService {
         "Карп кои (Хирэнага Харивакэ)",
     )
 
+    private val goldfishNames = setOf(
+        "Рыбка золотая (Обыкновенная)",
+        "Рыбка золотая (Шубункин лондонский)",
+        "Рыбка золотая (Шубункин бристольский)",
+        "Рыбка золотая (Комета)",
+        "Рыбка золотая (Дзикин)",
+        "Рыбка золотая (Вакин)",
+        "Рыбка золотая (Веерохвост)",
+        "Рыбка золотая (Жемчужинка)",
+        "Рыбка золотая (Рюкин)",
+        "Рыбка золотая (Вуалехвост)",
+        "Рыбка золотая (Телескоп чёрный)",
+        "Рыбка золотая (Телескоп)",
+        "Рыбка золотая (Бабочка)",
+        "Рыбка золотая (Оранда)",
+        "Рыбка золотая (Красная шапочка)",
+        "Рыбка золотая (Тосакин)",
+        "Рыбка золотая (Львиноголовка)",
+        "Рыбка золотая (Ранчу)",
+        "Рыбка золотая (Водяные глазки)",
+        "Рыбка золотая (Звездочёт)",
+        "Рыбка золотая (Помпон)",
+    )
+
     private val koiRewards = listOf(
         PrizeSpec(pack = "", qty = 0),
         PrizeSpec(pack = "fresh_topup_s", qty = 1),
@@ -166,13 +192,13 @@ object AchievementService {
     private val epicFisherThresholds = listOf(0, 1, 20, 100, 200)
     private val mythicFisherThresholds = listOf(0, 1, 10, 50, 100)
     private val legendaryFisherThresholds = listOf(0, 1, 5, 25, 50)
-    private val travelerThresholds = listOf(1, 3, 6, 10, 14)
+    private val travelerThresholds = listOf(1, 3, 6, 10, 15)
     private val trophyHunterThresholds = listOf(0, 1, 10, 100, 1000)
-    private val koiThresholds = listOf(
+    private fun collectionThresholds(size: Int) = listOf(
         0, 1,
-        ceil(koiFishNames.size * 3 / 16.0).toInt(),
-        ceil(koiFishNames.size / 2.0).toInt(),
-        koiFishNames.size,
+        ceil(size * 3 / 16.0).toInt(),
+        ceil(size / 2.0).toInt(),
+        size,
     )
     private val tournamentWinnerThresholds = listOf(0, 1, 5, 25, 50)
     private val eventLaureateThresholds = listOf(0, 1, 3, 6, 10)
@@ -285,10 +311,21 @@ object AchievementService {
             nameEn = "Koi Collector",
             descRu = "Поймайте все ${koiFishNames.size} разновидностей кои",
             descEn = "Catch all ${koiFishNames.size} koi varieties",
-            thresholds = koiThresholds,
+            thresholds = collectionThresholds(koiFishNames.size),
             rewards = koiRewards,
-            progress = ::koiCatchCount,
+            progress = { collectionCatchCount(it, koiFishNames) },
             isRelevantCatch = { koiFishNames.contains(it.fishName) },
+        ),
+        AchievementDefinition(
+            code = GOLDFISH_COLLECTOR_CODE,
+            nameRu = "Коллекционер золотых рыбок",
+            nameEn = "Goldfish Collector",
+            descRu = "Соберите коллекцию золотых рыбок (${goldfishNames.size} разновидность)",
+            descEn = "Catch all ${goldfishNames.size} goldfish varieties",
+            thresholds = collectionThresholds(goldfishNames.size),
+            rewards = koiRewards,
+            progress = { collectionCatchCount(it, goldfishNames) },
+            isRelevantCatch = { it.fishName in goldfishNames },
         ),
         AchievementDefinition(
             code = TOURNAMENT_WINNER_CODE,
@@ -429,7 +466,7 @@ object AchievementService {
     private fun AchievementDefinition.earnedLevel(progress: Double, stored: Int, claimed: Int): Int {
         val reached = levelIndex(thresholds, progress)
         return when (code) {
-            KOI_COLLECTOR_CODE, "pond_all_fish" -> maxOf(reached, stored, claimed).coerceAtMost(thresholds.lastIndex)
+            TRAVELER_CODE, KOI_COLLECTOR_CODE, GOLDFISH_COLLECTOR_CODE, "pond_all_fish" -> maxOf(reached, stored, claimed).coerceAtMost(thresholds.lastIndex)
             else -> reached
         }
     }
@@ -657,13 +694,13 @@ object AchievementService {
         result[MYTHIC_FISHER_CODE] = rarityCounts["mythic"] ?: 0.0
         result[LEGENDARY_FISHER_CODE] = rarityCounts["legendary"] ?: 0.0
 
-        val koiCount = (Catches innerJoin Fish)
-            .slice(Catches.fishId)
-            .select { (Catches.userId eq userId) and (Fish.name inList koiFishNames) }
-            .groupBy(Catches.fishId)
-            .count()
-            .toDouble()
-        result[KOI_COLLECTOR_CODE] = koiCount
+        val collected = (Catches innerJoin Fish)
+            .slice(Fish.name)
+            .select { (Catches.userId eq userId) and (Fish.name inList (koiFishNames + goldfishNames)) }
+            .groupBy(Fish.name)
+            .map { it[Fish.name] }
+        result[KOI_COLLECTOR_CODE] = collected.count { it in koiFishNames }.toDouble()
+        result[GOLDFISH_COLLECTOR_CODE] = collected.count { it in goldfishNames }.toDouble()
 
         val locationIdsByCode = defs.mapNotNull { def -> def.locationId?.let { def.code to it } }
         if (locationIdsByCode.isNotEmpty()) {
@@ -733,17 +770,11 @@ object AchievementService {
         }
     }
 
-    private fun koiCatchCount(userId: Long): Double = inTxn {
-        val fishIds = Fish
-            .slice(Fish.id)
-            .select { Fish.name inList koiFishNames }
-            .map { it[Fish.id].value }
-        if (fishIds.isEmpty()) return@inTxn 0.0
-        Catches
-            .slice(Catches.fishId)
-            .select { (Catches.userId eq userId) and (Catches.fishId inList fishIds) }
-            .groupBy(Catches.fishId)
-            .orderBy(Catches.fishId, SortOrder.ASC)
+    private fun collectionCatchCount(userId: Long, names: Collection<String>): Double = inTxn {
+        (Catches innerJoin Fish)
+            .slice(Fish.name)
+            .select { (Catches.userId eq userId) and (Fish.name inList names) }
+            .groupBy(Fish.name)
             .count()
             .toDouble()
     }

@@ -486,6 +486,109 @@ class BaitFishingTest {
         assertEquals(0.57, BaitResolver.recoveredMissShare(0.65))
     }
 
+    @Test fun lotusLakeIsFifthInProgressionAndInTheClosedTestBook() {
+        val names = listOf("Озеро", "Озеро лотосов", "Водохранилище")
+        val sites = fishing.locations(uid)
+        assertEquals(15, sites.size)
+        assertEquals(names, sites.slice(3..5).map { it.name })
+        assertEquals(130.0, sites[4].unlockKg)
+        val id = sites[4].id
+        transaction {
+            assertEquals(1.95, Locations.selectAll().where { Locations.id eq id }.single()[Locations.sizeMultiplier])
+            assertEquals(listOf(3.0, 3.5, 4.0), sites.slice(3..5).map { Locations.balanceTiers()[it.id] })
+            assertEquals(0.0595, fishing.baseEscapeChance(id), 1e-12)
+            Locations.update({ Locations.specialEventId.isNull() }) { it[unlockKg] = 0.0 }
+        }
+        assertEquals(names, fishing.locations(uid).slice(3..5).map { it.name })
+        val guide = fishing.guide("en")
+        assertEquals(listOf("Lake", "Lotus Lake", "Reservoir"), guide.locations.slice(3..5).map { it.name })
+        val lotus = guide.locations[4]
+        assertFalse(lotus.isEvent)
+        assertEquals(47, lotus.fish.size)
+        assertEquals(2, lotus.fish.count { it.rarity == "legendary" })
+        val goldfishIds = transaction {
+            Fish.selectAll().where { Fish.name like "Рыбка золотая (%)" }.map { it[Fish.id].value }.toSet()
+        }
+        val collection = guide.fish.filter { it.id in goldfishIds }
+        assertTrue(collection.all { it.locations == listOf("Lotus Lake") && it.rarity == "mythic" })
+        assertEquals(21, collection.size)
+        assertTrue(collection.all { it.lures.size == 4 })
+        val book = FishingBook(fishing, CraftingService(clock))
+        val destinations = sites.map { "w." + it.id }
+        assertEquals(destinations, book.page(uid, "waters").rows.map { it.target })
+        assertEquals(destinations, book.page(uid, "b.maggot").rows.map { it.target })
+        assertEquals(28, book.page(uid, "w.$id").rows.size)
+        val card = book.page(uid, "f." + collection.first().id)
+        assertEquals(setOf("b.fishmeal_dough", "b.spirulina_pellets", "w.$id"), card.rows.map { it.target }.toSet())
+    }
+
+    private fun recordCatch(site: Long, fish: Long, kg: Double) = transaction {
+        Catches.insert {
+            it[userId] = uid
+            it[fishId] = fish
+            it[locationId] = site
+            it[weight] = kg
+            it[createdAt] = clock.instant()
+        }
+    }
+
+    @Test fun lotusExplorerAndGoldfishCollectorCountDistinctFishAndPayOnce() {
+        val site = fishing.locations(uid)[4].id
+        val fish = transaction {
+            (LocationFishWeights innerJoin Fish).selectAll().where { LocationFishWeights.locationId eq site }
+                .associate { it[Fish.id].value to it[Fish.name] }
+        }
+        val goldfish = fish.filterValues { it.startsWith("Рыбка золотая (") }.keys
+        val awards = AchievementService.list(uid, "ru")
+        val codes = awards.map { it.code }
+        val i = codes.indexOf("lake_all_fish")
+        assertEquals(listOf("lake_all_fish", "lotus_lake_all_fish", "reservoir_all_fish"), codes.slice(i..i+2))
+        assertEquals("goldfish_collector", codes[codes.indexOf("koi_collector") + 1])
+        fun award(code: String) = AchievementService.list(uid, "ru").single { it.code == code }
+        val collector = "goldfish_collector"
+        val explorer = "lotus_lake_all_fish"
+        recordCatch(site, goldfish.first(), 0.1)
+        for ((index, id) in goldfish.withIndex()) {
+            recordCatch(site, id, 0.1)
+            val unlocks = AchievementService.updateOnCatch(uid, id, site)
+            assertEquals(index + 1 in listOf(1, 4, 11, 21), unlocks.any { it.code == collector })
+        }
+        assertEquals(21.0, award(collector).progress)
+        assertEquals(0.0, award("koi_collector").progress)
+        assertEquals(21.0, award(explorer).progress)
+        assertEquals(47, award(explorer).target)
+        assertEquals(4, AchievementService.claim(uid, collector)?.rewards?.size)
+        assertNull(AchievementService.claim(uid, collector))
+        (fish.keys - goldfish).forEach { recordCatch(site, it, 1.0) }
+        assertEquals(4, award(explorer).levelIndex)
+        assertEquals("fresh_boost_l", AchievementService.claim(uid, explorer)?.rewards?.last()?.pack)
+        assertNull(AchievementService.claim(uid, explorer))
+    }
+
+    @Test fun travelerPlatinumRequiresFifteenAndKeepsExistingClaims() {
+        val site = fishing.locations(uid).first().id
+        val fish = transaction { Fish.selectAll().first()[Fish.id].value }
+        recordCatch(site, fish, 4999.0)
+        fun traveler() = AchievementService.list(uid, "ru").single { it.code == "traveler" }
+        assertEquals(14.0, traveler().progress)
+        assertEquals(3, traveler().levelIndex)
+        assertEquals(15, traveler().target)
+        val achievement = transaction { Achievements.selectAll().where { Achievements.code eq "traveler" }.single()[Achievements.id] }
+        transaction {
+            AchievementProgress.update({ (AchievementProgress.userId eq uid) and (AchievementProgress.achievementId eq achievement) }) {
+                it[level] = 4
+                it[claimedLevel] = 3
+            }
+        }
+        assertEquals(4, traveler().levelIndex)
+        assertEquals(1, AchievementService.claim(uid, "traveler")?.rewards?.size)
+        recordCatch(site, fish, 1.0)
+        assertTrue(AchievementService.updateOnCatch(uid, fish, site).none { it.code == "traveler" })
+        assertEquals(15.0, traveler().progress)
+        assertFalse(traveler().claimable)
+        assertNull(AchievementService.claim(uid, "traveler"))
+    }
+
     @Test fun forecastsMatchEverySpeciesInApprovedModel() {
         val codes = transaction { FishDietProfiles.selectAll().associate { it[FishDietProfiles.code] to it[FishDietProfiles.fish].value } }
         val rows = javaClass.getResourceAsStream("/bait-forecasts.tsv")!!.bufferedReader().readLines().map {
@@ -503,11 +606,11 @@ class BaitFishingTest {
         }
         val guide = fishing.guide("ru")
         val locations = (guide.locations + fishing.eventGuideLocations("ru").locations).associateBy { it.name }
-        assertEquals(21, locations.size)
-        assertEquals(288, guide.fish.size)
+        assertEquals(22, locations.size)
+        assertEquals(309, guide.fish.size)
         assertEquals(28, guide.lures.size)
         val forecasts = rows.filter { it.second != "@event" }
-        assertEquals(588, forecasts.size)
+        assertEquals(616, forecasts.size)
         transaction {
             val resolver = BaitResolver(locations.values.map { it.id })
             val covered = mutableSetOf<String>()

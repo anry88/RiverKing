@@ -736,7 +736,7 @@ class FishingService(
         }
         val regular = Locations
             .select { Locations.specialEventId.isNull() }
-            .orderBy(Locations.unlockKg)
+            .orderBy(*Locations.progressionOrder)
             .map {
             val unlock = it[Locations.unlockKg]
             LocationDTO(
@@ -1094,7 +1094,7 @@ class FishingService(
         )
 
         val locations = Locations.select { Locations.specialEventId.isNull() }
-            .orderBy(Locations.unlockKg)
+            .orderBy(*Locations.progressionOrder)
             .map { LocationData(it[Locations.id].value, I18n.location(it[Locations.name], lang)) }
         val locationOrder = locations.mapIndexed { index, loc -> loc.id to index }.toMap()
         val rodDtos = Rods.selectAll().orderBy(Rods.unlockKg).map { rRow ->
@@ -1867,7 +1867,7 @@ class FishingService(
     private fun firstUnlockedRegularLocationIdTx(total: Double): Long =
         Locations
             .select { (Locations.unlockKg lessEq total) and Locations.specialEventId.isNull() }
-            .orderBy(Locations.unlockKg to SortOrder.ASC, Locations.id to SortOrder.ASC)
+            .orderBy(*Locations.progressionOrder)
             .first()[Locations.id].value
 
     private fun eventForLocationTx(userId: Long, locRow: ResultRow, now: Instant): SpecialEvent? {
@@ -2177,21 +2177,7 @@ class FishingService(
 
     internal fun rarityModifier(rarity: String, factor: Double) = BaitResolver.modifier(rarity, factor)
 
-    private fun locationTier(locId: Long): Int {
-        val isEventLocation = Locations
-            .slice(Locations.specialEventId)
-            .select { Locations.id eq locId }
-            .singleOrNull()
-            ?.get(Locations.specialEventId) != null
-        if (isEventLocation) return 0
-        val ordered = Locations
-            .slice(Locations.id, Locations.unlockKg)
-            .select { Locations.specialEventId.isNull() }
-            .orderBy(Locations.unlockKg to SortOrder.ASC, Locations.id to SortOrder.ASC)
-            .mapIndexed { index, row -> row[Locations.id].value to index }
-            .toMap()
-        return ordered[locId] ?: 0
-    }
+    private fun locationTier(locId: Long): Double = Locations.balanceTiers()[locId] ?: 0.0
 
     internal fun baseEscapeChance(locId: Long): Double {
         val tier = locationTier(locId)
@@ -2419,7 +2405,7 @@ class FishingService(
                 (Locations.unlockKg greater totalBefore) and
                     (Locations.unlockKg lessEq totalAfter) and
                     Locations.specialEventId.isNull()
-            }.orderBy(Locations.unlockKg).map { it[Locations.name] }
+            }.orderBy(*Locations.progressionOrder).map { it[Locations.name] }
         } else {
             emptyList()
         }
@@ -2680,6 +2666,7 @@ class FishingService(
                     (Catches.createdAt greaterEq start) and
                         (Catches.createdAt less end)
                 }
+                .orderBy(*Locations.progressionOrder)
                 .map {
                     DailyRatingCatch(
                         catchId = it[Catches.id].value,
@@ -2746,7 +2733,6 @@ class FishingService(
                     )
                 }
             }
-            .sortedWith(compareBy<DailyRatingPosition> { it.location }.thenBy { it.rank })
     }
 
     private fun sortCatches(list: List<CatchDTO>, limit: Int, asc: Boolean = false) =

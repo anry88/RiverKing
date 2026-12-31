@@ -52,7 +52,8 @@ internal class BaitResolver(locationIds: Collection<Long>, private val rules: In
             if (rarity !in bait.allowed) return@mapNotNull null
             val link = links[id to bait.id]
             BaitCatalog.Candidate(id, rarity, weight, link?.get(FishBaitPreferences.role),
-                link?.get(FishBaitPreferences.strength) ?: 0.0, row[FishDietProfiles.diet] == "koi")
+                link?.get(FishBaitPreferences.strength) ?: 0.0,
+                row[FishDietProfiles.diet] == "koi" || row[FishDietProfiles.code].startsWith("goldfish_"))
         }.sortedBy { it.fishId }
 
     fun strength(fishId: Long, code: String) =
@@ -189,7 +190,7 @@ internal class BaitResolver(locationIds: Collection<Long>, private val rules: In
             if (available > 0 && !basic) {
                 val bonus = fixed.filterKeys { it.rarity in upper }.mapValues { (f, p) ->
                     val (scale, saturation) = when {
-                        f.koi -> 0.010 to 0.0015
+                        f.collectible -> 0.010 to 0.0015
                         f.rarity == "epic" -> 0.032 to 0.002
                         f.rarity == "mythic" -> 0.025 to 0.0015
                         else -> 0.016 to 0.001

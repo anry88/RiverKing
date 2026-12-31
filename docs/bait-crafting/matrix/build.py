@@ -54,18 +54,24 @@ def load_seed():
              for key, name, kg in locs}
     # setLFWeight is an upsert: repeated assignments replace, never sum.
     weights = re.findall(r'setLFWeight\((\w+),\s*(\w+),\s*([\d.]+)\)', text)
-    check(len(weights) == text.count('setLFWeight(') - 2, 'Unparsed pool assignment')
+    check(len(weights) == text.count('setLFWeight(') - 3, 'Unparsed pool assignment')
     for loc, var, weight in weights:
         pools[loc]['weights'][symbols[var]] = float(weight)
-    koi_block = text.split('val pondKoi = listOf(', 1)[1].split('// --- Rods', 1)[0]
+    koi_block = text.split('val pondKoi = listOf(', 1)[1].split('val lotusGoldfish', 1)[0]
     koi = [symbols[v] for v in re.findall(r'\bfKoi\w+', koi_block)]
     koi += re.findall(r'upsertFish\("([^"]+)"', koi_block)
     share = float(re.search(r'val koiWeight = ([\d.]+) / pondKoi.size', text)[1])
     check('pondKoi.forEach { setLFWeight(pond, it, koiWeight) }' in text and
           len(set(koi)) == len(koi) == 30, 'Check koi membership and weight')
     pools['pond']['weights'].update(dict.fromkeys(koi, share / len(koi)))
+    goldfish_block = text.split('val lotusGoldfish = listOf(', 1)[1].split('// --- Rods', 1)[0]
+    goldfish = re.findall(r'upsertFish\("([^"]+)"', goldfish_block)
+    share = float(re.search(r'val goldfishWeight = ([\d.]+) / lotusGoldfish.size', text)[1])
+    check('lotusGoldfish.forEach { setLFWeight(lotusLake, it, goldfishWeight) }' in text and
+          len(set(goldfish)) == len(goldfish) == 21, 'Check goldfish membership and weight')
+    pools['lotusLake']['weights'].update(dict.fromkeys(goldfish, share / len(goldfish)))
     check(len(pools) == text.count('upsertLocation(') - 1, 'Unparsed location')
-    return fish, list(pools.values())
+    return fish, sorted(pools.values(), key=lambda pool: pool['unlockKg'])
 
 
 def load_events(fish):

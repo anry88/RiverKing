@@ -99,7 +99,7 @@ internal data class CatalogSeed(
 
 /** Called inside DB.init's transaction. Existing rules are immutable, including the price of a batch. */
 object BaitCatalog {
-    const val VERSION = 1
+    const val VERSION = 2
     private val raw by lazy {
         checkNotNull(javaClass.getResourceAsStream("/bait-catalog-v$VERSION.json")).use { it.readBytes() }
     }
@@ -243,7 +243,7 @@ object BaitCatalog {
      * the denominator or incidental catch. No final probability is stored in the catalog. */
     data class Candidate(
         val fishId: Long, val rarity: String, val density: Double, val role: String?, val strength: Double,
-        val koi: Boolean = false,
+        val collectible: Boolean = false,
     ) {
         val recommended get() = role == "preferred" || role == "alternatives"
     }

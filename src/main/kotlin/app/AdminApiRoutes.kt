@@ -86,6 +86,7 @@ private val adminLocationBackgrounds = mapOf(
     "Болото" to "/app/assets/backgrounds/swamp.png",
     "Река" to "/app/assets/backgrounds/river.png",
     "Озеро" to "/app/assets/backgrounds/lake.png",
+    "Озеро лотосов" to "/app/assets/backgrounds/lotus_lake.png",
     "Водохранилище" to "/app/assets/backgrounds/reservoir.png",
     "Горная река" to "/app/assets/backgrounds/mountain_river.png",
     "Дельта реки" to "/app/assets/backgrounds/river_delta.png",
@@ -495,7 +496,7 @@ fun Application.adminApiRoutes(env: Env) {
 
                     val regular = Locations
                         .select { Locations.specialEventId.isNull() }
-                        .orderBy(Locations.unlockKg, SortOrder.ASC)
+                        .orderBy(*Locations.progressionOrder)
                         .map { row ->
                             val name = row[Locations.name]
                             AdminCastZoneLocationResp(
@@ -614,7 +615,7 @@ fun Application.adminApiRoutes(env: Env) {
                 }
                 val locationOptions = onDbTransaction {
                     Locations.select { Locations.specialEventId.isNull() }
-                        .orderBy(Locations.unlockKg, SortOrder.ASC)
+                        .orderBy(*Locations.progressionOrder)
                         .map { row ->
                             val name = row[Locations.name]
                             AdminCatalogOptionResp(name, name)
