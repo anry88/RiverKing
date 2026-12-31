@@ -28,7 +28,7 @@ function StatChip({icon,label,value,active=false,onClick}){
   );
 }
 
-function Header({me,castLureId,lang,onEditNickname,onOpenLocations,onOpenBaits,onOpenRods,onToggleLanguage,onOpenAccount}){
+function Header({me,castLureId,lang,onEditNickname,onOpenLocations,onOpenBaits,onOpenRods,onOpenKeepnet,onToggleLanguage,onOpenAccount}){
   const currentLoc = (me.locations.find(x=>x.id===me.locationId)||{}).name||'—';
   const curLure = me.lures.find(l=>l.id===(castLureId ?? me.currentLureId));
   const lureName = curLure?.displayName || (curLure ? translateLure(curLure.name) : null);
@@ -93,8 +93,8 @@ function Header({me,castLureId,lang,onEditNickname,onOpenLocations,onOpenBaits,o
           <StatChip icon={'📍'} label={t('location')} value={currentLoc} onClick={onOpenLocations} />
           <StatChip icon={'🎣'} label={t('rod')} value={rodVal} onClick={onOpenRods} />
           <StatChip icon={lureIconPath ? <AssetImage src={lureIconPath} alt="" className="w-5 h-5 object-contain" /> : '🪱'} label={t('baits')} value={lureVal} onClick={onOpenBaits} />
-          <StatChip icon={'🐟'} label={t('total')} value={`${Number(me.totalWeight||0).toFixed(1)} ${t('kg')}`} />
-          <StatChip icon={'📅'} label={t('today')} value={`${Number(me.todayWeight||0).toFixed(1)} ${t('kg')}`} />
+          <StatChip icon={'🐟'} label={t('total')} onClick={onOpenKeepnet} value={`${Number(me.totalWeight||0).toFixed(1)} ${t('kg')}`} />
+          <StatChip icon={'📅'} label={t('today')} onClick={onOpenKeepnet} value={`${Number(me.todayWeight||0).toFixed(1)} ${t('kg')}`} />
           <StatChip icon={'🪙'} label={t('coins')} value={Number(me.coins||0).toLocaleString(lang==='ru'?'ru-RU':'en-US')} />
         </div>
       </div>
@@ -133,38 +133,55 @@ function BottomNav({tab,setTab,dailyAvailable,achievementsAvailable,ratingPrizes
   );
 }
 
-function LocationsDrawer({open, onClose, me, onSelect}){
-  return (
-    <div className={`fixed inset-0 z-50 ${open?'' :'pointer-events-none'}`}>
-      <div onClick={onClose} className={`absolute inset-0 transition-opacity ${open? 'opacity-100':'opacity-0'} bg-black/60`}></div>
-      <div
-          className={`absolute right-0 inset-y-0 w-[88%] sm:w-[380px] glass transition-transform ${open? 'translate-x-0':'translate-x-full'} px-4 pb-safe flex flex-col`}
-          style={{paddingTop:'calc(1rem + var(--safe-top-ui) + var(--overlay-shift) + 8px)'}}>
-        <div className="flex items-center justify-between mb-3">
-          <div className="text-lg font-semibold">{t('locations')}</div>
-          <button onClick={onClose} className="px-3 py-1 rounded-xl hover:bg-white/10 leading-none">✕</button>
-        </div>
-        <div className="space-y-2 overflow-y-auto pr-1">
-          {me.locations.map(l=> (
-            <button key={l.id} disabled={!l.unlocked}
-                    onClick={()=>{ if(l.unlocked){ onSelect(l.id); onClose(); } }}
-                    className={`w-full text-left p-3 rounded-xl border ${l.isEvent ? 'border-amber-400/80 bg-amber-400/10' : ''} ${me.locationId===l.id? 'border-emerald-500 bg-emerald-500/10':(l.isEvent ? '' : 'border-white/10 hover:bg-white/5')} ${!l.unlocked?'opacity-60 cursor-not-allowed':''}`}>
-              <div className="flex items-center justify-between">
-                <div>
-                  <div className="font-semibold">{l.name}</div>
-                  {l.isEvent && <div className="text-xs text-amber-300">{t('specialEvent')}</div>}
-                  {l.unlocked
-                    ? <div className="text-xs opacity-70">{t('unlocked')}</div>
-                    : <div className="text-xs opacity-70">{l.lockedReason || t('requiresKg', l.unlockKg)}</div>}
-                </div>
-                {me.locationId===l.id && <div className="text-emerald-400 text-sm">{t('current')}</div>}
-              </div>
-            </button>
-          ))}
-        </div>
+function GameDrawer({title, onClose, children}){
+  const dialog=React.useRef(null);
+  React.useLayoutEffect(()=>{
+    const el=dialog.current;
+    const background=[document.documentElement,document.body,el.closest('.app-content')].filter(Boolean);
+    const previous=background.map(node=>node.style.overflow);
+    background.forEach(node=>{node.style.overflow='hidden';});
+    el.showModal();
+    return ()=>{
+      el.close();
+      background.forEach((node,i)=>{node.style.overflow=previous[i];});
+    };
+  },[]);
+  return <dialog ref={dialog} aria-label={title} onCancel={onClose}
+    className="fixed inset-0 m-0 w-full h-full max-h-none max-w-none p-0 border-0 overflow-hidden overscroll-none bg-transparent text-white backdrop:bg-black/60">
+    <div className="absolute inset-0 touch-none" aria-hidden="true" onClick={onClose}/>
+    <div data-game-drawer="" className="absolute right-0 inset-y-0 w-[88%] sm:w-[380px] glass px-4 pb-safe flex flex-col"
+      style={{paddingTop:'calc(1rem + var(--safe-top-ui) + var(--overlay-shift) + 8px)'}}>
+      <div className="flex items-center justify-between mb-3 shrink-0">
+        <h2 className="text-lg font-semibold">{title}</h2>
+        <button type="button" onClick={onClose} className="w-11 h-11 rounded-xl hover:bg-white/10 leading-none" aria-label={t('close')}>✕</button>
+      </div>
+      <div data-drawer-scroll="" className="space-y-2 min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1">
+        {children}
       </div>
     </div>
-  );
+  </dialog>;
+}
+
+function LocationsDrawer({open, onClose, me, onSelect}){
+  if(!open) return null;
+  return <GameDrawer title={t('locations')} onClose={onClose}>
+    {me.locations.map(l=> (
+      <button key={l.id} disabled={!l.unlocked}
+              onClick={()=>{ if(l.unlocked){ onSelect(l.id); onClose(); } }}
+              className={`w-full text-left p-3 rounded-xl border ${l.isEvent ? 'border-amber-400/80 bg-amber-400/10' : ''} ${me.locationId===l.id? 'border-emerald-500 bg-emerald-500/10':(l.isEvent ? '' : 'border-white/10 hover:bg-white/5')} ${!l.unlocked?'opacity-60 cursor-not-allowed':''}`}>
+        <div className="flex items-center justify-between">
+          <div>
+            <div className="font-semibold">{l.name}</div>
+            {l.isEvent && <div className="text-xs text-amber-300">{t('specialEvent')}</div>}
+            {l.unlocked
+              ? <div className="text-xs opacity-70">{t('unlocked')}</div>
+              : <div className="text-xs opacity-70">{l.lockedReason || t('requiresKg', l.unlockKg)}</div>}
+          </div>
+          {me.locationId===l.id && <div className="text-emerald-400 text-sm">{t('current')}</div>}
+        </div>
+      </button>
+    ))}
+  </GameDrawer>;
 }
 
 function QuestCard({quest, isClub = false}){
@@ -278,7 +295,7 @@ function usePickerScroll(open){
   return ref;
 }
 
-function BaitsDrawer({open,onClose,me,onSelect}){
+function LegacyBaitsDrawer({open,onClose,me,onSelect}){
   const listRef = usePickerScroll(open);
   const lures = reorderWithCurrentFirst(me.lures,me.currentLureId);
   return (
@@ -632,7 +649,7 @@ function SegmentedControl({items, value, onChange, className = ''}){
 
 function ClubScreen({active,onClose,me,onReloadProfile,shop=[],prizePanel}){
   const CLUB_CREATE_COST = 1000;
-  const CLUB_MIN_WEIGHT = 1000;
+  const CLUB_MIN_WEIGHT = me?.capabilities?.clubCreateMinKg ?? 1000;
   const [mode, setMode] = React.useState('hub');
   const [club, setClub] = React.useState(null);
   const [clubView, setClubView] = React.useState('ratings');

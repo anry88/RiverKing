@@ -15,6 +15,9 @@ import com.riverking.mobile.auth.AuthRepository
 import com.riverking.mobile.auth.GoogleSignInManager
 import com.riverking.mobile.auth.PlayReferralManager
 import com.riverking.mobile.auth.SecureSessionStore
+import androidx.compose.runtime.CompositionLocalProvider
+import com.riverking.mobile.ui.FishingSounds
+import com.riverking.mobile.ui.LocalFishingSounds
 import com.riverking.mobile.ui.RiverKingApp
 import com.riverking.mobile.ui.RiverKingViewModel
 import androidx.lifecycle.lifecycleScope
@@ -23,6 +26,7 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
     private lateinit var repository: AuthRepository
     private lateinit var googleSignInManager: GoogleSignInManager
+    private val fishingSounds = FishingSounds()
     private lateinit var viewModel: RiverKingViewModel
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -35,15 +39,18 @@ class MainActivity : ComponentActivity() {
         applyTelegramReturnIntent(intent, resumeImmediately = false)
         applyReferralIntent(intent)
         hydrateInstallReferrerToken()
-        viewModel = RiverKingViewModel(repository)
+        viewModel = RiverKingViewModel(repository, fishingSounds)
+        fishingSounds.prepare(applicationContext, lifecycleScope)
         enableEdgeToEdge()
         enterImmersiveMode()
         setContent {
-            RiverKingApp(
-                viewModel = viewModel,
-                googleSignInManager = googleSignInManager,
-                activity = this,
-            )
+            CompositionLocalProvider(LocalFishingSounds provides fishingSounds) {
+                RiverKingApp(
+                    viewModel = viewModel,
+                    googleSignInManager = googleSignInManager,
+                    activity = this,
+                )
+            }
         }
     }
 
@@ -56,7 +63,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        fishingSounds.foreground(true)
         enterImmersiveMode()
+    }
+
+    override fun onPause() {
+        fishingSounds.foreground(false)
+        super.onPause()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {

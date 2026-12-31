@@ -464,7 +464,7 @@ class SpecialEventService(private val clock: Clock = Clock.systemUTC()) {
             return Pair(emptyList(), null)
         }
         var res: Pair<List<FishingService.LureDTO>, Long?>? = null
-        repeat(qty) { res = fishing.buyPackage(userId, pack) }
+        repeat(qty) { res = fishing.buyPackage(userId, pack, prizeSource = PrizeSource.EVENT) }
         return res ?: Pair(emptyList(), null)
     }
 
@@ -570,6 +570,15 @@ class SpecialEventService(private val clock: Clock = Clock.systemUTC()) {
     }
 
     private fun replaceFishTx(eventId: Long, fish: List<SpecialEventFishSpec>) {
+        if (DB.baitCatalogEnabled) {
+            val eligible = BaitCatalog.eligibleFishIds()
+            if (fish.any { it.fishId !in eligible || !it.weight.isFinite() } ||
+                fish.distinctBy { it.fishId }.size != fish.size) {
+                throw SpecialEventException("invalid_fish")
+            }
+            val location = Locations.select { Locations.specialEventId eq eventId }.single()
+            BaitCatalog.bindEvent(location[Locations.id].value, location[Locations.name])
+        }
         SpecialEventFish.deleteWhere { SpecialEventFish.eventId eq eventId }
         fish.forEach { spec ->
             val exists = Fish.select { Fish.id eq spec.fishId }.any()

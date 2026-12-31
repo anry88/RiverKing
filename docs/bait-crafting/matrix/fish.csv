@@ -1,0 +1,310 @@
+id,seed,profile,preferred_1,preferred_2,alternative_1,alternative_2,attractive_but_locked
+curimbata,Куримбата,detritus,spirulina_pellets,fishmeal_dough,sweet_corn,maggot,
+piraputanga,Пирапутанга,fruit,sweet_corn,spirulina_pellets,maggot,caddisfly_larva,
+piavucu,Пиавусу,fruit,spirulina_pellets,sweet_corn,fishmeal_dough,crayfish,
+cachara,Качара,rivercat,live_minnow,fermented_fish_bait,eel_strips,sardine,cut_fish
+falkneri_stingray,Скат Фалькнера,ray,crayfish,marine_shrimp,amphipod,ragworm,earthworm
+golden_dorado,Дорадо золотой,chase,live_minnow,sardine,eel_strips,ballyhoo,cut_fish
+pintado,Пинтадо,rivercat,fermented_fish_bait,live_minnow,herring_chunks,crayfish,cut_fish
+black_phantom_tetra,Чёрный фантом,tetra,maggot,amphipod,earthworm,krill,
+jurupoca,Журупока,catbottom,crayfish,fermented_fish_bait,marine_shrimp,leech,earthworm
+palmito,Пальмито,rivercat,live_minnow,eel_strips,fermented_fish_bait,sardine,cut_fish
+barbado,Барбадо,rivercat,fermented_fish_bait,herring_chunks,live_minnow,marine_shrimp,cut_fish
+pati,Пати,rivercat,live_minnow,fermented_fish_bait,mackerel_chunks,crayfish,cut_fish
+jau,Жау,rivercat,fermented_fish_bait,crayfish,live_minnow,mackerel_chunks,cut_fish
+plotva,Плотва,roach,maggot,fishmeal_dough,sweet_corn,earthworm,
+karas,Карась,coarse,sweet_corn,earthworm,fishmeal_dough,maggot,
+ukleyka,Уклейка,surface,maggot,caddisfly_larva,earthworm,fishmeal_dough,
+peskar,Пескарь,sand,earthworm,maggot,caddisfly_larva,amphipod,
+gustera,Густера,bream,fishmeal_dough,maggot,earthworm,sweet_corn,
+krasnopyorka,Краснопёрка,roach,sweet_corn,maggot,spirulina_pellets,caddisfly_larva,
+elets,Елец,drift,maggot,caddisfly_larva,earthworm,fishmeal_dough,
+verhoplavka,Верхоплавка,surface,maggot,krill,earthworm,amphipod,
+golyan,Гольян,drift,caddisfly_larva,earthworm,maggot,amphipod,
+prohilodus,Прохилодус красноштриховый,detritus,fishmeal_dough,spirulina_pellets,sweet_corn,amphipod,
+otocinklyus,Отоцинклюс широкополосый,periphyton,spirulina_pellets,fishmeal_dough,sweet_corn,maggot,
+tetra_neonovaya,Тетра неоновая,tetra,maggot,krill,earthworm,amphipod,
+tetra_kardinal,Тетра кардинальная,tetra,krill,maggot,amphipod,earthworm,
+nannostomus,Нанностомус трифасциатус,tetra,maggot,amphipod,caddisfly_larva,earthworm,
+vyun,Вьюн,sand,earthworm,maggot,amphipod,leech,
+vobla,Вобла,roach,earthworm,fishmeal_dough,maggot,sweet_corn,
+tetra_rodostomus,Тетра родостомус,tetra,amphipod,maggot,krill,earthworm,
+karnegiella_mramornaya,Карнегиелла мраморная,surface,caddisfly_larva,maggot,earthworm,krill,
+tetra_limonnaya,Тетра лимонная,tetra,maggot,amphipod,earthworm,caddisfly_larva,
+tetra_black_neon,Тетра чёрный неон,tetra,maggot,krill,amphipod,earthworm,
+tetra_pingvin,Тетра пингвин,tetra,amphipod,maggot,earthworm,caddisfly_larva,
+tetra_ognennaya,Тетра огненная,tetra,krill,amphipod,maggot,earthworm,
+nannostomus_marginatus,Нанностомус маргинатус,tetra,maggot,caddisfly_larva,earthworm,amphipod,
+okun,Окунь,perch,earthworm,leech,crayfish,live_minnow,
+rotan,Ротан,ambush,earthworm,leech,live_minnow,crayfish,
+yorsh,Ёрш,sand,earthworm,amphipod,maggot,caddisfly_larva,
+zheltyy_somik,Жёлтый сомик,catbottom,earthworm,crayfish,fermented_fish_bait,maggot,
+bersh,Берш,chase,live_minnow,cut_fish,leech,earthworm,
+mecherot_common,Мечерот обыкновенный,chase,live_minnow,cut_fish,marine_shrimp,caddisfly_larva,
+tatiya_leopardovaya,Татия леопардовая,night,maggot,earthworm,amphipod,caddisfly_larva,
+cihlazoma_mezonauta,Цихлазома мезонаута,cichlid,spirulina_pellets,maggot,earthworm,fishmeal_dough,
+lin,Линь,tench,earthworm,sweet_corn,krill_boilies,leech,
+chehon,Чехонь,fish_drift,caddisfly_larva,maggot,earthworm,live_minnow,
+sig,Сиг обыкновенный,whitefish,amphipod,caddisfly_larva,earthworm,krill,
+lesch,Лещ,bream,fishmeal_dough,krill_boilies,sweet_corn,earthworm,
+paku_cherniy,Паку чёрный,fruit,spirulina_pellets,sweet_corn,fishmeal_dough,fish_boilies,
+ancistrus,Анциструс обыкновенный,periphyton,spirulina_pellets,fishmeal_dough,sweet_corn,amphipod,
+tetra_chernaya,Тернеция чёрная,tetra,maggot,amphipod,earthworm,krill,
+skalyaria_common,Скалярия обыкновенная,cichlid,amphipod,maggot,earthworm,marine_shrimp,
+apistogramma_agassiza,Апистограмма Агассиза,cichlid,amphipod,earthworm,maggot,caddisfly_larva,
+koridorus_panda,Коридорас панда,sand,earthworm,maggot,amphipod,krill,
+pelyad,Пелядь,plankton,amphipod,krill,maggot,earthworm,
+metinnis_serebristiy,Метиннис серебристый,fruit,spirulina_pellets,sweet_corn,fishmeal_dough,fish_boilies,
+koridoras_shterba,Коридорас Штерба,sand,maggot,earthworm,amphipod,caddisfly_larva,
+torakatum,Торакатум,catbottom,earthworm,maggot,amphipod,fermented_fish_bait,
+leporinus_polosatiy,Лепоринус полосатый,fruit,sweet_corn,spirulina_pellets,earthworm,fishmeal_dough,
+nalim,Налим,burbot,crayfish,live_minnow,cut_fish,earthworm,
+golavl,Голавль,chub,caddisfly_larva,earthworm,crayfish,live_minnow,
+yaz,Язь,chub,earthworm,caddisfly_larva,sweet_corn,maggot,
+amurskiy_som,Амурский сом,rivercat,live_minnow,earthworm,crayfish,fermented_fish_bait,
+piranya_krasnopuzaya,Пиранья краснобрюхая,piranha,cut_fish,live_minnow,herring_chunks,fermented_fish_bait,
+gimnotus_ugrevidniy,Гимнотус угревидный,night,earthworm,amphipod,live_minnow,leech,
+pimelodus_pyatnistiy,Пимелодус пятнистый,catbottom,earthworm,marine_shrimp,fermented_fish_bait,cut_fish,
+cihlazoma_severum,Цихлазома северум,cichlid,spirulina_pellets,earthworm,fishmeal_dough,amphipod,
+tolstolobik,Толстолобик,plankton,krill,spirulina_pellets,fishmeal_dough,sweet_corn,
+beliy_amur,Амур белый,weeds,spirulina_pellets,sweet_corn,fishmeal_dough,fish_boilies,
+karp,Карп,carp,fish_boilies,sweet_corn,krill_boilies,halibut_pellets,
+ramirezi,Рамирези,cichlid,amphipod,maggot,earthworm,caddisfly_larva,
+omul_arcticheskiy,Омуль арктический,whitefish,amphipod,krill,earthworm,live_minnow,
+muksun,Муксун,whitefish,amphipod,caddisfly_larva,earthworm,ragworm,
+pterigopliht_parchoviy,Птеригоплихт парчовый,periphyton,spirulina_pellets,fishmeal_dough,sweet_corn,amphipod,
+paku_krasnobryuhiy,Паку краснобрюхий,fruit,spirulina_pellets,sweet_corn,fishmeal_dough,fish_boilies,
+sudak,Судак,chase,live_minnow,leech,cut_fish,earthworm,
+harius,Хариус,riffle,caddisfly_larva,maggot,amphipod,earthworm,
+forel_ruchevaya,Форель ручьевая,riffle,caddisfly_larva,amphipod,earthworm,maggot,
+zhereh,Жерех,chase,live_minnow,cut_fish,sardine,caddisfly_larva,
+auha,Ауха,ambush,live_minnow,cut_fish,crayfish,marine_shrimp,
+schuka,Щука,ambush,live_minnow,cut_fish,eel_strips,sardine,
+bikuda,Бикуда,chase,live_minnow,sardine,cut_fish,eel_strips,
+oskar,Астронотус глазчатый,ambush,crayfish,live_minnow,earthworm,marine_shrimp,
+piranya_chernaya,Пиранья чёрная,piranha,cut_fish,live_minnow,mackerel_chunks,herring_chunks,
+schuchya_cihlida,Щучья цихлида,ambush,live_minnow,crayfish,cut_fish,marine_shrimp,
+ryba_list_amazonskaya,Рыба-лист амазонская,ambush,live_minnow,marine_shrimp,cut_fish,amphipod,
+mecherot_pyatnistiy,Мечерот пятнистый,chase,live_minnow,cut_fish,eel_strips,sardine,
+sterlyad,Стерлядь,sterlet,krill_boilies,amphipod,caddisfly_larva,leech,earthworm
+kitayskiy_chukuchan,Китайский чукучан,sucker,amphipod,caddisfly_larva,maggot,fishmeal_dough,earthworm
+tambaki,Паку бурый,fruit,spirulina_pellets,fishmeal_dough,fish_boilies,krill_boilies,sweet_corn
+diskus,Дискус обыкновенный,discus,spirulina_pellets,amphipod,maggot,fishmeal_dough,earthworm
+skalyaria_altum,Скалярия альтум,cichlid,amphipod,maggot,marine_shrimp,caddisfly_larva,earthworm
+ugor_evropeyskiy,Угорь европейский,eel,leech,crayfish,ragworm,live_minnow,earthworm cut_fish
+som,Сом европейский,wels,halibut_pellets,crayfish,fish_boilies,live_minnow,cut_fish earthworm
+zheltoschek,Желтощёк,chase,live_minnow,sardine,eel_strips,herring_chunks,cut_fish
+golets_arkticheskiy,Голец арктический,arctic,amphipod,caddisfly_larva,live_minnow,krill,earthworm
+forel_kumzha,Форель кумжа,riffle,caddisfly_larva,amphipod,live_minnow,crayfish,earthworm
+ugor_elektricheskiy,Угорь электрический,ambush,live_minnow,crayfish,eel_strips,marine_shrimp,cut_fish
+krasnohvostiy_som,Сом краснохвостый,rivercat,fermented_fish_bait,live_minnow,crayfish,herring_chunks,cut_fish
+aymara,Аймара,ambush,live_minnow,eel_strips,sardine,crayfish,cut_fish
+surubin,Псевдоплатистома тигровая,rivercat,live_minnow,fermented_fish_bait,eel_strips,mackerel_chunks,cut_fish
+pavliniy_okun,Павлиний окунь,ambush,live_minnow,sardine,marine_shrimp,eel_strips,cut_fish
+lenok,Ленок,trout_larva,maggot,caddisfly_larva,amphipod,live_minnow,earthworm
+ryba_nozh_chernaya,Нож-рыба чёрная,night,amphipod,maggot,caddisfly_larva,leech,earthworm
+som_veslonosiy,Сом веслоносый,rivercat,live_minnow,eel_strips,fermented_fish_bait,herring_chunks,cut_fish
+brahiplatistoma_tigrovaya,Брахиплатистома тигровая,rivercat,live_minnow,herring_chunks,fermented_fish_bait,sardine,cut_fish
+koi_kohaku,Карп кои (Кохаку),koi,fish_boilies,krill_boilies,fishmeal_dough,spirulina_pellets,sweet_corn earthworm
+koi_taisho_sanke,Карп кои (Тайсё Сансёку),koi,fish_boilies,krill_boilies,fishmeal_dough,spirulina_pellets,sweet_corn earthworm
+koi_showa_sanshoku,Карп кои (Сёва Сансёку),koi,fish_boilies,krill_boilies,fishmeal_dough,spirulina_pellets,sweet_corn earthworm
+koi_utsurimono,Карп кои (Уцуримоно),koi,fish_boilies,krill_boilies,fishmeal_dough,spirulina_pellets,sweet_corn earthworm
+koi_bekko,Карп кои (Бэкко),koi,fish_boilies,krill_boilies,fishmeal_dough,spirulina_pellets,sweet_corn earthworm
+koi_tancho,Карп кои (Тантё),koi,fish_boilies,krill_boilies,fishmeal_dough,spirulina_pellets,sweet_corn earthworm
+koi_asagi,Карп кои (Асаги),koi,fish_boilies,krill_boilies,fishmeal_dough,spirulina_pellets,sweet_corn earthworm
+koi_shusui,Карп кои (Сюсуй),koi,fish_boilies,krill_boilies,fishmeal_dough,spirulina_pellets,sweet_corn earthworm
+koi_koromo,Карп кои (Коромо),koi,fish_boilies,krill_boilies,fishmeal_dough,spirulina_pellets,sweet_corn earthworm
+koi_kinginrin,Карп кои (Кингинрин),koi,fish_boilies,krill_boilies,fishmeal_dough,spirulina_pellets,sweet_corn earthworm
+koi_kawarimono,Карп кои (Каваримоно),koi,fish_boilies,krill_boilies,fishmeal_dough,spirulina_pellets,sweet_corn earthworm
+koi_ogon,Карп кои (Огон),koi,fish_boilies,krill_boilies,fishmeal_dough,spirulina_pellets,sweet_corn earthworm
+koi_hikari_moyomono,Карп кои (Хикари-моёмоно),koi,fish_boilies,krill_boilies,fishmeal_dough,spirulina_pellets,sweet_corn earthworm
+koi_goshiki,Карп кои (Госики),koi,fish_boilies,krill_boilies,fishmeal_dough,spirulina_pellets,sweet_corn earthworm
+koi_kumonryu,Карп кои (Кумонрю),koi,fish_boilies,krill_boilies,fishmeal_dough,spirulina_pellets,sweet_corn earthworm
+koi_doitsu,Карп кои (Дойцу-гои),koi,fish_boilies,krill_boilies,fishmeal_dough,spirulina_pellets,sweet_corn earthworm
+cherniy_amur,Амур чёрный,snail,scallop_meat,krill_boilies,crab_meat,crayfish,mussel_meat
+zmeegolov_severniy,Змееголов северный,ambush,live_minnow,crayfish,eel_strips,leech,cut_fish
+amurskaya_schuka,Щука амурская,ambush,live_minnow,eel_strips,sardine,crayfish,cut_fish
+kristivomer,Кристивомер,arctic,live_minnow,herring_chunks,amphipod,crayfish,cut_fish
+dunaiskiy_losos,Лосось дунайский,chase,live_minnow,eel_strips,herring_chunks,sardine,cut_fish
+zungaro,Зунгаро,rivercat,fermented_fish_bait,live_minnow,mackerel_chunks,crayfish,cut_fish
+skat_motoro,Скат моторо,ray,crayfish,amphipod,marine_shrimp,crab_meat,earthworm mussel_meat
+payara,Паяра,chase,live_minnow,sardine,eel_strips,ballyhoo,cut_fish
+osetr,Осётр европейский,sturgeon,ragworm,krill_boilies,fish_boilies,amphipod,earthworm mussel_meat
+yangtze_sturgeon,Янцзынский осётр,sturgeon,amphipod,crayfish,ragworm,marine_shrimp,earthworm
+chinese_sturgeon,Китайский осётр,sturgeon,ragworm,marine_shrimp,live_minnow,amphipod,earthworm cut_fish
+taymen,Таймень,chase,live_minnow,eel_strips,herring_chunks,sardine,cut_fish
+chinese_paddlefish,Китайский веслонос,paddle,live_minnow,sardine,herring_chunks,eel_strips,cut_fish
+arapayma,Арапайма,ambush,live_minnow,eel_strips,sardine,crayfish,cut_fish
+piraiba,Пираиба,rivercat,live_minnow,mackerel_chunks,fermented_fish_bait,herring_chunks,cut_fish
+aravana_chernaya,Аравана чёрная,surface_hunter,live_minnow,caddisfly_larva,crayfish,marine_shrimp,earthworm cut_fish
+seld,Сельдь,herring,krill,amphipod,mussel_meat,marine_shrimp,
+kilka,Килька,shoal,krill,amphipod,mussel_meat,spirulina_pellets,
+mojva,Мойва,shoal,krill,amphipod,marine_shrimp,mussel_meat,
+sardina,Сардина,shoal,krill,spirulina_pellets,amphipod,mussel_meat,
+anchous,Анчоус европейский,shoal,krill,amphipod,mussel_meat,marine_shrimp,
+kefal_pyatnistaya,Кефаль пятнистая,mullet,fishmeal_dough,spirulina_pellets,sweet_corn,ragworm,
+anchous_tropicheskiy,Анчоус тропический,shoal,krill,amphipod,marine_shrimp,mussel_meat,
+sardina_indiyskaya,Сардина индийская,shoal,spirulina_pellets,krill,mussel_meat,amphipod,
+damsel_siniy,Хризиптера синяя,reefplankton,krill,amphipod,mussel_meat,marine_shrimp,
+fuziler_zheltohvostiy,Фузилёр жёлтохвостый,reefplankton,krill,marine_shrimp,amphipod,mussel_meat,
+taran,Тарань,roach,earthworm,mussel_meat,fishmeal_dough,ragworm,
+ryba_kloun,Рыба-клоун,reefplankton,krill,spirulina_pellets,mussel_meat,amphipod,
+kefal_mangrovaya,Кефаль мангровая,mullet,spirulina_pellets,fishmeal_dough,sweet_corn,ragworm,
+seld_tihookeanskaya,Сельдь тихоокеанская,herring,krill,amphipod,marine_shrimp,mussel_meat,
+hromis_rifoviy,Хромис рифовый,reefplankton,krill,amphipod,marine_shrimp,mussel_meat,
+damsel_zheltohvostiy,Дамсел жёлтохвостый,reefplankton,krill,spirulina_pellets,amphipod,mussel_meat,
+morskoy_konek,Морской конёк,seahorse,amphipod,marine_shrimp,krill,mussel_meat,
+stavrida,Ставрида,school_hunter,cut_fish,krill,marine_shrimp,sardine,
+koryushka,Корюшка,school_hunter,krill,cut_fish,amphipod,marine_shrimp,
+bychyok,Бычок-кругляк,shell,mussel_meat,ragworm,amphipod,crab_meat,
+klyuvach_pacificocean,Тихоокеанский клювач,deep,krill,marine_shrimp,cut_fish,squid_strips,
+lucian_serebristo-pyatnistiy,Луциан серебристо-пятнистый,snapper,marine_shrimp,cut_fish,crab_meat,sardine,
+skorpena_borodataya,Скорпена бородатая,scorpion,marine_shrimp,cut_fish,live_minnow,crab_meat,
+barrakuda_polosataya,Барракуда полосатая,barracuda,sardine,cut_fish,ballyhoo,eel_strips,
+karanks_polosatiy,Каранкс шестиполосый,trevally,marine_shrimp,sardine,cut_fish,squid_strips,
+kefal,Кефаль-лобан,mullet,fishmeal_dough,spirulina_pellets,ragworm,sweet_corn,
+kambala,Камбала морская,flat,ragworm,mussel_meat,marine_shrimp,scallop_meat,
+piksha,Пикша,shell,mussel_meat,scallop_meat,ragworm,marine_shrimp,
+sayra,Сайра,shoal,krill,amphipod,mussel_meat,marine_shrimp,
+letuchaya_ryba,Летучая рыба,shoal,krill,amphipod,marine_shrimp,mussel_meat,
+tilyapiya_mozambikskaya,Тиляпия мозамбикская,detritus,spirulina_pellets,fishmeal_dough,sweet_corn,maggot,
+ryba_popugay,Рыба-попугай,reefgrazer,spirulina_pellets,fishmeal_dough,sweet_corn,mussel_meat,
+babochka_klinopolosaya,Бабочка нитеносная,coral,ragworm,marine_shrimp,mussel_meat,amphipod,
+barabulka_tropicheskaya,Барабулька тропическая,sandsea,ragworm,marine_shrimp,mussel_meat,crab_meat,
+idol_mavritanskiy,Идол мавританский,sponge,spirulina_pellets,scallop_meat,mussel_meat,amphipod,
+ryba_babochka_polosataya,Рыба-бабочка полосатая,coral,amphipod,marine_shrimp,mussel_meat,ragworm,
+gobiodon_golubopyatnistiy,Гобиодон голубопятнистый,reefplankton,amphipod,krill,marine_shrimp,mussel_meat,
+guban-chistilschik,Губан-чистильщик,cleaner,amphipod,krill,marine_shrimp,mussel_meat,
+sergant-major_atlanticheskiy,Сержант-майор атлантический,reefplankton,krill,spirulina_pellets,mussel_meat,marine_shrimp,
+sayda,Сайда,school_hunter,cut_fish,herring_chunks,squid_strips,krill,
+skumbriya_atlanticheskaya,Скумбрия атлантическая,school_hunter,cut_fish,sardine,krill,squid_strips,
+morskoy_som,Сом морской,catsea,marine_shrimp,cut_fish,crab_meat,fermented_fish_bait,
+morskoy_sargan,Сарган морской,barracuda,cut_fish,sardine,eel_strips,marine_shrimp,
+bychok_mangroviy,Бычок-пчёлка,sandsea,amphipod,ragworm,earthworm,marine_shrimp,
+merlang,Мерланг,deep,cut_fish,marine_shrimp,ragworm,squid_strips,
+grupper_leopardoviy_koralloviy,Группер леопардовый коралловый,grouper,sardine,cut_fish,marine_shrimp,squid_strips,
+igloryl-aguhon,Иглорыл-агухон,barracuda,sardine,cut_fish,eel_strips,marine_shrimp,
+akula_rifovaya_chernoperaya,Акула рифовая чёрнопёрая,shark,cut_fish,sardine,squid_strips,mackerel_chunks,
+zolotistiy_shiponog,Сиган золотистый,reefgrazer,spirulina_pellets,fishmeal_dough,sweet_corn,krill,
+hirurg_goluboy,Хирург голубой,reefplankton,krill,spirulina_pellets,amphipod,mussel_meat,
+vyrezub,Вырезуб,snail,mussel_meat,scallop_meat,ragworm,earthworm,
+sigan_korichnevopyatnistiy,Сиган коричневопятнистый,reefgrazer,spirulina_pellets,fishmeal_dough,sweet_corn,krill,
+hirurg_polosatiy,Хирург полосатый,reefgrazer,spirulina_pellets,fishmeal_dough,sweet_corn,amphipod,
+gramma_korolevskaya,Грамма королевская,reefplankton,amphipod,krill,mussel_meat,marine_shrimp,
+angel_korolevskiy,Ангел королевский,sponge,scallop_meat,spirulina_pellets,mussel_meat,marine_shrimp,
+treska,Треска,cod,herring_chunks,cut_fish,squid_strips,ragworm,
+morskaya_forel,Форель морская,salmon,marine_shrimp,sardine,cut_fish,amphipod,
+lavrak,Лаврак,estuary,ragworm,eel_strips,marine_shrimp,cut_fish,
+dorado,Дорадо,pelagic,ballyhoo,sardine,cut_fish,squid_strips,
+vahu,Ваху,pelagic,ballyhoo,mackerel_chunks,cut_fish,sardine,
+albakor,Альбакор,tuna,mackerel_chunks,squid_strips,sardine,cut_fish,
+snuk,Снук,estuary,marine_shrimp,sardine,cut_fish,eel_strips,
+mangroviy_snapper,Луциан мангровый,snapper,marine_shrimp,crab_meat,sardine,cut_fish,
+kostlyavaya_ryba,Альбула,sandsea,marine_shrimp,crab_meat,mussel_meat,ragworm,
+ispanskaya_makrel,Скумбрия испанская,school_hunter,sardine,cut_fish,squid_strips,ballyhoo,
+spinorog_titan,Спинорог-титан,hard,crab_meat,scallop_meat,mussel_meat,marine_shrimp,
+gorbusha,Горбуша,salmon,krill,marine_shrimp,cut_fish,squid_strips,
+keta,Кета,salmon,krill,squid_strips,marine_shrimp,cut_fish,
+murena_zvezdchataya,Мурена звёздчатая,reefmoray,crab_meat,marine_shrimp,mussel_meat,octopus_tentacles,
+krylaka_zebrovaya,Крылатка зебровая,scorpion,marine_shrimp,live_minnow,cut_fish,sardine,
+ryba-fleita,Рыба-флейта,barracuda,live_minnow,marine_shrimp,cut_fish,sardine,
+tyurbo,Тюрбо,flat_hunter,sardine,herring_chunks,squid_strips,eel_strips,cut_fish
+ryba_luna,Рыба-луна,sunfish,krill,squid_strips,marine_shrimp,amphipod,
+molochnaya_ryba,Молочная рыба,milkfish,fishmeal_dough,spirulina_pellets,krill,amphipod,sweet_corn
+angel_imperatorskiy,Ангел императорский,sponge,scallop_meat,spirulina_pellets,marine_shrimp,amphipod,mussel_meat
+mandarinivaya_ryba,Мандариновая рыба,mandarin,amphipod,krill,marine_shrimp,ragworm,
+losos_atlanticheskiy,Лосось атлантический,salmon,krill,herring_chunks,sardine,marine_shrimp,cut_fish
+parusnik,Парусник,billfish,ballyhoo,sardine,squid_strips,mackerel_chunks,cut_fish
+ryba_mech,Рыба-меч,sword,eel_strips,squid_strips,mackerel_chunks,ballyhoo,cut_fish
+akula_mako,Акула мако,shark,mackerel_chunks,squid_strips,sardine,ballyhoo,cut_fish
+barramundi,Баррамунди,estuary,marine_shrimp,live_minnow,sardine,crab_meat,cut_fish
+goluboy_trevalli,Каранкс голубой,trevally,sardine,marine_shrimp,squid_strips,ballyhoo,cut_fish
+barrakuda_bolschaya,Барракуда большая,barracuda,sardine,ballyhoo,eel_strips,mackerel_chunks,cut_fish
+permit,Пермит,hard,crab_meat,scallop_meat,marine_shrimp,ragworm,mussel_meat
+koralloviy_grupper,Группер коралловый,grouper,sardine,squid_strips,octopus_tentacles,marine_shrimp,cut_fish
+katran_simple,Катран обыкновенный,shark,herring_chunks,squid_strips,mackerel_chunks,marine_shrimp,cut_fish
+murena_european,Мурена европейская,moray,octopus_tentacles,squid_strips,crab_meat,sardine,cut_fish
+pelengas,Пеленгас,mullet,fishmeal_dough,spirulina_pellets,ragworm,amphipod,sweet_corn
+kubera,Кубера,snapper,crab_meat,sardine,marine_shrimp,octopus_tentacles,cut_fish
+zubatka_pyatnistaya,Зубатка пятнистая,shell,scallop_meat,crab_meat,marine_shrimp,octopus_tentacles,mussel_meat
+tunec_zeltoperiy,Тунец желтоперый,tuna,mackerel_chunks,squid_strips,ballyhoo,sardine,cut_fish
+chyorniy_snuk,Снук чёрный,estuary,marine_shrimp,sardine,live_minnow,eel_strips,cut_fish
+ryba_napoleon,Рыба-наполеон,hard,crab_meat,scallop_meat,octopus_tentacles,marine_shrimp,mussel_meat
+konger,Конгер,moray,squid_strips,octopus_tentacles,mackerel_chunks,eel_strips,cut_fish
+murena_gigantskaya,Мурена гигантская,moray,octopus_tentacles,sardine,squid_strips,crab_meat,cut_fish
+seldyanoy_korol,Сельдяной король,oar,krill,marine_shrimp,amphipod,squid_strips,
+paltus,Палтус,flat_hunter,herring_chunks,octopus_tentacles,squid_strips,scallop_meat,cut_fish
+beluga,Белуга,beluga,herring_chunks,live_minnow,eel_strips,mackerel_chunks,cut_fish
+marlin_siniy,Марлин синий,billfish,ballyhoo,mackerel_chunks,squid_strips,sardine,cut_fish
+tunets_sineperiy,Тунец синеперый,tuna,mackerel_chunks,herring_chunks,squid_strips,sardine,cut_fish
+tarpon,Тарпон,estuary,sardine,marine_shrimp,ballyhoo,eel_strips,cut_fish
+gigantskiy_karanks,Каранкс гигантский,trevally,sardine,ballyhoo,squid_strips,crab_meat,cut_fish
+kolyushka_trehiglaya,Колюшка трёхиглая,sand,maggot,amphipod,earthworm,caddisfly_larva,
+kambala_rechnaya,Камбала речная,flat,ragworm,earthworm,mussel_meat,marine_shrimp,
+finta,Финта,shoal,krill,amphipod,marine_shrimp,cut_fish,
+rechnaya_minoga,Минога речная,lamprey,live_minnow,cut_fish,herring_chunks,eel_strips,
+houting,Хоутинг,whitefish,amphipod,ragworm,krill,caddisfly_larva,earthworm
+morskaya_minoga,Минога морская,lamprey,sardine,eel_strips,herring_chunks,live_minnow,cut_fish
+evropeiskaya_aloza,Алоза европейская,shoal,krill,amphipod,marine_shrimp,ragworm,mussel_meat
+pikeminnou_severniy,Пикеминноу северный,chase,live_minnow,cut_fish,crayfish,caddisfly_larva,
+chizelmaut,Чизелмаут,periphyton,spirulina_pellets,fishmeal_dough,sweet_corn,amphipod,
+pimut,Пимут,chub,earthworm,caddisfly_larva,maggot,amphipod,
+okun_malorotiy,Окунь малоротый,perch,crayfish,live_minnow,earthworm,leech,
+somik_kanalniy,Сомик канальный,catbottom,fermented_fish_bait,earthworm,cut_fish,crayfish,
+sudak_svetlopery,Судак светлопёрый,perch,leech,live_minnow,earthworm,crayfish,
+aloza_amerikanskaya,Алоза американская,shoal,krill,amphipod,cut_fish,marine_shrimp,
+kizhuch,Кижуч,salmon,herring_chunks,sardine,cut_fish,squid_strips,
+nerka,Нерка,salmon,krill,amphipod,cut_fish,marine_shrimp,
+forel_stalnogolovaya,Форель стальноголовая,riffle,caddisfly_larva,amphipod,live_minnow,maggot,earthworm
+minoga_tihookeanskaya,Минога тихоокеанская,lamprey,live_minnow,herring_chunks,eel_strips,sardine,cut_fish
+chavycha,Чавыча,salmon,herring_chunks,sardine,squid_strips,krill,cut_fish
+osetr_beliy,Осётр белый,sturgeon,ragworm,herring_chunks,crayfish,marine_shrimp,earthworm cut_fish
+chub_mackerel,Японская скумбрия,school_hunter,cut_fish,sardine,krill,squid_strips,
+red_seabream,Красный пагр,shell,marine_shrimp,mussel_meat,crab_meat,scallop_meat,
+japanese_cutlassfish,Японская сабля-рыба,barracuda,cut_fish,sardine,squid_strips,eel_strips,
+barred_knifejaw,Полосатый ножезуб,school_hunter,sardine,cut_fish,marine_shrimp,squid_strips,
+japanese_amberjack,Жёлтохвостая лакедра,trevally,sardine,squid_strips,mackerel_chunks,ballyhoo,cut_fish
+longtooth_grouper,Длиннозубый групер,grouper,octopus_tentacles,squid_strips,sardine,crab_meat,cut_fish
+japanese_lates,Японский латес,estuary,live_minnow,marine_shrimp,sardine,eel_strips,cut_fish
+moon_wrasse,Талассома лунная,sandsea,marine_shrimp,ragworm,mussel_meat,crab_meat,
+bluespine_unicornfish,Рыба-носорог однорогая,reefgrazer,spirulina_pellets,fishmeal_dough,sweet_corn,krill,
+longspine_porcupinefish,Рыба-ёж длинноиглая,hard,scallop_meat,crab_meat,mussel_meat,marine_shrimp,
+spangled_emperor,Летрин звёздчатый,shell,crab_meat,marine_shrimp,mussel_meat,scallop_meat,
+red_emperor_snapper,Луциан трёхполосый,snapper,marine_shrimp,sardine,crab_meat,squid_strips,cut_fish
+queensland_grouper,Групер гигантский,grouper,octopus_tentacles,crab_meat,sardine,squid_strips,cut_fish
+great_hammerhead,Акула-молот гигантская,hammer,mackerel_chunks,squid_strips,eel_strips,crab_meat,cut_fish
+koi_kujaku,Карп кои (Кудзяку),koi,fish_boilies,krill_boilies,fishmeal_dough,spirulina_pellets,sweet_corn earthworm
+koi_ochiba_shigure,Карп кои (Отиба Сигурэ),koi,fish_boilies,krill_boilies,fishmeal_dough,spirulina_pellets,sweet_corn earthworm
+koi_midori_goi,Карп кои (Мидори-гои),koi,fish_boilies,krill_boilies,fishmeal_dough,spirulina_pellets,sweet_corn earthworm
+koi_soragoi,Карп кои (Сорагои),koi,fish_boilies,krill_boilies,fishmeal_dough,spirulina_pellets,sweet_corn earthworm
+koi_karashigoi,Карп кои (Карасигои),koi,fish_boilies,krill_boilies,fishmeal_dough,spirulina_pellets,sweet_corn earthworm
+koi_hajiro,Карп кои (Хадзиро),koi,fish_boilies,krill_boilies,fishmeal_dough,spirulina_pellets,sweet_corn earthworm
+koi_ki_utsuri,Карп кои (Ки Уцури),koi,fish_boilies,krill_boilies,fishmeal_dough,spirulina_pellets,sweet_corn earthworm
+koi_hi_utsuri,Карп кои (Хи Уцури),koi,fish_boilies,krill_boilies,fishmeal_dough,spirulina_pellets,sweet_corn earthworm
+koi_platinum_ogon,Карп кои (Платиновый Огон),koi,fish_boilies,krill_boilies,fishmeal_dough,spirulina_pellets,sweet_corn earthworm
+koi_beni_kikokuryu,Карп кои (Бэни Кикокурю),koi,fish_boilies,krill_boilies,fishmeal_dough,spirulina_pellets,sweet_corn earthworm
+koi_kikusui,Карп кои (Кикусуй),koi,fish_boilies,krill_boilies,fishmeal_dough,spirulina_pellets,sweet_corn earthworm
+koi_kin_ki_utsuri,Карп кои (Кин Ки Уцури),koi,fish_boilies,krill_boilies,fishmeal_dough,spirulina_pellets,sweet_corn earthworm
+koi_aka_matsuba,Карп кои (Ака Мацуба),koi,fish_boilies,krill_boilies,fishmeal_dough,spirulina_pellets,sweet_corn earthworm
+koi_hirenaga_hariwake,Карп кои (Хирэнага Харивакэ),koi,fish_boilies,krill_boilies,fishmeal_dough,spirulina_pellets,sweet_corn earthworm
+goldfish_common,Рыбка золотая (Обыкновенная),coarse,fishmeal_dough,spirulina_pellets,maggot,fish_boilies,sweet_corn earthworm
+goldfish_london_shubunkin,Рыбка золотая (Шубункин лондонский),coarse,fishmeal_dough,spirulina_pellets,maggot,fish_boilies,sweet_corn earthworm
+goldfish_bristol_shubunkin,Рыбка золотая (Шубункин бристольский),coarse,fishmeal_dough,spirulina_pellets,maggot,fish_boilies,sweet_corn earthworm
+goldfish_comet,Рыбка золотая (Комета),coarse,fishmeal_dough,spirulina_pellets,maggot,fish_boilies,sweet_corn earthworm
+goldfish_jikin,Рыбка золотая (Дзикин),coarse,fishmeal_dough,spirulina_pellets,maggot,fish_boilies,sweet_corn earthworm
+goldfish_wakin,Рыбка золотая (Вакин),coarse,fishmeal_dough,spirulina_pellets,maggot,fish_boilies,sweet_corn earthworm
+goldfish_fantail,Рыбка золотая (Веерохвост),coarse,fishmeal_dough,spirulina_pellets,maggot,fish_boilies,sweet_corn earthworm
+goldfish_pearlscale,Рыбка золотая (Жемчужинка),coarse,fishmeal_dough,spirulina_pellets,maggot,fish_boilies,sweet_corn earthworm
+goldfish_ryukin,Рыбка золотая (Рюкин),coarse,fishmeal_dough,spirulina_pellets,maggot,fish_boilies,sweet_corn earthworm
+goldfish_veiltail,Рыбка золотая (Вуалехвост),coarse,fishmeal_dough,spirulina_pellets,maggot,fish_boilies,sweet_corn earthworm
+goldfish_moor,Рыбка золотая (Телескоп чёрный),coarse,fishmeal_dough,spirulina_pellets,maggot,fish_boilies,sweet_corn earthworm
+goldfish_globe_eye,Рыбка золотая (Телескоп),coarse,fishmeal_dough,spirulina_pellets,maggot,fish_boilies,sweet_corn earthworm
+goldfish_butterfly,Рыбка золотая (Бабочка),coarse,fishmeal_dough,spirulina_pellets,maggot,fish_boilies,sweet_corn earthworm
+goldfish_oranda,Рыбка золотая (Оранда),coarse,fishmeal_dough,spirulina_pellets,maggot,fish_boilies,sweet_corn earthworm
+goldfish_redcap,Рыбка золотая (Красная шапочка),coarse,fishmeal_dough,spirulina_pellets,maggot,fish_boilies,sweet_corn earthworm
+goldfish_tosakin,Рыбка золотая (Тосакин),coarse,fishmeal_dough,spirulina_pellets,maggot,fish_boilies,sweet_corn earthworm
+goldfish_lionhead,Рыбка золотая (Львиноголовка),coarse,fishmeal_dough,spirulina_pellets,maggot,fish_boilies,sweet_corn earthworm
+goldfish_ranchu,Рыбка золотая (Ранчу),coarse,fishmeal_dough,spirulina_pellets,maggot,fish_boilies,sweet_corn earthworm
+goldfish_bubble_eye,Рыбка золотая (Водяные глазки),coarse,fishmeal_dough,spirulina_pellets,maggot,fish_boilies,sweet_corn earthworm
+goldfish_celestial,Рыбка золотая (Звездочёт),coarse,fishmeal_dough,spirulina_pellets,maggot,fish_boilies,sweet_corn earthworm
+goldfish_pom_pon,Рыбка золотая (Помпон),coarse,fishmeal_dough,spirulina_pellets,maggot,fish_boilies,sweet_corn earthworm

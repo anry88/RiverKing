@@ -64,6 +64,13 @@ import db.Locations
 import org.jetbrains.exposed.sql.*
 import org.jetbrains.exposed.sql.transactions.transaction
 
+internal fun baitKeywordCommand(keyword: String): String? = when (keyword) {
+    "крафт", "мастерская", "craft", "crafting", "workshop" -> "/craft"
+    "садок", "keepnet" -> "/keepnet"
+    "гайд", "справочник", "guide" -> "/guide"
+    else -> null
+}
+
 internal fun parseInvoicePayload(payload: String, userId: Long): String? {
     return if ('=' in payload) {
         val parts = payload.split(';').mapNotNull {
@@ -204,9 +211,9 @@ private fun parsePrizes(str: String): MutableList<PrizeSpec> {
 
 private val DATE_FMT: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy")
 
-fun Application.botRoutes(env: Env) {
-    val bot = TelegramBot(env.botToken)
+fun Application.botRoutes(env: Env, bot: TelegramBot = TelegramBot(env.botToken)) {
     val fishing = FishingService()
+    val bookBot = FishingBookBot(bot, fishing)
     val auth = AuthService(env, fishing)
     val telegramLinks = TelegramLinkService(env, fishing, auth)
     val stars = StarsPaymentService(env, fishing)
@@ -235,6 +242,14 @@ fun Application.botRoutes(env: Env) {
             }
             val update = try { call.receive<TgUpdate>() } catch (_: Exception) {
                 return@post call.respond(HttpStatusCode.OK)
+            }
+
+            env.baitTesterIds?.let { testers ->
+                val sender = update.callbackQuery?.from ?: update.message?.from
+                val chat = update.callbackQuery?.message?.chat ?: update.message?.chat
+                if (sender == null || sender.id !in testers || chat?.id != sender.id ||
+                    update.message?.successfulPayment != null || update.preCheckoutQuery != null || update.inlineQuery != null
+                ) return@post call.respond(HttpStatusCode.OK)
             }
 
             update.inlineQuery?.let { iq ->
@@ -602,6 +617,7 @@ fun Application.botRoutes(env: Env) {
                 val failureReason: String? = null,
                 val completion: Job? = null,
                 val completionResult: Deferred<Boolean>? = null,
+                val lureChanged: Boolean = false,
             )
 
             fun hasAutoSubscription(uid: Long): Boolean = transaction {
@@ -739,6 +755,10 @@ fun Application.botRoutes(env: Env) {
                     }
                     val message = buildString {
                         append(baseLine)
+                        if (source == "auto") {
+                            append(if (lang == "ru") " После этого заброса автоловля остановится. Выбор приманки — /bait."
+                                else " Auto casting will stop after this cast. Choose bait with /bait.")
+                        }
                         if (!extraLine.isNullOrBlank()) {
                             append('\n')
                             append(extraLine)
@@ -766,12 +786,23 @@ fun Application.botRoutes(env: Env) {
                 val completionResult = CompletableDeferred<Boolean>()
                 val job = castScope.launch {
                     var success = true
-                    val waitSeconds = 5 + Random.nextInt(26)
+                    val waitSeconds = startRes.waitSeconds ?: (5 + Random.nextInt(26))
                     delay(waitSeconds * 1000L)
                     try {
+                        val id = startRes.castId?.let(java.util.UUID::fromString)
+                        if (startRes.hasBite == false) {
+                            fishing.finishEmptyBotCast(uid, requireNotNull(id))
+                            trySend(chatId, if (lang == "ru") "Рыба так и не клюнула." else "No bites this time.", replyToMessageId = replyTo)
+                            logCommandMetric("cast", mapOf("result" to "no_bite"), source)
+                            return@launch
+                        }
                         val escapeInfo = fishing.locationEscapeChance(uid)
-                        val extraEscapeChance = if (escapeInfo.rodBonusMultiplier < 1.0) 0.05 else 0.10
-                        val hookRes = fishing.hook(uid, waitSeconds, 0.0, extraEscapeChance)
+                        val hookRes = fishing.hook(uid, waitSeconds, 0.0, escapeInfo.botPenalty(id != null), castId = id)
+                        if (hookRes.outcome == "CANCELLED") {
+                            trySend(chatId, if (lang == "ru") "Заброс отменён. Приманка возвращена." else "Cast cancelled. Bait returned.", replyToMessageId = replyTo)
+                            success = false
+                            return@launch
+                        }
                         if (!hookRes.success) {
                             val escapedText = if (lang == "ru") "Рыба сорвалась!" else "The fish got away!"
                             trySend(chatId, escapedText, replyToMessageId = replyTo)
@@ -782,7 +813,7 @@ fun Application.botRoutes(env: Env) {
                             )
                             return@launch
                         }
-                        val castRes = fishing.cast(uid, waitSeconds, 0.0, true)
+                        val castRes = fishing.cast(uid, waitSeconds, 0.0, true, castId = id)
                         val catch = castRes.catch
                         if (catch == null) {
                             val escapedText = if (lang == "ru") "Рыба сорвалась!" else "The fish got away!"
@@ -866,7 +897,7 @@ fun Application.botRoutes(env: Env) {
                             extraLines = listOf(coinsLine, newLine, unlockedLine, rodLine) + achievementLines + questLines,
                         )
                         var caption = appendCatchTags(captionBase, catch)
-                        if (!options.catchFooter.isNullOrBlank()) {
+                        if (!startRes.lureChanged && !options.catchFooter.isNullOrBlank()) {
                             caption += "\n${options.catchFooter}"
                         }
                         val caughtAt = catch.at?.let { runCatching { Instant.parse(it) }.getOrNull() }
@@ -919,7 +950,9 @@ fun Application.botRoutes(env: Env) {
                     } catch (e: Exception) {
                         success = false
                         log.error("cast command failed uid={} chatId={} source={}", uid, chatId, source, e)
-                        fishing.resetCasting(uid)
+                        val failedId = startRes.castId
+                        if (failedId != null) fishing.cancelFailedPlan(uid, java.util.UUID.fromString(failedId))
+                        else fishing.resetCasting(uid)
                         val errorText = if (lang == "ru") {
                             "Произошла ошибка во время заброса. Попробуй снова."
                         } else {
@@ -937,7 +970,8 @@ fun Application.botRoutes(env: Env) {
                         }
                     }
                 }
-                return CastAttemptResult(started = true, completion = job, completionResult = completionResult)
+                return CastAttemptResult(started = true, completion = job, completionResult = completionResult,
+                    lureChanged = startRes.lureChanged)
             }
 
             suspend fun sendLanguageMenu(
@@ -1006,6 +1040,7 @@ fun Application.botRoutes(env: Env) {
                 prefix: String? = null,
                 replyToMessageId: Long? = null,
             ) {
+                if (env.baitFishingEnabled) return bookBot.show(uid, chatId, lang, prefix = prefix, reply = replyToMessageId)
                 val lures = fishing.listLures(uid).filter { it.qty > 0 }
                 val currentId = transaction {
                     Users.select { Users.id eq uid }.single()[Users.currentLureId]?.value
@@ -1724,7 +1759,8 @@ fun Application.botRoutes(env: Env) {
             ) {
                 val totalWeight = fishing.totalCaughtKg(uid)
                 val balance = transaction { Users.select { Users.id eq uid }.single()[Users.coins] }
-                val enoughWeight = totalWeight >= ClubService.MIN_CREATE_WEIGHT_KG
+                val minimum = ClubService.minCreateWeightKg
+                val enoughWeight = totalWeight >= minimum
                 val enoughCoins = balance >= ClubService.CREATE_COST_COINS
                 val canCreate = enoughWeight && enoughCoins
                 val locale = if (lang == "ru") Locale("ru", "RU") else Locale.US
@@ -1732,11 +1768,11 @@ fun Application.botRoutes(env: Env) {
                 val text = buildString {
                     if (lang == "ru") {
                         appendLine("Условия создания клуба:")
-                        appendLine("• общий улов от ${formatClubKg(ClubService.MIN_CREATE_WEIGHT_KG)} кг")
+                        if (minimum > 0) appendLine("• общий улов от ${formatClubKg(minimum)} кг")
                         appendLine("• стоимость ${numberFormat.format(ClubService.CREATE_COST_COINS)} монет")
                         appendLine("• название до ${ClubService.MAX_NAME_LENGTH} символов без ругательств")
                         appendLine()
-                        appendLine("Твой улов: ${formatClubKg(totalWeight)} кг")
+                        if (minimum > 0) appendLine("Твой улов: ${formatClubKg(totalWeight)} кг")
                         appendLine("Твой баланс: ${numberFormat.format(balance)} монет")
                         appendLine()
                         append(
@@ -1748,11 +1784,11 @@ fun Application.botRoutes(env: Env) {
                         )
                     } else {
                         appendLine("Club creation requirements:")
-                        appendLine("• total catch from ${formatClubKg(ClubService.MIN_CREATE_WEIGHT_KG)} kg")
+                        if (minimum > 0) appendLine("• total catch from ${formatClubKg(minimum)} kg")
                         appendLine("• cost ${numberFormat.format(ClubService.CREATE_COST_COINS)} coins")
                         appendLine("• name up to ${ClubService.MAX_NAME_LENGTH} characters, no profanity")
                         appendLine()
-                        appendLine("Your catch: ${formatClubKg(totalWeight)} kg")
+                        if (minimum > 0) appendLine("Your catch: ${formatClubKg(totalWeight)} kg")
                         appendLine("Your balance: ${numberFormat.format(balance)} coins")
                         appendLine()
                         append(
@@ -2395,7 +2431,9 @@ fun Application.botRoutes(env: Env) {
                 val text = rawText.trim()
                 if (text.isEmpty()) return false
 
-                val keywordCommand = keywordCommandMap[text.lowercase(Locale.ROOT)]
+                val keyword = text.lowercase(Locale.ROOT)
+                val keywordCommand = keywordCommandMap[keyword]
+                    ?: if (env.baitFishingEnabled) baitKeywordCommand(keyword) else null
                 if (keywordCommand != null && !text.startsWith("/")) {
                     return processUserCommand(
                         keywordCommand,
@@ -2429,6 +2467,25 @@ fun Application.botRoutes(env: Env) {
                     } else {
                         null to true
                     }
+                }
+                val bookPages = mapOf("/guide" to "fish", "/craft" to "work", "/keepnet" to "keep",
+                    "/baits" to "baits", "/waters" to "waters", "/bk" to "pick")
+                if (env.baitFishingEnabled && (commandName in bookPages ||
+                        (commandName == "/bait" && !isCallback && arg?.toLongOrNull() == null))) {
+                    val uid = ensureUserId(from) ?: return false
+                    val (value, mismatch) = ownedArg(arg, uid)
+                    if (mismatch || (commandName == "/bk" && !isCallback)) return true
+                    val lang = fishing.userLanguage(uid)
+                    try {
+                        bookBot.show(uid, chatId, lang, bookPages[commandName] ?: "pick",
+                            query = if (isCallback) "" else value.orEmpty(), edit = messageId.takeIf { isCallback },
+                            callback = value.takeIf { commandName == "/bk" }, reply = messageId.takeUnless { isCallback })
+                    } catch (e: Exception) {
+                        if (e is kotlinx.coroutines.CancellationException) throw e
+                        trySend(chatId, if (lang == "ru") "Не удалось обновить меню. Нажмите ту же кнопку ещё раз."
+                            else "Could not update the menu. Try the same button again.")
+                    }
+                    return true
                 }
                 when (commandName) {
                     "/startapp" -> {
@@ -2487,6 +2544,15 @@ fun Application.botRoutes(env: Env) {
                         }
                         val uid = ensureUserId(from, registrationSource = payload ?: "telegram") ?: return false
                         val lang = fishing.userLanguage(uid)
+                        if (env.baitTesterIds != null) {
+                            val button = if (lang == "ru") "Открыть игру" else "Open game"
+                            // Telegram accepts only one reply_markup per message. Clear the former bot's
+                            // reply keyboard before sending the inline Mini App button.
+                            trySend(chatId, "River King · Bait & Crafting", REMOVE_KEYBOARD, replyTo)
+                            trySend(chatId, if (lang == "ru") "Закрытый тест" else "Closed test",
+                                startAppButtonMarkup(button, env.botName, env.publicBaseUrl, true))
+                            return true
+                        }
                         val androidLine = if (lang == "ru") {
                             if (env.itchProjectUrl.isNotBlank()) {
                                 "Есть и Android-версия — ссылка на itch.io ниже."
@@ -2508,7 +2574,7 @@ fun Application.botRoutes(env: Env) {
 /cast — забросить снасть
 /autocast — запустить автоловлю
 /stop_autocast — остановить автоловлю
-/bait — сменить приманку
+/bait — сменить приманку${if (env.baitFishingEnabled) "\n/guide — рыбы, приманки и водоёмы\n/keepnet — садок\n/craft — мастерская" else ""}
 /rod — выбрать удочку
 /location — сменить локацию
 /daily — получить ежедневную награду
@@ -2533,7 +2599,7 @@ Available commands:
 /cast — cast your line
 /autocast — start auto casting
 /stop_autocast — stop auto casting
-/bait — change your bait
+/bait — change your bait${if (env.baitFishingEnabled) "\n/guide — fish, baits and waters\n/keepnet — keepnet\n/craft — workshop" else ""}
 /rod — change your rod
 /location — change your location
 /daily — claim your daily reward
@@ -3347,7 +3413,8 @@ Available commands:
                         val uid = ensureUserId(from) ?: return false
                         val lang = fishing.userLanguage(uid)
                         logCommandMetric("shop", mapOf("action" to "show"), source)
-                        sendShopMenu(uid, chatId, lang, replyToMessageId = replyTo)
+                        if (env.baitTesterIds != null) sendCoinShopMenu(uid, chatId, lang, replyToMessageId = replyTo)
+                        else sendShopMenu(uid, chatId, lang, replyToMessageId = replyTo)
                         return true
                     }
                     "/coin_shop" -> {
@@ -3358,6 +3425,7 @@ Available commands:
                         return true
                     }
                     "/buy" -> {
+                        if (env.baitTesterIds != null) return true
                         val buyerTgId = from?.id ?: return false
                         val uid = ensureUserId(from) ?: return false
                         val lang = fishing.userLanguage(uid)
@@ -3662,6 +3730,11 @@ Available commands:
                                         break
                                     }
                                     val (currentLure, currentLocation) = currentSetup(uid, lang)
+                                    if (currentLure != lureNameRaw) {
+                                        trySend(privateChatId, if (lang == "ru") "Приманка изменилась. Автоловля остановлена."
+                                            else "Bait changed. Auto casting stopped.")
+                                        break
+                                    }
                                     val lureText = currentLure?.let { I18n.lure(it, lang) } ?: "—"
                                     val locationText = currentLocation ?: "—"
                                     val startNote = if (lang == "ru") {
@@ -3680,7 +3753,7 @@ Available commands:
                                     )
                                     if (!result.started) {
                                         val stopMessage = when (result.failureReason) {
-                                            "No baits" -> if (lang == "ru") {
+                                            "No baits", "No lure selected" -> if (lang == "ru") {
                                                 "Автоловля остановлена: приманки закончились."
                                             } else {
                                                 "Auto casting stopped: you are out of baits."
@@ -3717,7 +3790,7 @@ Available commands:
                                         trySend(privateChatId, stopMessage)
                                         break
                                     }
-                                    if (state.stopRequested.get()) break
+                                    if (state.stopRequested.get() || result.lureChanged) break
                                     delay(3000L)
                                 }
                             } finally {
@@ -4425,36 +4498,17 @@ Available commands:
                 } else {
                     val uid = fishing.ensureUserByTgId(userId)
                     val purchaseSucceeded = try {
-                        fishing.buyPackage(uid, packId)
-                        true
+                        PayService.grantOnce(uid, packId, PayService.PaymentInfo(
+                            providerChargeId = sp.providerPaymentChargeId,
+                            telegramChargeId = sp.telegramPaymentChargeId,
+                            amount = sp.totalAmount,
+                            currency = sp.currency,
+                        ), fishing) != null
                     } catch (e: Exception) {
-                        Metrics.counter(
-                            "shop_purchase_failed_total",
-                            mapOf("pack" to packId, "currency" to "stars", "reason" to "buy_error"),
-                        )
-                        log.error("buyPackage failed uid={} packId={}", uid, packId, e)
-                        false
-                    }
-                    try {
-                        PayService.recordPayment(
-                            uid,
-                            packId,
-                            PayService.PaymentInfo(
-                                providerChargeId = sp.providerPaymentChargeId,
-                                telegramChargeId = sp.telegramPaymentChargeId,
-                                amount = sp.totalAmount,
-                                currency = sp.currency,
-                            )
-                        )
-                    } catch (e: Exception) {
-                        log.error("recordPayment failed uid={} packId={}", uid, packId, e)
-                    }
-                    try {
-                        fishing.findPack(packId)?.let { pack ->
-                            ReferralService.onPurchase(uid, pack)
-                        }
-                    } catch (e: Exception) {
-                        log.error("referral reward failed uid={} packId={}", uid, packId, e)
+                        Metrics.counter("shop_purchase_failed_total",
+                            mapOf("pack" to packId, "currency" to "stars", "reason" to "buy_error"))
+                        log.error("Payment grant failed uid={} packId={}", uid, packId, e)
+                        return@post call.respond(HttpStatusCode.ServiceUnavailable)
                     }
                     if (purchaseSucceeded) {
                         Metrics.counter(

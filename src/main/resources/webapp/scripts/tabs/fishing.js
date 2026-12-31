@@ -39,6 +39,7 @@ const PRO_CAST_AREAS = Object.freeze({
   swamp: { minX: 0.04, maxX: 0.86, farY: 0.48, nearY: 0.90 },
   river: { minX: 0.03, maxX: 0.84, farY: 0.46, nearY: 0.88 },
   lake: { minX: 0.03, maxX: 0.84, farY: 0.44, nearY: 0.90 },
+  lotus_lake: { minX: 0.21, maxX: 0.79, farY: 0.44, nearY: 0.78 },
   reservoir: { minX: 0.04, maxX: 0.74, farY: 0.44, nearY: 0.88 },
   mountain_river: { minX: 0.03, maxX: 0.79, farY: 0.48, nearY: 0.86 },
   river_delta: { minX: 0.04, maxX: 0.82, farY: 0.44, nearY: 0.84 },
@@ -80,6 +81,8 @@ function proLocationKey(value) {
     'river': 'river',
     'озеро': 'lake',
     'lake': 'lake',
+    'озеро лотосов': 'lotus_lake',
+    'lotus lake': 'lotus_lake',
     'водохранилище': 'reservoir',
     'reservoir': 'reservoir',
     'горная река': 'mountain_river',
@@ -620,7 +623,7 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
   ), [me?.lures, me?.currentLureId, castSpot?.lureId]);
   const currentLureIcon = React.useMemo(() => {
     if (!currentLure || typeof window.getLureIcon !== 'function') return null;
-    return window.getLureIcon(currentLure);
+    return window.getLureIcon(currentLure, true);
   }, [currentLure]);
   const rigLineHeight = (proMode ? 36 : 27) * tackleScale;
   const hookSize = (proMode ? 18 : 14) * tackleScale;
@@ -1162,11 +1165,13 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
           CAST_ANIMATION_MIN_MS,
           Math.min(CAST_ANIMATION_MAX_MS, Number(castSpot?.castDurationMs) || CAST_ANIMATION_DEFAULT_MS)
         );
+        window.fishingAudio.play('cast');
         tweenCancelRef.current = tweenTo(target, castDurationMs, {
           arcHeight,
           onComplete: () => {
             tweenCancelRef.current = null;
             setCastLanded(true);
+            window.fishingAudio.play('land');
           }
         });
         prevCastingRef.current = true;
@@ -1431,18 +1436,10 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
           </defs>
         )}
         <path
-          d={waterLinePath}
-          stroke="rgba(4, 16, 24, 0.32)"
-          strokeWidth="2.4"
-          strokeLinecap="round"
-          fill="none"
-          clipPath={shouldClipLine ? `url(#${lineClipId})` : undefined}
-        />
-        <path
           data-fishing-water-line=""
           d={waterLinePath}
-          stroke="rgba(255,255,255,0.55)"
-          strokeWidth="1.1"
+          stroke="rgba(255,255,255,0.3)"
+          strokeWidth="1.2"
           strokeLinecap="round"
           fill="none"
           clipPath={shouldClipLine ? `url(#${lineClipId})` : undefined}
@@ -1558,8 +1555,8 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
             <path
               data-fishing-rod-guides=""
               d={rodLinePath}
-              stroke="rgba(255,255,255,0.42)"
-              strokeWidth="1.1"
+              stroke="rgba(255,255,255,0.3)"
+              strokeWidth="1.2"
               strokeLinecap="round"
               fill="none"
             />

@@ -6,6 +6,16 @@ import kotlin.test.assertNull
 
 class BotRoutesTest {
     @Test
+    fun `bait book keywords match only a whole command`() {
+        for (word in listOf("крафт", "мастерская", "craft", "crafting", "workshop"))
+            assertEquals("/craft", baitKeywordCommand(word))
+        for (word in listOf("садок", "keepnet")) assertEquals("/keepnet", baitKeywordCommand(word))
+        for (word in listOf("гайд", "справочник", "guide")) assertEquals("/guide", baitKeywordCommand(word))
+        assertNull(baitKeywordCommand("где садок"))
+        assertNull(baitKeywordCommand("/craft"))
+    }
+
+    @Test
     fun `direct start button is opt-in and requires https`() {
         val staging = "https://staging.example.test/"
         assertEquals(

@@ -94,6 +94,7 @@ The backend controls Android app freshness through [src/main/resources/android-u
 Policy fields:
 
 - `latestVersionCode` / `latestVersionName` describe the newest shipped Android release.
+- With `BAIT_FISHING_ENABLED`, the player floor also respects `baitFishingMinSupportedVersionCode`. Build 22 supports server-planned bites. Recheck both version files before merging the feature branch.
 - `minSupportedVersionCode` is the player hard floor. If a player request is below it, the API returns `426 Upgrade Required` and the Android client shows a blocking update screen.
 - `internalMinSupportedVersionCode` optionally preserves a separate floor for authenticated admin and gameplay-bot routes. This does not grant access to those routes; their existing authentication still applies, and player routes cannot select the internal floor via headers.
 - `requireVersionHeaders` should stay `false` during normal rollout. Set it to `true` only when a fatal change must also block legacy Android builds that do not send version headers yet.

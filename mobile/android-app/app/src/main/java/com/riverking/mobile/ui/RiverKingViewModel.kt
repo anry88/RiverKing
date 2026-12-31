@@ -117,6 +117,7 @@ data class FishingUiState(
     val lastCast: CastResultDto? = null,
     val lastCatchWasNewFish: Boolean = false,
     val lastEscape: Boolean = false,
+    val lastNoBite: Boolean = false,
     val recovering: Boolean = false,
 )
 
@@ -250,12 +251,13 @@ internal fun startupWarmupSurfaces(showReferrals: Boolean): List<WarmupSurface> 
  */
 internal fun autoCastAfterLureChange(
     previousLureId: Long?,
-    newLureId: Long,
+    newLureId: Long?,
     autoCastEnabled: Boolean,
-): Boolean = if (previousLureId == newLureId) autoCastEnabled else false
+): Boolean = autoCastEnabled && newLureId != null && previousLureId == newLureId
 
 class RiverKingViewModel(
     private val repository: AuthRepository,
+    private val sounds: FishingSounds? = null,
 ) : ViewModel() {
     private val _state = MutableStateFlow(RiverKingUiState())
     val state: StateFlow<RiverKingUiState> = _state.asStateFlow()
@@ -496,6 +498,11 @@ class RiverKingViewModel(
         }
     }
 
+    val fishingBook = FishingBookActions(
+        load = repository::book,
+        craft = { order -> repository.craft(order).also { refreshProfile() } },
+    )
+
     fun refreshProfile() {
         if (state.value.profileRefreshing) return
         viewModelScope.launch {
@@ -578,6 +585,7 @@ class RiverKingViewModel(
         }
 
         val castSpot = visualSpot ?: randomFishingCastSpot()
+        sounds?.cast(castSpot)
         val durable = me.capabilities.recoverFishing || debugFishingRecovery
         fishingRequestJob = viewModelScope.launch {
             _state.update {
@@ -587,7 +595,7 @@ class RiverKingViewModel(
                         phaseTimeLeftMillis = 0L,
                         castSpot = castSpot,
                         lastCast = null,
-                        lastEscape = false,
+                        lastEscape = false, lastNoBite = false,
                         tapCount = 0,
                         hookedFish = null,
                         tapGoal = TAP_CHALLENGE_GOAL,
@@ -604,8 +612,8 @@ class RiverKingViewModel(
                         activeDurableCast = UUID.fromString(it.castId).toString()
                     }.result
                 } else repository.startCast()
-                val waitSeconds = Random.nextInt(5, 31)
-                val nextLureId = start.currentLureId ?: me.currentLureId
+                val waitSeconds = start.waitSeconds ?: Random.nextInt(5, 31)
+                val nextLureId = start.currentLureId
                 _state.update { currentState ->
                     currentState.copy(
                         me = currentState.me?.let { profile ->
@@ -626,13 +634,16 @@ class RiverKingViewModel(
                             castWaitSeconds = waitSeconds,
                             castSpot = castSpot,
                             lastStart = start,
+                            autoCastEnabled = !start.lureChanged && autoCastAfterLureChange(
+                                me.currentLureId, nextLureId, currentState.fishing.autoCastEnabled,
+                            ),
                             lastCast = null,
                             lastCatchWasNewFish = false,
-                            lastEscape = false,
+                            lastEscape = false, lastNoBite = false,
                         ),
                     )
                 }
-                launchWaitCountdown(waitSeconds)
+                launchWaitCountdown(waitSeconds, start)
             } catch (error: Throwable) {
                 val message = fishingFailureMessage(error, durable)
                 activeDurableCast = null
@@ -652,11 +663,13 @@ class RiverKingViewModel(
 
     fun hookFish() {
         if (state.value.fishing.phase != FishingPhase.BITING) return
+        sounds?.hook()
         performHook(auto = false)
     }
 
     fun registerTap() {
         if (state.value.fishing.phase != FishingPhase.TAP_CHALLENGE) return
+        sounds?.reel()
         val nextCount = state.value.fishing.tapCount + 1
         _state.update { it.copy(fishing = it.fishing.copy(tapCount = nextCount)) }
         if (nextCount >= state.value.fishing.tapGoal) {
@@ -1574,7 +1587,7 @@ class RiverKingViewModel(
             it.copy(
                 fishing = it.fishing.copy(
                     lastCast = null,
-                    lastEscape = false,
+                    lastEscape = false, lastNoBite = false,
                     lastCatchWasNewFish = false,
                 )
             )
@@ -1674,7 +1687,7 @@ class RiverKingViewModel(
                 ratings = RatingsUiState(locationId = me?.locationId?.toString() ?: "all"),
             )
             if (me != null) {
-                resumePendingFishingFinish(me.id)
+                if (!resumePendingFishingFinish(me.id)) resumePlannedCast(me)
                 warmupPlayerSurfaces()
             }
             when {
@@ -1698,7 +1711,7 @@ class RiverKingViewModel(
                 fishing = FishingUiState(autoCastEnabled = false),
             )
         }
-        resumePendingFishingFinish(me.id)
+        if (!resumePendingFishingFinish(me.id)) resumePlannedCast(me)
         warmupPlayerSurfaces()
     }
 
@@ -1721,7 +1734,7 @@ class RiverKingViewModel(
                     _state.update {
                         it.copy(
                             selectedCatch = result.catch ?: it.selectedCatch,
-                            fishing = it.fishing.copy(lastCast = result, lastEscape = !result.caught),
+                            fishing = it.fishing.copy(lastCast = result, lastEscape = result.outcome != "NO_BITE" && !result.caught, lastNoBite = result.outcome == "NO_BITE"),
                         )
                     }
                 }
@@ -1952,24 +1965,58 @@ class RiverKingViewModel(
         }
     }
 
-    private fun launchWaitCountdown(waitSeconds: Int) {
-        waitJob?.cancel()
-        waitJob = viewModelScope.launch {
-            val startedAt = System.currentTimeMillis()
-            val totalMillis = waitSeconds * 1_000L
-            while (isActive) {
-                val elapsed = System.currentTimeMillis() - startedAt
-                val remaining = (totalMillis - elapsed).coerceAtLeast(0L)
-                _state.update { it.copy(fishing = it.fishing.copy(phaseTimeLeftMillis = remaining)) }
-                if (remaining <= 0L) break
-                delay(100L)
+    private fun resumePlannedCast(me: MeResponseDto) {
+        val id = me.activeFishingCastId ?: return
+        _state.update { it.copy(fishing = it.fishing.copy(phase = FishingPhase.RESOLVING)) }
+        fishingRequestJob = viewModelScope.launch {
+            try {
+                val saved = replayDurableFishing(id, submit = repository::durableState)
+                if (state.value.me?.id != me.id) return@launch
+                val plan = saved.plan
+                when {
+                    saved.phase == "waiting" && plan?.waitSeconds != null -> {
+                        activeDurableCast = id
+                        _state.update { it.copy(fishing = it.fishing.copy(
+                            phase = FishingPhase.WAITING_BITE, castSpot = randomFishingCastSpot(),
+                            lastStart = plan, castWaitSeconds = plan.waitSeconds,
+                        )) }
+                        launchWaitCountdown(plan.waitSeconds, plan)
+                    }
+                    saved.phase == "hooked" && saved.hook?.success == true -> {
+                        activeDurableCast = id
+                        hookReactionSeconds = 0.0
+                        startTapChallenge(saved.hook)
+                    }
+                    else -> {
+                        _state.update { it.copy(fishing = it.fishing.copy(lastNoBite = saved.result?.outcome == "NO_BITE")) }
+                        startCooldown(triggerAutoCast = false)
+                    }
+                }
+            } catch (error: Exception) {
+                val message = fishingFailureMessage(error, true)
+                _state.update { it.copy(error = message) }
+                startCooldown(triggerAutoCast = false)
             }
-            enterBitePhase()
         }
     }
 
-    private fun enterBitePhase() {
-        biteStartedAtMillis = System.currentTimeMillis()
+    private fun launchWaitCountdown(waitSeconds: Int, plan: StartCastResultDto) {
+        waitJob?.cancel()
+        waitJob = viewModelScope.launch {
+            val bite = awaitCastSignal(plan, waitSeconds) { remaining ->
+                _state.update { it.copy(fishing = it.fishing.copy(phaseTimeLeftMillis = remaining)) }
+            }
+            if (!bite) {
+                activeDurableCast = null
+                _state.update { it.copy(fishing = it.fishing.copy(lastNoBite = true, lastEscape = false)) }
+                startCooldown(triggerAutoCast = true)
+            } else enterBitePhase(plan.hasBite == true)
+        }
+    }
+
+    private fun enterBitePhase(planned: Boolean) {
+        sounds?.bite()
+        biteStartedAtMillis = android.os.SystemClock.elapsedRealtime()
         _state.update {
             it.copy(
                 fishing = it.fishing.copy(
@@ -1981,8 +2028,8 @@ class RiverKingViewModel(
         biteJob?.cancel()
         biteJob = viewModelScope.launch {
             while (isActive) {
-                val elapsed = System.currentTimeMillis() - biteStartedAtMillis
-                val remaining = (BITE_WINDOW_MILLIS - elapsed).coerceAtLeast(0L)
+                val elapsed = android.os.SystemClock.elapsedRealtime() - biteStartedAtMillis
+                val remaining = hookTimeLeftMillis(elapsed, planned)
                 _state.update { it.copy(fishing = it.fishing.copy(phaseTimeLeftMillis = remaining)) }
                 if (remaining <= 0L) break
                 delay(50L)
@@ -1998,7 +2045,7 @@ class RiverKingViewModel(
         val reaction = if (auto) {
             FAIL_REACTION_SECONDS
         } else {
-            ((System.currentTimeMillis() - biteStartedAtMillis).coerceAtLeast(0L) / 1_000.0)
+            ((android.os.SystemClock.elapsedRealtime() - biteStartedAtMillis).coerceAtLeast(0L) / 1_000.0)
         }
         fishingRequestJob = viewModelScope.launch {
             _state.update { it.copy(fishing = it.fishing.copy(phase = FishingPhase.RESOLVING)) }
@@ -2018,11 +2065,19 @@ class RiverKingViewModel(
                         me = it.me?.copy(autoFish = result.autoFish),
                         fishing = it.fishing.copy(
                             autoCastEnabled = it.fishing.autoCastEnabled && result.autoFish,
-                            lastEscape = false,
+                            lastEscape = false, lastNoBite = false,
                         ),
                     )
                 }
+                if (result.outcome == "CANCELLED") {
+                    activeDurableCast = null
+                    _state.update { it.copy(error = if (it.me?.language == "ru") "Заброс отменён. Приманка возвращена." else "Cast cancelled. Bait returned.") }
+                    refreshProfile()
+                    startCooldown(triggerAutoCast = false)
+                    return@launch
+                }
                 if (!result.success) {
+                    sounds?.result(false, result.outcome)
                     activeDurableCast = null
                     _state.update {
                         it.copy(
@@ -2098,6 +2153,7 @@ class RiverKingViewModel(
                 } else repository.cast(command.wait, command.reaction, command.success)
                 activeDurableCast = null
                 val isNewFish = cast.catch?.fishId?.let { fishId -> fishId !in previousCaughtFishIds } == true
+                sounds?.result(cast.caught, cast.outcome)
                 applyPostCatchProfileUpdate(cast, isNewFish)
                 _state.update {
                     it.copy(
@@ -2358,6 +2414,13 @@ class RiverKingViewModel(
 private const val TAP_CHALLENGE_GOAL = 10
 private const val TAP_CHALLENGE_MILLIS = 5_000L
 private const val BITE_WINDOW_MILLIS = 5_000L
+private const val HOOK_GRACE_MILLIS = 1_000L
+
+internal fun hookTimeLeftMillis(elapsed: Long, planned: Boolean): Long {
+    val grace = if (planned) HOOK_GRACE_MILLIS else 0L
+    return (BITE_WINDOW_MILLIS - (elapsed - grace).coerceAtLeast(0L)).coerceAtLeast(0L)
+}
+
 private const val CAST_READY_DELAY_MILLIS = 3_000L
 private const val CAST_ANIMATION_DEFAULT_MILLIS = 560
 private const val CATCH_DETAILS_OPEN_DELAY_MILLIS = 1_150L

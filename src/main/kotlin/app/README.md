@@ -3,6 +3,17 @@
 This directory contains the entry points and Ktor HTTP routes. Use the file list below to understand request flow quickly.
 
 ## Server and plugins
+
+- Achievement claims, tournament standings, event boards and pending prizes include a localized `displayName` for known shop packages. Keep the original `pack` or `packageId` for grants. Rendering a reward does not require opening the shop.
+
+- [Closed HDC test](../../../../docs/bait-crafting/staging.md) uses `BAIT_TESTER_IDS` only with the dedicated `riverking_bait_test` database and @PoGoVoteBot. It limits player login to Telegram and payments to in-game coins. Only the separate `BAIT_TEST_ADMIN_API_TOKEN` can enable admin access on this test server. Gameplay bot sessions remain disabled.
+
+- [FishingBook](../../../../docs/bait-crafting/clients.md) serves authenticated GET `/api/fishing/book` behind the bait fishing flag. FishingBookBot binds Telegram menu actions to a player and chat.
+- [Crafting](../../../../docs/bait-crafting/crafting.md) uses authenticated GET `/api/crafting/recipes` and POST `/api/crafting/preview` and `/api/crafting/execute` with `BAIT_FISHING_ENABLED`.
+
+- With `BAIT_FISHING_ENABLED`, authenticated `GET /api/keepnet/inventory` returns the caller’s 12 [keepnet balances](../../../../docs/bait-crafting/keepnet.md).
+- `BAIT_FISHING_ENABLED` opts into [server-planned v2 casts](../../../../docs/bait-crafting/cast-plan.md) and the qualitative forecast endpoint. The legacy start and abandon rules below apply only to unplanned casts.
+- `BAIT_CATALOG_ENABLED` defaults to false. When enabled the event picker in the admin catalog only includes fish with a bait profile. Existing clients keep their response formats.
 - **`Application.kt`** — the `main()` function loads `Env`, boots the Netty server, installs plugins (`ContentNegotiation`, `CORS`, `DoubleReceive`, sessions), initializes the Hikari-backed database layer (`DB.init`), and registers routes through `apiRoutes` and `botRoutes`. It also exposes `/metrics` and `/health`, restores lost lures via `FishingService.restoreCastingLuresOnStartup()`, and schedules background jobs via `Scheduler.install()`.
 - **`Env.kt`** — reads `config.properties` and builds the environment object: bot token, public URL, `RIVERKING_ITCH_PROJECT_URL` override for bot launch links (falling back to the official River King itch.io page), port, development mode, and more.
 - **`Sessions.kt`** — configures the cookie session `AppSession` for the mini‑app, now keyed by shared `userId` rather than Telegram ID; `installSessions` installs the Ktor plugin. Browser play uses a separate `rksid` session cookie (see `BrowserSessionService.kt`), so a Telegram Mini App cookie and a browser cookie never authenticate each other.

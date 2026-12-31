@@ -1,0 +1,360 @@
+bait,fish_id,seed
+fish_boilies,plotva,Плотва
+fish_boilies,karas,Карась
+fish_boilies,lin,Линь
+fish_boilies,lesch,Лещ
+fish_boilies,golavl,Голавль
+fish_boilies,yaz,Язь
+fish_boilies,vobla,Вобла
+fish_boilies,torakatum,Торакатум
+fish_boilies,leporinus_polosatiy,Лепоринус полосатый
+fish_boilies,pimelodus_pyatnistiy,Пимелодус пятнистый
+fish_boilies,cihlazoma_severum,Цихлазома северум
+fish_boilies,cihlazoma_mezonauta,Цихлазома мезонаута
+krill_boilies,gustera,Густера
+krill_boilies,vobla,Вобла
+krill_boilies,okun,Окунь
+krill_boilies,yorsh,Ёрш
+krill_boilies,sig,Сиг обыкновенный
+krill_boilies,golavl,Голавль
+krill_boilies,muksun,Муксун
+krill_boilies,torakatum,Торакатум
+krill_boilies,leporinus_polosatiy,Лепоринус полосатый
+krill_boilies,pimelodus_pyatnistiy,Пимелодус пятнистый
+krill_boilies,tatiya_leopardovaya,Татия леопардовая
+krill_boilies,cihlazoma_mezonauta,Цихлазома мезонаута
+krill_boilies,cihlazoma_severum,Цихлазома северум
+krill_boilies,paku_cherniy,Паку чёрный
+fishmeal_dough,peskar,Пескарь
+fishmeal_dough,lin,Линь
+fishmeal_dough,yaz,Язь
+fishmeal_dough,bychyok,Бычок-кругляк
+fishmeal_dough,barabulka_tropicheskaya,Барабулька тропическая
+fishmeal_dough,vyrezub,Вырезуб
+spirulina_pellets,gustera,Густера
+spirulina_pellets,lin,Линь
+spirulina_pellets,lesch,Лещ
+halibut_pellets,karas,Карась
+halibut_pellets,gustera,Густера
+halibut_pellets,vobla,Вобла
+halibut_pellets,okun,Окунь
+halibut_pellets,lin,Линь
+halibut_pellets,lesch,Лещ
+halibut_pellets,nalim,Налим
+halibut_pellets,morskoy_som,Сом морской
+fermented_fish_bait,piraputanga,Пирапутанга
+fermented_fish_bait,piavucu,Пиавусу
+fermented_fish_bait,tatiya_leopardovaya,Татия леопардовая
+fermented_fish_bait,cihlazoma_mezonauta,Цихлазома мезонаута
+fermented_fish_bait,koridorus_panda,Коридорас панда
+fermented_fish_bait,koridoras_shterba,Коридорас Штерба
+fermented_fish_bait,leporinus_polosatiy,Лепоринус полосатый
+fermented_fish_bait,gimnotus_ugrevidniy,Гимнотус угревидный
+fermented_fish_bait,oskar,Астронотус глазчатый
+fermented_fish_bait,piranya_chernaya,Пиранья чёрная
+fermented_fish_bait,schuchya_cihlida,Щучья цихлида
+caddisfly_larva,vyun,Вьюн
+caddisfly_larva,okun,Окунь
+caddisfly_larva,okun_malorotiy,Окунь малоротый
+leech,karas,Карась
+leech,peskar,Пескарь
+leech,yorsh,Ёрш
+leech,zheltyy_somik,Жёлтый сомик
+leech,lesch,Лещ
+leech,nalim,Налим
+leech,harius,Хариус
+leech,forel_ruchevaya,Форель ручьевая
+leech,tatiya_leopardovaya,Татия леопардовая
+leech,cihlazoma_mezonauta,Цихлазома мезонаута
+leech,skalyaria_common,Скалярия обыкновенная
+leech,apistogramma_agassiza,Апистограмма Агассиза
+leech,koridorus_panda,Коридорас панда
+leech,koridoras_shterba,Коридорас Штерба
+leech,torakatum,Торакатум
+leech,piranya_krasnopuzaya,Пиранья краснобрюхая
+leech,pimelodus_pyatnistiy,Пимелодус пятнистый
+leech,oskar,Астронотус глазчатый
+leech,piranya_chernaya,Пиранья чёрная
+leech,schuchya_cihlida,Щучья цихлида
+leech,ryba_list_amazonskaya,Рыба-лист амазонская
+crayfish,yorsh,Ёрш
+crayfish,bersh,Берш
+crayfish,lin,Линь
+crayfish,lesch,Лещ
+crayfish,yaz,Язь
+crayfish,sudak,Судак
+crayfish,schuka,Щука
+crayfish,tatiya_leopardovaya,Татия леопардовая
+crayfish,torakatum,Торакатум
+crayfish,piranya_krasnopuzaya,Пиранья краснобрюхая
+crayfish,gimnotus_ugrevidniy,Гимнотус угревидный
+crayfish,pimelodus_pyatnistiy,Пимелодус пятнистый
+crayfish,piranya_chernaya,Пиранья чёрная
+live_minnow,yaz,Язь
+live_minnow,harius,Хариус
+live_minnow,forel_ruchevaya,Форель ручьевая
+live_minnow,koryushka,Корюшка
+live_minnow,stavrida,Ставрида
+live_minnow,bychyok,Бычок-кругляк
+live_minnow,barrakuda_polosataya,Барракуда полосатая
+live_minnow,karanks_polosatiy,Каранкс шестиполосый
+live_minnow,skumbriya_atlanticheskaya,Скумбрия атлантическая
+live_minnow,morskoy_sargan,Сарган морской
+live_minnow,merlang,Мерланг
+live_minnow,lavrak,Лаврак
+live_minnow,mangroviy_snapper,Луциан мангровый
+live_minnow,murena_zvezdchataya,Мурена звёздчатая
+live_minnow,chub_mackerel,Японская скумбрия
+live_minnow,japanese_cutlassfish,Японская сабля-рыба
+marine_shrimp,tatiya_leopardovaya,Татия леопардовая
+marine_shrimp,cihlazoma_mezonauta,Цихлазома мезонаута
+marine_shrimp,koridoras_shterba,Коридорас Штерба
+marine_shrimp,torakatum,Торакатум
+krill,peskar,Пескарь
+krill,harius,Хариус
+krill,forel_ruchevaya,Форель ручьевая
+ragworm,peskar,Пескарь
+ragworm,vyun,Вьюн
+ragworm,okun,Окунь
+ragworm,yorsh,Ёрш
+ragworm,sig,Сиг обыкновенный
+ragworm,lesch,Лещ
+ragworm,nalim,Налим
+ragworm,golavl,Голавль
+ragworm,omul_arcticheskiy,Омуль арктический
+ragworm,harius,Хариус
+ragworm,forel_ruchevaya,Форель ручьевая
+ragworm,koryushka,Корюшка
+ragworm,klyuvach_pacificocean,Тихоокеанский клювач
+ragworm,lucian_serebristo-pyatnistiy,Луциан серебристо-пятнистый
+ragworm,skorpena_borodataya,Скорпена бородатая
+ragworm,morskoy_som,Сом морской
+ragworm,morskaya_forel,Форель морская
+ragworm,murena_zvezdchataya,Мурена звёздчатая
+ragworm,pimut,Пимут
+ragworm,somik_kanalniy,Сомик канальный
+crab_meat,stavrida,Ставрида
+crab_meat,klyuvach_pacificocean,Тихоокеанский клювач
+crab_meat,karanks_polosatiy,Каранкс шестиполосый
+crab_meat,kambala,Камбала морская
+crab_meat,piksha,Пикша
+crab_meat,sayda,Сайда
+crab_meat,skumbriya_atlanticheskaya,Скумбрия атлантическая
+crab_meat,merlang,Мерланг
+crab_meat,grupper_leopardoviy_koralloviy,Группер леопардовый коралловый
+crab_meat,treska,Треска
+crab_meat,lavrak,Лаврак
+crab_meat,snuk,Снук
+crab_meat,tatiya_leopardovaya,Татия леопардовая
+crab_meat,torakatum,Торакатум
+crab_meat,gimnotus_ugrevidniy,Гимнотус угревидный
+crab_meat,pimelodus_pyatnistiy,Пимелодус пятнистый
+crab_meat,oskar,Астронотус глазчатый
+crab_meat,okun,Окунь
+crab_meat,bersh,Берш
+crab_meat,nalim,Налим
+crab_meat,sudak,Судак
+crab_meat,schuka,Щука
+scallop_meat,plotva,Плотва
+scallop_meat,karas,Карась
+scallop_meat,gustera,Густера
+scallop_meat,vobla,Вобла
+scallop_meat,okun,Окунь
+scallop_meat,yorsh,Ёрш
+scallop_meat,lin,Линь
+scallop_meat,lesch,Лещ
+scallop_meat,golavl,Голавль
+scallop_meat,yaz,Язь
+scallop_meat,karp,Карп
+scallop_meat,muksun,Муксун
+scallop_meat,bychyok,Бычок-кругляк
+scallop_meat,klyuvach_pacificocean,Тихоокеанский клювач
+scallop_meat,lucian_serebristo-pyatnistiy,Луциан серебристо-пятнистый
+scallop_meat,skorpena_borodataya,Скорпена бородатая
+scallop_meat,karanks_polosatiy,Каранкс шестиполосый
+scallop_meat,barabulka_tropicheskaya,Барабулька тропическая
+scallop_meat,sayda,Сайда
+scallop_meat,morskoy_som,Сом морской
+scallop_meat,merlang,Мерланг
+scallop_meat,treska,Треска
+scallop_meat,kostlyavaya_ryba,Альбула
+scallop_meat,murena_zvezdchataya,Мурена звёздчатая
+squid_strips,stavrida,Ставрида
+squid_strips,bychyok,Бычок-кругляк
+squid_strips,lucian_serebristo-pyatnistiy,Луциан серебристо-пятнистый
+squid_strips,skorpena_borodataya,Скорпена бородатая
+squid_strips,barrakuda_polosataya,Барракуда полосатая
+squid_strips,kambala,Камбала морская
+squid_strips,piksha,Пикша
+squid_strips,morskoy_som,Сом морской
+squid_strips,morskoy_sargan,Сарган морской
+squid_strips,morskaya_forel,Форель морская
+squid_strips,lavrak,Лаврак
+squid_strips,mangroviy_snapper,Луциан мангровый
+squid_strips,murena_zvezdchataya,Мурена звёздчатая
+squid_strips,krylaka_zebrovaya,Крылатка зебровая
+squid_strips,red_seabream,Красный пагр
+squid_strips,spangled_emperor,Летрин звёздчатый
+sardine,koryushka,Корюшка
+sardine,bychyok,Бычок-кругляк
+sardine,klyuvach_pacificocean,Тихоокеанский клювач
+sardine,skorpena_borodataya,Скорпена бородатая
+sardine,sayda,Сайда
+sardine,merlang,Мерланг
+sardine,treska,Треска
+sardine,lavrak,Лаврак
+sardine,murena_zvezdchataya,Мурена звёздчатая
+sardine,red_seabream,Красный пагр
+sardine,spangled_emperor,Летрин звёздчатый
+sardine,mecherot_common,Мечерот обыкновенный
+sardine,piranya_krasnopuzaya,Пиранья краснобрюхая
+sardine,piranya_chernaya,Пиранья чёрная
+sardine,schuchya_cihlida,Щучья цихлида
+sardine,okun,Окунь
+sardine,bersh,Берш
+sardine,nalim,Налим
+sardine,sudak,Судак
+herring_chunks,okun,Окунь
+herring_chunks,rotan,Ротан
+herring_chunks,yorsh,Ёрш
+herring_chunks,bersh,Берш
+herring_chunks,nalim,Налим
+herring_chunks,golavl,Голавль
+herring_chunks,amurskiy_som,Амурский сом
+herring_chunks,sudak,Судак
+herring_chunks,schuka,Щука
+herring_chunks,stavrida,Ставрида
+herring_chunks,koryushka,Корюшка
+herring_chunks,bychyok,Бычок-кругляк
+herring_chunks,klyuvach_pacificocean,Тихоокеанский клювач
+herring_chunks,skorpena_borodataya,Скорпена бородатая
+herring_chunks,barrakuda_polosataya,Барракуда полосатая
+herring_chunks,karanks_polosatiy,Каранкс шестиполосый
+herring_chunks,kambala,Камбала морская
+herring_chunks,piksha,Пикша
+herring_chunks,skumbriya_atlanticheskaya,Скумбрия атлантическая
+herring_chunks,morskoy_som,Сом морской
+herring_chunks,morskoy_sargan,Сарган морской
+herring_chunks,merlang,Мерланг
+herring_chunks,grupper_leopardoviy_koralloviy,Группер леопардовый коралловый
+herring_chunks,morskaya_forel,Форель морская
+herring_chunks,lavrak,Лаврак
+herring_chunks,ispanskaya_makrel,Скумбрия испанская
+herring_chunks,murena_zvezdchataya,Мурена звёздчатая
+herring_chunks,okun_malorotiy,Окунь малоротый
+herring_chunks,sudak_svetlopery,Судак светлопёрый
+herring_chunks,chub_mackerel,Японская скумбрия
+herring_chunks,red_seabream,Красный пагр
+herring_chunks,japanese_cutlassfish,Японская сабля-рыба
+herring_chunks,mecherot_common,Мечерот обыкновенный
+herring_chunks,bikuda,Бикуда
+herring_chunks,schuchya_cihlida,Щучья цихлида
+mackerel_chunks,stavrida,Ставрида
+mackerel_chunks,bychyok,Бычок-кругляк
+mackerel_chunks,klyuvach_pacificocean,Тихоокеанский клювач
+mackerel_chunks,lucian_serebristo-pyatnistiy,Луциан серебристо-пятнистый
+mackerel_chunks,skorpena_borodataya,Скорпена бородатая
+mackerel_chunks,barrakuda_polosataya,Барракуда полосатая
+mackerel_chunks,karanks_polosatiy,Каранкс шестиполосый
+mackerel_chunks,kambala,Камбала морская
+mackerel_chunks,piksha,Пикша
+mackerel_chunks,sayda,Сайда
+mackerel_chunks,skumbriya_atlanticheskaya,Скумбрия атлантическая
+mackerel_chunks,morskoy_som,Сом морской
+mackerel_chunks,morskoy_sargan,Сарган морской
+mackerel_chunks,merlang,Мерланг
+mackerel_chunks,grupper_leopardoviy_koralloviy,Группер леопардовый коралловый
+mackerel_chunks,treska,Треска
+mackerel_chunks,morskaya_forel,Форель морская
+mackerel_chunks,lavrak,Лаврак
+mackerel_chunks,mangroviy_snapper,Луциан мангровый
+mackerel_chunks,ispanskaya_makrel,Скумбрия испанская
+mackerel_chunks,murena_zvezdchataya,Мурена звёздчатая
+mackerel_chunks,krylaka_zebrovaya,Крылатка зебровая
+mackerel_chunks,chub_mackerel,Японская скумбрия
+mackerel_chunks,red_seabream,Красный пагр
+mackerel_chunks,japanese_cutlassfish,Японская сабля-рыба
+mackerel_chunks,spangled_emperor,Летрин звёздчатый
+mackerel_chunks,mecherot_common,Мечерот обыкновенный
+mackerel_chunks,piranya_krasnopuzaya,Пиранья краснобрюхая
+mackerel_chunks,bikuda,Бикуда
+mackerel_chunks,schuchya_cihlida,Щучья цихлида
+mackerel_chunks,okun,Окунь
+mackerel_chunks,bersh,Берш
+mackerel_chunks,nalim,Налим
+mackerel_chunks,sudak,Судак
+mackerel_chunks,schuka,Щука
+eel_strips,okun,Окунь
+eel_strips,bersh,Берш
+eel_strips,nalim,Налим
+eel_strips,golavl,Голавль
+eel_strips,sudak,Судак
+eel_strips,stavrida,Ставрида
+eel_strips,bychyok,Бычок-кругляк
+eel_strips,klyuvach_pacificocean,Тихоокеанский клювач
+eel_strips,lucian_serebristo-pyatnistiy,Луциан серебристо-пятнистый
+eel_strips,skorpena_borodataya,Скорпена бородатая
+eel_strips,karanks_polosatiy,Каранкс шестиполосый
+eel_strips,sayda,Сайда
+eel_strips,skumbriya_atlanticheskaya,Скумбрия атлантическая
+eel_strips,merlang,Мерланг
+eel_strips,grupper_leopardoviy_koralloviy,Группер леопардовый коралловый
+eel_strips,treska,Треска
+eel_strips,morskaya_forel,Форель морская
+eel_strips,dorado,Дорадо
+eel_strips,vahu,Ваху
+eel_strips,mangroviy_snapper,Луциан мангровый
+eel_strips,ispanskaya_makrel,Скумбрия испанская
+eel_strips,murena_zvezdchataya,Мурена звёздчатая
+eel_strips,chub_mackerel,Японская скумбрия
+eel_strips,mecherot_common,Мечерот обыкновенный
+eel_strips,piranya_krasnopuzaya,Пиранья краснобрюхая
+eel_strips,piranya_chernaya,Пиранья чёрная
+eel_strips,schuchya_cihlida,Щучья цихлида
+ballyhoo,stavrida,Ставрида
+ballyhoo,lucian_serebristo-pyatnistiy,Луциан серебристо-пятнистый
+ballyhoo,karanks_polosatiy,Каранкс шестиполосый
+ballyhoo,skumbriya_atlanticheskaya,Скумбрия атлантическая
+ballyhoo,morskoy_sargan,Сарган морской
+ballyhoo,grupper_leopardoviy_koralloviy,Группер леопардовый коралловый
+ballyhoo,igloryl-aguhon,Иглорыл-агухон
+ballyhoo,akula_rifovaya_chernoperaya,Акула рифовая чёрнопёрая
+ballyhoo,lavrak,Лаврак
+ballyhoo,albakor,Альбакор
+ballyhoo,snuk,Снук
+ballyhoo,mangroviy_snapper,Луциан мангровый
+ballyhoo,ryba-fleita,Рыба-флейта
+ballyhoo,chub_mackerel,Японская скумбрия
+ballyhoo,japanese_cutlassfish,Японская сабля-рыба
+ballyhoo,mecherot_common,Мечерот обыкновенный
+ballyhoo,piranya_krasnopuzaya,Пиранья краснобрюхая
+ballyhoo,bikuda,Бикуда
+ballyhoo,piranya_chernaya,Пиранья чёрная
+ballyhoo,schuchya_cihlida,Щучья цихлида
+octopus_tentacles,stavrida,Ставрида
+octopus_tentacles,bychyok,Бычок-кругляк
+octopus_tentacles,klyuvach_pacificocean,Тихоокеанский клювач
+octopus_tentacles,lucian_serebristo-pyatnistiy,Луциан серебристо-пятнистый
+octopus_tentacles,skorpena_borodataya,Скорпена бородатая
+octopus_tentacles,karanks_polosatiy,Каранкс шестиполосый
+octopus_tentacles,kambala,Камбала морская
+octopus_tentacles,piksha,Пикша
+octopus_tentacles,sayda,Сайда
+octopus_tentacles,skumbriya_atlanticheskaya,Скумбрия атлантическая
+octopus_tentacles,morskoy_som,Сом морской
+octopus_tentacles,merlang,Мерланг
+octopus_tentacles,grupper_leopardoviy_koralloviy,Группер леопардовый коралловый
+octopus_tentacles,akula_rifovaya_chernoperaya,Акула рифовая чёрнопёрая
+octopus_tentacles,treska,Треска
+octopus_tentacles,lavrak,Лаврак
+octopus_tentacles,dorado,Дорадо
+octopus_tentacles,albakor,Альбакор
+octopus_tentacles,mangroviy_snapper,Луциан мангровый
+octopus_tentacles,ispanskaya_makrel,Скумбрия испанская
+octopus_tentacles,spinorog_titan,Спинорог-титан
+octopus_tentacles,krylaka_zebrovaya,Крылатка зебровая
+octopus_tentacles,chub_mackerel,Японская скумбрия
+octopus_tentacles,red_seabream,Красный пагр
+octopus_tentacles,moon_wrasse,Талассома лунная
+octopus_tentacles,longspine_porcupinefish,Рыба-ёж длинноиглая
+octopus_tentacles,spangled_emperor,Летрин звёздчатый

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Warm only this revision's public RiverKing JS/CSS. No network by default."""
+"""Warm only this revision's public RiverKing JS/CSS and one bounded fishing sound file. No network by default."""
 import argparse
 import hashlib
 import json
@@ -15,7 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 WEB = 'src/main/resources/webapp'
 MANIFEST = ROOT / 'src/main/web-build/artifact-checksums.txt'
-BUNDLE = re.compile(r'/app/bundles/(game|vendor|theme)-([a-f0-9]{16})\.(js|css)\Z')
+BUNDLE = re.compile(r'/app/bundles/(game|vendor|theme|fishing)-([a-f0-9]{16})\.(js|css|mp3)\Z')
 MAX_BYTES = 1024 * 1024
 TIMEOUT = 6
 
@@ -36,13 +36,15 @@ class BundleLinks(HTMLParser):
         value = attrs.get('src') if tag == 'script' else (
             attrs.get('href') if tag == 'link' and attrs.get('rel') == 'stylesheet' else None
         )
+        if tag == 'meta' and attrs.get('name') == 'rk-fishing-audio':
+            value = attrs.get('content')
         if not value or not value.startswith('/app/bundles/'):
             return
         match = BUNDLE.fullmatch(value)
         if not match:
             raise ValueError('unexpected bundle URL in app shell')
         kind, _, suffix = match.groups()
-        if kind in self.paths or suffix != ('css' if kind == 'theme' else 'js'):
+        if kind in self.paths or suffix != {'theme': 'css', 'fishing': 'mp3'}.get(kind, 'js'):
             raise ValueError('duplicate or unexpected bundle type')
         self.paths[kind] = value
 
@@ -59,14 +61,15 @@ def release():
     if digest(shell) != expected:
         raise ValueError('local HTML does not match release manifest')
     links = BundleLinks(shell).paths
-    if set(links) != {'game', 'theme', 'vendor'}:
-        raise ValueError('expected three public release bundles')
+    if set(links) != {'game', 'theme', 'vendor', 'fishing'}:
+        raise ValueError('expected three public release bundles and one sound file')
     files = {}
     for url in links.values():
         source = WEB + url.removeprefix('/app')
         value = sums[source]
         payload = (ROOT / source).read_bytes()
-        if len(payload) > MAX_BYTES or digest(payload) != value or not value.startswith(BUNDLE.fullmatch(url)[2]):
+        limit = 40 * 1024 if url.endswith('.mp3') else MAX_BYTES
+        if len(payload) > limit or digest(payload) != value or not value.startswith(BUNDLE.fullmatch(url)[2]):
             raise ValueError('local bundle does not match checksum/size')
         files[url] = value
     return expected, files

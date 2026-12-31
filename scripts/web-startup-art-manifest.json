@@ -47,6 +47,12 @@
     "webp_sha256": "cdccdc85d463a1d4caf161c160129442e4b98c4310c649a10966854832e26007",
     "bytes": 109536
   },
+  "backgrounds/lotus_lake.png": {
+    "webp": "web-startup/backgrounds/lotus_lake-8386c1641243.webp",
+    "png_sha256": "9964b830ac476380e2639f917245aa8b6da058b058afa85296039fef110fff98",
+    "webp_sha256": "8386c164124354affa75532aba0b3266ea6c7cbb2f4b5f51fd46ac7393142254",
+    "bytes": 140002
+  },
   "backgrounds/mangroves.png": {
     "webp": "web-startup/backgrounds/mangroves-7d6f41561aee.webp",
     "png_sha256": "c29d452097cf5948d148f36738756fd32a018c4ccd37cd3a99fe599ca9274c5c",

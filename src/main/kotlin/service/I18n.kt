@@ -8,6 +8,27 @@ object I18n {
             .bufferedReader().use { Json.decodeFromString<Map<String, String>>(it.readText()) }
     }
     private val fish = mapOf(
+        "Рыбка золотая (Обыкновенная)" to "Common Goldfish",
+        "Рыбка золотая (Шубункин лондонский)" to "London Shubunkin",
+        "Рыбка золотая (Шубункин бристольский)" to "Bristol Shubunkin",
+        "Рыбка золотая (Комета)" to "Comet",
+        "Рыбка золотая (Дзикин)" to "Jikin",
+        "Рыбка золотая (Вакин)" to "Wakin",
+        "Рыбка золотая (Веерохвост)" to "Fantail",
+        "Рыбка золотая (Жемчужинка)" to "Pearlscale",
+        "Рыбка золотая (Рюкин)" to "Ryukin",
+        "Рыбка золотая (Вуалехвост)" to "Veiltail",
+        "Рыбка золотая (Телескоп чёрный)" to "Moor",
+        "Рыбка золотая (Телескоп)" to "Globe-Eye",
+        "Рыбка золотая (Бабочка)" to "Butterfly",
+        "Рыбка золотая (Оранда)" to "Oranda",
+        "Рыбка золотая (Красная шапочка)" to "Redcap",
+        "Рыбка золотая (Тосакин)" to "Tosakin",
+        "Рыбка золотая (Львиноголовка)" to "Lionhead",
+        "Рыбка золотая (Ранчу)" to "Ranchu",
+        "Рыбка золотая (Водяные глазки)" to "Bubble-Eye",
+        "Рыбка золотая (Звездочёт)" to "Celestial",
+        "Рыбка золотая (Помпон)" to "Pom-Pon",
         "Плотва" to "Roach",
         "Окунь" to "Perch",
         "Карась" to "Crucian Carp",
@@ -305,6 +326,7 @@ object I18n {
         "Озеро" to "Lake",
         "Болото" to "Swamp",
         "Горная река" to "Mountain River",
+        "Озеро лотосов" to "Lotus Lake",
         "Водохранилище" to "Reservoir",
         "Дельта реки" to "River Delta",
         "Прибрежье моря" to "Sea Coast",
@@ -388,6 +410,20 @@ object I18n {
     )
 
     private val texts = mapOf(
+        "Базовые · кукуруза и червь" to "Basic · Corn and Worms",
+        "Базовые · мидия и нарезка" to "Basic · Mussels and Cut Fish",
+        "Крафтовые · пресноводные" to "Crafted · Freshwater",
+        "Крафтовые · морские" to "Crafted · Saltwater",
+        "Пресноводное ассорти S" to "Freshwater Mix S",
+        "Пресноводное ассорти M" to "Freshwater Mix M",
+        "Пресноводное ассорти L" to "Freshwater Mix L",
+        "Морское ассорти S" to "Saltwater Mix S",
+        "Морское ассорти M" to "Saltwater Mix M",
+        "Морское ассорти L" to "Saltwater Mix L",
+        "Запас дождевых червей" to "Earthworm Refill",
+        "Запас рыбной нарезки" to "Cut Fish Refill",
+        "Автоматические забросы и вываживание на месяц. Возможны забросы без поклёвки." to
+            "Automatic casting and reeling for one month. Some casts may get no bites.",
         "Пресные простые" to "Freshwater Basics",
         "Морские простые" to "Saltwater Basics",
         "Пресные улучшенные" to "Freshwater Advanced",
@@ -507,6 +543,7 @@ object I18n {
         }
     }
     fun lure(name: String, lang: String): String {
+        BaitResolver.catalogBait(name)?.let { return if (lang == "en") it.en.name else it.ru.name }
         val texts = lures[name]
         return when {
             texts == null -> if (lang == "en") oldLureName(name) else name
@@ -528,6 +565,7 @@ object I18n {
     }
 
     fun lureDescription(name: String, lang: String): String {
+        BaitResolver.catalogBait(name)?.let { return if (lang == "en") it.en.guide else it.ru.guide }
         val texts = lures[name] ?: return ""
         return if (lang == "ru") texts.ruDescription else texts.enDescription
     }

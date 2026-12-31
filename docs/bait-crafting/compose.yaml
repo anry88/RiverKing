@@ -1,0 +1,53 @@
+name: riverking-bait-test
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: riverking_bait_test
+      POSTGRES_USER: bait_test
+      POSTGRES_PASSWORD: ${TEST_DB_PASSWORD:?required}
+    networks: [db]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h localhost -U bait_test -d riverking_bait_test"]
+      interval: 4s
+      timeout: 3s
+      retries: 20
+  app:
+    image: ${TEST_RUNTIME_IMAGE:?required}
+    pull_policy: never
+    restart: unless-stopped
+    depends_on:
+      postgres: {condition: service_healthy}
+    environment:
+      PORT: "5005"
+      JAVA_OPTS: "-Xms128m -Xmx768m"
+      CONFIG_PATH: /config/config.properties
+      DATABASE_URL: jdbc:postgresql://postgres:5432/riverking_bait_test
+      DATABASE_USER: bait_test
+      DATABASE_PASSWORD: ${TEST_DB_PASSWORD:?required}
+      BAIT_TESTER_IDS: ${BAIT_TESTER_IDS:?required}
+      BAIT_CATALOG_ENABLED: "true"
+      BAIT_FISHING_ENABLED: "true"
+    networks: [db, web]
+    volumes:
+      - ./riverking-all.jar:/app/riverking-all.jar:ro
+      - ./config.properties:/config/config.properties:ro
+      - state:/data
+  tunnel:
+    profiles: [public]
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run --token-file /run/secrets/tunnel
+    restart: unless-stopped
+    networks: [web]
+    volumes:
+      - ./tunnel.token:/run/secrets/tunnel:ro
+networks:
+  db:
+    internal: true
+  web:
+volumes:
+  pgdata:
+  state:

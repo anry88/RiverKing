@@ -174,13 +174,15 @@
     } catch (err) {
       console.warn('browser fetch preparation failed', err);
     }
+    const release = requestUrl.includes('/api/') && !requestUrl.includes('/api/assets/')
+      ? window.fishingAudio?.foreground() : undefined;
     return nativeFetch(input, nextInit).then(response => {
       if (browserMode && response.status === 401 && !/\/api\/browser\/auth\//.test(requestUrl)) {
         setSession(null);
         window.dispatchEvent(new CustomEvent('rk-browser-session-expired'));
       }
       return response;
-    });
+    }).finally(release);
   };
 
   window.RK_BROWSER = Object.freeze({

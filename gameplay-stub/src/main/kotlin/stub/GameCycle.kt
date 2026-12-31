@@ -11,14 +11,14 @@ private val baitPacksByPriority = listOf(
 
 class GameCycle(
     private val api: GameApi,
+    private val recipes: RecipeCache = RecipeCache(),
     private val chooseLure: (List<JsonObject>) -> JsonObject = { it.random() },
 ) {
-    enum class Result { CAUGHT, ESCAPED, BUSY, NO_BAIT }
+    enum class Result { CAUGHT, ESCAPED, BUSY, NO_BAIT, NO_BITE, CANCELLED }
 
     suspend fun run(): Result = try {
         joinClubIfNeeded()
-        claimRewards()
-        var profile = api.get("/api/me").jsonObject
+        var profile = claimRewards()
         val locations = profile.items("locations")
         val index = locations.indexOfFirst { it.long("id") == profile.long("locationId") }
         val first = locations.first { it.bool("unlocked") }
@@ -34,7 +34,14 @@ class GameCycle(
             fallback
         }
         if (!prepareBait(profile, location)) Result.NO_BAIT
-        else if (api.post("/api/bot/cast").jsonObject.bool("caught")) Result.CAUGHT else Result.ESCAPED
+        else {
+            val cast = api.post("/api/bot/cast").jsonObject
+            when (cast["outcome"]?.jsonPrimitive?.contentOrNull) {
+                "NO_BITE" -> Result.NO_BITE
+                "CANCELLED" -> Result.CANCELLED
+                else -> if (cast.bool("caught")) Result.CAUGHT else Result.ESCAPED
+            }
+        }
     } catch (e: ApiError) {
         if (e.code == "casting") Result.BUSY else throw e
     }
@@ -52,44 +59,52 @@ class GameCycle(
         }
     }
 
-    private suspend fun claimRewards() {
+    private suspend fun claimRewards(): JsonObject {
         for (prize in api.get("/api/prizes").jsonArray) api.post("/api/prizes/${prize.jsonObject.long("id")}/claim")
         if (api.get("/api/referrals/rewards").jsonArray.isNotEmpty()) api.post("/api/referrals/rewards/claim")
-        if (api.get("/api/me").jsonObject.bool("dailyAvailable")) api.post("/api/daily")
         api.get("/api/quests")
         for (achievement in api.get("/api/achievements").jsonArray.map { it.jsonObject }.filter { it.bool("claimable") }) {
             api.post("/api/achievements/${achievement.string("code")}/claim")
         }
+        val profile = api.get("/api/me").jsonObject
+        if (!profile.bool("dailyAvailable")) return profile
+        api.post("/api/daily")
+        return api.get("/api/me").jsonObject
     }
 
     private suspend fun prepareBait(profile: JsonObject, location: JsonObject): Boolean {
-        val allowed = if (location.bool("isEvent")) null else {
+        val planned = profile["capabilities"]?.jsonObject?.bool("serverBites") == true
+        val allowed = if (planned || location.bool("isEvent")) null else {
             val guide = api.get("/api/guide").jsonObject
             guide.items("fish").filter { fish -> fish["locationIds"]!!.jsonArray.any { it.jsonPrimitive.long == location.long("id") } }
                 .flatMap { it["lures"]!!.jsonArray.map { name -> name.jsonPrimitive.content } }.toSet()
         }
-        fun compatible(lure: JsonObject) = allowed == null ||
-            (lure["displayName"] ?: lure["name"])?.jsonPrimitive?.content in allowed
-        val currentId = profile["currentLureId"]?.jsonPrimitive?.longOrNull
-        val available = profile.items("lures").filter { it.long("qty") > 0 && compatible(it) }
-        val owned = if (available.isNotEmpty()) {
-            chooseLure(available)
-        } else {
+        fun available(lures: List<JsonObject>) = lures.filter { lure ->
+            lure.long("qty") > 0 && (allowed == null || (lure["displayName"] ?: lure["name"])?.jsonPrimitive?.content in allowed)
+        }
+
+        val decision = if (planned) recipes.prepare(api, profile) else null
+        var currentId = profile["currentLureId"]?.jsonPrimitive?.longOrNull
+        var candidates = available(decision?.lures ?: profile.items("lures"))
+        if (decision?.canBuy ?: candidates.isEmpty()) {
             val packs = api.get("/api/shop").jsonArray.flatMap { it.jsonObject.items("packs") }
                 .associateBy { it.string("id") }
             val balance = profile.long("coins")
             val pack = baitPacksByPriority.asSequence().mapNotNull(packs::get).firstOrNull { pack ->
                 val price = pack["coinPrice"]?.jsonPrimitive?.longOrNull ?: return@firstOrNull false
-                price <= balance && pack.items("items").any { item ->
+                price in 1..balance && pack.items("items").any { item ->
                     item.long("qty") > 0 && (allowed == null || item.string("name") in allowed)
                 }
-            } ?: return false
-            val purchase = api.post("/api/shop/${pack.string("id")}/coins").jsonObject
-            val availableAfterPurchase = purchase.items("lures").filter { it.long("qty") > 0 && compatible(it) }
-            if (availableAfterPurchase.isEmpty()) return false
-            chooseLure(availableAfterPurchase)
+            }
+            if (pack != null) {
+                val purchase = api.post("/api/shop/${pack.string("id")}/coins").jsonObject
+                candidates = available(purchase.items("lures"))
+                if ("currentLureId" in purchase) currentId = purchase["currentLureId"]?.jsonPrimitive?.longOrNull
+            }
         }
-        if (owned.long("id") != currentId) api.post("/api/lure/${owned.long("id")}")
+        if (candidates.isEmpty()) return false
+        val chosen = chooseLure(candidates).long("id")
+        if (chosen != currentId) api.post("/api/lure/$chosen")
         return true
     }
 }

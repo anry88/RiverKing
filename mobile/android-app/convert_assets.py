@@ -15,6 +15,8 @@ CONVERSION_CONFIG = {
     "fish": {"quality": 80},
     "shop": {"quality": 80},
     "baits": {"quality": 80},
+    "hook-baits": {"quality": 80},
+    "keepnet": {"quality": 80},
     # Achievement badges are UI-sized icons with hard edges and transparency.
     "achievements": {"lossless": True},
 }
