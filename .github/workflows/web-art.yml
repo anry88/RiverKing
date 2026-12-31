@@ -6,6 +6,10 @@ on:
       - '.github/workflows/web-art.yml'
       - 'scripts/*web*art*'
       - 'src/main/resources/webapp/assets/**'
+      - 'src/main/resources/bait-catalog-v1.json'
+      - 'mobile/android-app/app/src/main/assets/baits/**'
+      - 'mobile/android-app/app/src/main/assets/hook-baits/**'
+      - 'mobile/android-app/app/src/main/assets/keepnet/**'
       - 'src/main/resources/webapp/scripts/shared.js'
   push:
     branches: [develop]
@@ -13,6 +17,10 @@ on:
       - '.github/workflows/web-art.yml'
       - 'scripts/*web*art*'
       - 'src/main/resources/webapp/assets/**'
+      - 'src/main/resources/bait-catalog-v1.json'
+      - 'mobile/android-app/app/src/main/assets/baits/**'
+      - 'mobile/android-app/app/src/main/assets/hook-baits/**'
+      - 'mobile/android-app/app/src/main/assets/keepnet/**'
       - 'src/main/resources/webapp/scripts/shared.js'
 
 permissions:

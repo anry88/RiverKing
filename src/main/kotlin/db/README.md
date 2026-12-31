@@ -1,5 +1,11 @@
 # `db` package
 
+- [RIV-39](../../../../docs/bait-crafting/cutover.md) runs BaitCutover offline on a restored PostgreSQL database. Keep all writers stopped until acceptance. Application startup never converts balances.
+
+- [RIV-33](../../../../docs/bait-crafting/keepnet.md) stores catch credits in KeepnetCatchCredits and current units in KeepnetInventory. Keep cast IDs unique even after receipt cleanup.
+- For [RIV-32](../../../../docs/bait-crafting/cast-plan.md), update BaitActiveCasts, inventory, user state and durable receipts together under the player lock. An empty cast is never refunded.
+- **BaitTables.kt, BaitCatalog.kt and BaitCastStore.kt** define the isolated versioned bait schema, validate the seed, resolve stable pool links and store unrevealed cast results. See [RIV-31](../../../../docs/bait-crafting/catalog-schema.md) for the flag, generation, migration tests and rollback.
+
 The data layer defines Exposed tables and handles connection initialization.
 
 - **`Tables.kt`** — contains table definitions (`Users`, `AuthIdentities`, `PasswordCredentials`, `AuthSessions`, `BrowserSessions`, `Lures`, `Rods`, `Locations`, `Catches`, `Tournaments`, `SpecialEvents`, `SpecialEventFish`, `SpecialEventUserProgress`, `SpecialEventClubProgress`, `SpecialEventCatches`, `SpecialEventPrizes`, `Payments`, `Achievements`, `QuestProgress`, `Clubs`, `ClubMembers`, `ClubChatMessages`, `ClubWeeklyContributions`, `ClubWeeklyRewards`, `ClubQuestProgress`, `ClubQuestRewardRecipients`, etc.). `Locations.cast_zone_json` stores optional polygon cast zones for regular and event locations. `Users.tg_id` is now a nullable legacy link for Telegram, while auth providers live in the dedicated auth tables.

@@ -1,0 +1,1009 @@
+{
+  "references": {
+    "arctic": "https://www.adfg.alaska.gov/index.cfm?adfg=ArcticChar.printerfriendly",
+    "beluga": "https://animaldiversity.org/accounts/Huso_huso/",
+    "bill": "https://www.fisheries.noaa.gov/species/pacific-blue-marlin",
+    "black": "https://nas.er.usgs.gov/queries/factsheet.aspx?speciesid=573",
+    "blue": "https://www.fisheries.noaa.gov/alaska/population-assessments/pacific-ocean-perch-research-alaska",
+    "burb": "https://www.mass.gov/info-details/burbot",
+    "butterfly": "https://pubmed.ncbi.nlm.nih.gov/23557298/",
+    "carp": "https://www.fao.org/fishery/culturedspecies/cyprinus_carpio/en",
+    "cat": "https://www.biotaneotropica.org.br/BN/article/view/653",
+    "catfishEU": "https://lifepredator.eu/wp-content/uploads/2023/10/2009_Caroletal_Grwothdiet_Sglanis_Catalanreservois.pdf#page=10",
+    "clean": "https://www.nature.com/articles/19443",
+    "discus": "https://www.scielo.br/j/ni/a/qSgYmZ78qn9yntP9szDDbWC/",
+    "filter": "https://www.fisheries.noaa.gov/species/pacific-sardine",
+    "grouper": "https://myfwc.com/fishing/saltwater/recreational/goliath/",
+    "hammer": "https://www.floridamuseum.ufl.edu/discover-fish/species-profiles/great-hammerhead/",
+    "koi": "https://nas.er.usgs.gov/Queries/FactSheet.aspx?SpeciesID=3294",
+    "lamp2": "https://www.fws.gov/species/pacific-lamprey-entosphenus-tridentatus",
+    "mandarin": "https://seagrant.oregonstate.edu/sites/seagrant.oregonstate.edu/files/h-16-002_species_id_cards_a-esg-07_1.pdf#page=1",
+    "moray": "https://www.floridamuseum.ufl.edu/discover-fish/species-profiles/green-moray/",
+    "mullet": "https://myfwc.com/wildlifehabitats/profiles/saltwater/mullet/white-mullet/",
+    "oar": "https://australian.museum/learn/animals/fishes/oarfish-regalecus-glesne/",
+    "paddle2": "https://www.nationalgeographic.com/animals/fish/facts/chinese-paddlefish",
+    "pike": "https://www.nps.gov/miss/learn/nature/northern-pike.htm",
+    "pir": "https://www.seriouslyfish.com/species/pygocentrus-nattereri",
+    "pro": "https://onlinelibrary.wiley.com/doi/abs/10.1111/j.1095-8649.1998.tb00961.x",
+    "puffer": "https://www.floridamuseum.ufl.edu/discover-fish/species-profiles/balloonfish/",
+    "rays": "https://pubmed.ncbi.nlm.nih.gov/20231973/",
+    "reef": "https://www.aims.gov.au/information-centre/news-and-stories/when-reefs-decline-parrotfish-thrive",
+    "seaHorse": "https://rsnz.onlinelibrary.wiley.com/doi/abs/10.1080/00288330.2002.9517121",
+    "shark": "https://www.fisheries.noaa.gov/species/pacific-shortfin-mako-shark",
+    "silver": "https://pubs.usgs.gov/fs/2022/3012/fs20223012.pdf#page=2",
+    "sponges": "https://aquarium.org/animals/emperor-angelfish/",
+    "sun": "https://pubmed.ncbi.nlm.nih.gov/27373803/",
+    "trig": "https://marinewaters.fish.wa.gov.au/resource/humphead-maori-wrasse/",
+    "whitefish": "https://www.fws.gov/sites/default/files/documents/d_2012_04_revised.pdf#page=47",
+    "tropic": "https://www.scielo.br/scielo.php?pid=S0044-59672004000100009&script=sci_arttext",
+    "tropical": "https://www.ni.bio.br/wp-content/uploads/2024/06/Trophic-ecology-of-Arapaima-in-Guyana.pdf#page=2",
+    "anchovy": "https://www.fisheries.noaa.gov/species/northern-anchovy",
+    "goby": "https://pubs.usgs.gov/publication/1001024",
+    "mackerel": "https://www.fisheries.noaa.gov/species/atlantic-mackerel",
+    "striped": "https://myfwc.com/wildlifehabitats/profiles/saltwater/barracuda/",
+    "dorado": "https://www.fisheries.noaa.gov/species/pacific-mahimahi",
+    "moontuna": "https://www.fisheries.noaa.gov/species/pacific-yellowfin-tuna"
+  },
+  "profiles": {
+    "ambush": {
+      "tags": [
+        "fish",
+        "ambush"
+      ],
+      "sources": [
+        "tropical",
+        "pike"
+      ],
+      "ru": "Поджидает мелкую рыбу у укрытия и бросается на неё с близкого расстояния.",
+      "en": "Waits near cover for small fish and strikes at close range."
+    },
+    "arctic": {
+      "tags": [
+        "cold",
+        "crustaceans",
+        "fish"
+      ],
+      "sources": [
+        "arctic"
+      ],
+      "ru": "В холодной воде ищет бокоплавов и молодь рыб. Крупные особи чаще охотятся на рыбу.",
+      "en": "Hunts amphipods and fry in cold water. Larger individuals take fish more often."
+    },
+    "barracuda": {
+      "tags": [
+        "fish",
+        "pursuit",
+        "surface"
+      ],
+      "sources": [
+        "striped"
+      ],
+      "ru": "Бросается за узкими серебристыми рыбками. Быстро замечает блеск кожицы при движении.",
+      "en": "Chases slender silver fish and notices the flash of moving scales."
+    },
+    "beluga": {
+      "tags": [
+        "fish",
+        "bottom"
+      ],
+      "sources": [
+        "beluga"
+      ],
+      "ru": "Крупная белуга охотится на рыбу у дна. Для неё подходит целая рыбка или крупная нарезка.",
+      "en": "Large beluga sturgeon hunt fish near the bottom. Try a whole baitfish or large pieces."
+    },
+    "billfish": {
+      "tags": [
+        "fish",
+        "surface",
+        "pursuit"
+      ],
+      "sources": [
+        "bill",
+        "ballyhoo"
+      ],
+      "ru": "В верхних слоях океана преследует целые стаи рыб. Подойдёт вытянутая рыбка на проводке.",
+      "en": "Pursues schools of fish near the ocean surface. Try trolling a slender baitfish."
+    },
+    "bream": {
+      "tags": [
+        "bottom",
+        "molluscs",
+        "insects"
+      ],
+      "sources": [
+        "bream"
+      ],
+      "ru": "Просеивает ил в поисках личинок и мелких моллюсков. Подбирает осевшие крошки.",
+      "en": "Sifts silt for larvae and small molluscs and picks up settled crumbs."
+    },
+    "burbot": {
+      "tags": [
+        "cold",
+        "bottom",
+        "fish",
+        "crustaceans"
+      ],
+      "sources": [
+        "burb"
+      ],
+      "ru": "В холодной воде обследует каменистое дно в поисках раков и мелкой рыбы.",
+      "en": "Patrols rocky bottoms in cold water for crayfish and small fish."
+    },
+    "carp": {
+      "tags": [
+        "bottom",
+        "seeds",
+        "omnivore"
+      ],
+      "sources": [
+        "carp",
+        "corn",
+        "boilies"
+      ],
+      "ru": "Перебирает губами донный грунт, выбирая семена, личинок и моллюсков. Находит корм по запаху.",
+      "en": "Sifts bottom sediment with its lips for seeds, larvae and molluscs and follows food scents."
+    },
+    "catbottom": {
+      "tags": [
+        "bottom",
+        "insects",
+        "scavenger",
+        "worms"
+      ],
+      "sources": [
+        "catfish"
+      ],
+      "ru": "Усами нащупывает на дне червей, личинок и кусочки животного корма.",
+      "en": "Uses its barbels to locate worms, larvae and scraps of animal food on the bottom."
+    },
+    "catsea": {
+      "tags": [
+        "bottom",
+        "fish",
+        "crustaceans"
+      ],
+      "sources": [
+        "snook"
+      ],
+      "ru": "Разыскивает на дне креветок и крабов, подбирает пахнущие рыбой кусочки.",
+      "en": "Searches the bottom for shrimp and crabs and picks up scented fish scraps."
+    },
+    "chase": {
+      "tags": [
+        "fish",
+        "pursuit"
+      ],
+      "sources": [
+        "pike"
+      ],
+      "ru": "Преследует стайки мелкой рыбы. Чаще бросается за рыбкой, которая отбилась от стаи.",
+      "en": "Chases small schooling fish and singles out stragglers."
+    },
+    "chub": {
+      "tags": [
+        "current",
+        "insects",
+        "omnivore"
+      ],
+      "sources": [
+        "missouri"
+      ],
+      "ru": "На течении подхватывает насекомых и другой сносимый водой корм, у дна ищет червей.",
+      "en": "Catches insects and other drifting food in the current and searches the bottom for worms."
+    },
+    "cichlid": {
+      "tags": [
+        "insects",
+        "plants",
+        "crustaceans"
+      ],
+      "sources": [
+        "discus"
+      ],
+      "ru": "Среди листьев ищет мелких беспозвоночных, подбирает частицы растительного корма.",
+      "en": "Picks small invertebrates and bits of plant matter from among leaves."
+    },
+    "cleaner": {
+      "tags": [
+        "reef",
+        "parasites",
+        "micro"
+      ],
+      "sources": [
+        "clean"
+      ],
+      "ru": "Снимает с других рыб мелких паразитов. Подойдут крошечные подвижные рачки.",
+      "en": "Picks tiny parasites off other fish. Try minute, moving crustaceans."
+    },
+    "coarse": {
+      "tags": [
+        "bottom",
+        "seeds",
+        "omnivore"
+      ],
+      "sources": [
+        "carp",
+        "corn"
+      ],
+      "ru": "Роется в мягком грунте в поисках семян, червей и мелких личинок.",
+      "en": "Roots through soft sediment for seeds, worms and small larvae."
+    },
+    "cod": {
+      "tags": [
+        "cold",
+        "bottom",
+        "fish"
+      ],
+      "sources": [
+        "cocktail"
+      ],
+      "ru": "У холодного морского дна охотится на рыбу, рачков и червей.",
+      "en": "Hunts fish, crustaceans and worms near the cold seabed."
+    },
+    "coral": {
+      "tags": [
+        "reef",
+        "polyps",
+        "micro"
+      ],
+      "sources": [
+        "butterfly"
+      ],
+      "ru": "Выклёвывает мелких беспозвоночных среди кораллов. В рацион могут входить и полипы.",
+      "en": "Picks tiny invertebrates from corals and may also take polyps."
+    },
+    "deep": {
+      "tags": [
+        "cold",
+        "crustaceans",
+        "fish"
+      ],
+      "sources": [
+        "blue"
+      ],
+      "ru": "В толще воды у глубоких склонов охотится на рачков и небольшую рыбу.",
+      "en": "Hunts crustaceans and small fish in the water above deep slopes."
+    },
+    "detritus": {
+      "tags": [
+        "bottom",
+        "detritus",
+        "algae"
+      ],
+      "sources": [
+        "pro"
+      ],
+      "ru": "Со дна собирает органические частицы и водоросли вместе с тонким слоем ила.",
+      "en": "Collects organic particles and algae with a thin layer of bottom silt."
+    },
+    "discus": {
+      "tags": [
+        "algae",
+        "detritus",
+        "insects"
+      ],
+      "sources": [
+        "discus"
+      ],
+      "ru": "Снимает с затопленных веток мягкий налёт, в котором встречаются мелкие беспозвоночные.",
+      "en": "Grazes biofilm and the tiny invertebrates living on submerged branches."
+    },
+    "drift": {
+      "tags": [
+        "current",
+        "insects"
+      ],
+      "sources": [
+        "trout"
+      ],
+      "ru": "На границе струи ловит сносимых течением насекомых и их личинок.",
+      "en": "Takes insects and larvae drifting along the edge of the current."
+    },
+    "eel": {
+      "tags": [
+        "bottom",
+        "worms",
+        "fish"
+      ],
+      "sources": [
+        "eel_diet"
+      ],
+      "ru": "У дна разыскивает червей и рачков, может схватить пиявку или мелкую рыбку.",
+      "en": "Searches the bottom for worms and crustaceans and may take a leech or small fish."
+    },
+    "estuary": {
+      "tags": [
+        "fish",
+        "crustaceans",
+        "ambush"
+      ],
+      "sources": [
+        "snook",
+        "barramundi_diet"
+      ],
+      "ru": "У границы течений подкарауливает стайную рыбку и креветок, выходящих из укрытий.",
+      "en": "Waits along current seams for shoaling fish and shrimp emerging from cover."
+    },
+    "fish_drift": {
+      "tags": [
+        "surface",
+        "insects",
+        "fish"
+      ],
+      "sources": [
+        "trout"
+      ],
+      "ru": "У поверхности собирает падающих в воду насекомых, а иногда преследует мальков.",
+      "en": "Takes insects from the surface and sometimes chases fry."
+    },
+    "flat": {
+      "tags": [
+        "bottom",
+        "worms",
+        "molluscs"
+      ],
+      "sources": [
+        "ragworm"
+      ],
+      "ru": "На песке и в иле ищет морских червей, моллюсков и мелких креветок.",
+      "en": "Finds marine worms, molluscs and small shrimp in sand and mud."
+    },
+    "flat_hunter": {
+      "tags": [
+        "bottom",
+        "fish",
+        "squid"
+      ],
+      "sources": [
+        "alaska"
+      ],
+      "ru": "Затаившись у дна, нападает на проплывающих рыб и головоногих.",
+      "en": "Lies close to the bottom and strikes passing fish and cephalopods."
+    },
+    "fruit": {
+      "tags": [
+        "fruit",
+        "seeds",
+        "plants"
+      ],
+      "sources": [
+        "pacu_diet",
+        "pacu"
+      ],
+      "ru": "Подбирает плоды и семена, упавшие с прибрежных деревьев. Охотно берёт растительный корм.",
+      "en": "Picks up fruit and seeds beneath overhanging trees and readily takes plant food."
+    },
+    "grouper": {
+      "tags": [
+        "reef",
+        "ambush",
+        "fish"
+      ],
+      "sources": [
+        "grouper"
+      ],
+      "ru": "Из укрытия у рифа нападает на рыбу, крабов и головоногих.",
+      "en": "Ambushes fish, crabs and cephalopods from reef cover."
+    },
+    "hammer": {
+      "tags": [
+        "bottom",
+        "fish",
+        "rays"
+      ],
+      "sources": [
+        "hammer"
+      ],
+      "ru": "Охотится у дна на скатов и другую рыбу. Попробуйте крупную насадку с рыбным запахом.",
+      "en": "Hunts rays and other fish near the bottom. Try a large, fish-scented bait."
+    },
+    "hard": {
+      "tags": [
+        "reef",
+        "molluscs",
+        "crustaceans"
+      ],
+      "sources": [
+        "permit",
+        "trig",
+        "puffer"
+      ],
+      "ru": "Сильными челюстями дробит панцири крабов и раковины моллюсков.",
+      "en": "Uses strong jaws to crack crab shells and molluscs."
+    },
+    "herring": {
+      "tags": [
+        "plankton",
+        "schooling"
+      ],
+      "sources": [
+        "filter"
+      ],
+      "ru": "В стае кормится мелкими планктонными рачками. Предложите щепотку мелко нарезанного криля.",
+      "en": "Feeds in schools on tiny planktonic crustaceans. Try a pinch of finely chopped krill."
+    },
+    "koi": {
+      "tags": [
+        "bottom",
+        "omnivore",
+        "seeds"
+      ],
+      "sources": [
+        "carp",
+        "koi",
+        "boilies"
+      ],
+      "ru": "Как и другие карпы, ищет на дне семена и мелких беспозвоночных. Подбирает пахучие шарики из рыбной муки.",
+      "en": "Like other carp, it searches the bottom for seeds and small invertebrates and takes scented fishmeal boilies."
+    },
+    "lamprey": {
+      "tags": [
+        "parasites",
+        "fish"
+      ],
+      "sources": [
+        "lamp2"
+      ],
+      "ru": "На этапе паразитического питания присасывается к живой рыбе. Ближе всего к привычной добыче подвижная рыбка.",
+      "en": "During its parasitic phase it attaches to live fish. A moving baitfish most closely resembles its host."
+    },
+    "mandarin": {
+      "tags": [
+        "reef",
+        "micro",
+        "crustaceans"
+      ],
+      "sources": [
+        "mandarin"
+      ],
+      "ru": "Среди кораллов выискивает крошечных рачков. Крупная насадка не помещается в её маленький рот.",
+      "en": "Searches among corals for tiny crustaceans. Large pieces will not fit its small mouth."
+    },
+    "milkfish": {
+      "tags": [
+        "plankton",
+        "algae"
+      ],
+      "sources": [
+        "milkfish_bread"
+      ],
+      "ru": "В спокойной воде собирает мелкие частицы корма и водоросли. Подбирает хлебные крошки.",
+      "en": "Gathers fine food particles and algae in calm water and takes bread crumbs."
+    },
+    "moray": {
+      "tags": [
+        "reef",
+        "fish",
+        "squid"
+      ],
+      "sources": [
+        "moray"
+      ],
+      "ru": "Обследует каменистые щели в поисках рыбы, осьминогов и ракообразных.",
+      "en": "Searches rocky crevices for fish, octopus and crustaceans."
+    },
+    "mullet": {
+      "tags": [
+        "bottom",
+        "algae",
+        "detritus"
+      ],
+      "sources": [
+        "mullet",
+        "pelingas_dough"
+      ],
+      "ru": "Собирает со дна водоросли и осевшую органическую взвесь. Охотно подбирает крошки.",
+      "en": "Grazes algae and settled organic matter on the bottom and picks up crumbs."
+    },
+    "night": {
+      "tags": [
+        "insects",
+        "crustaceans",
+        "bottom"
+      ],
+      "sources": [
+        "trout"
+      ],
+      "ru": "В сумерках подбирает у дна личинок и мелких рачков, прячущихся среди корней.",
+      "en": "At dusk it picks larvae and small crustaceans from among submerged roots."
+    },
+    "oar": {
+      "tags": [
+        "deep",
+        "plankton",
+        "crustaceans"
+      ],
+      "sources": [
+        "oar"
+      ],
+      "ru": "В толще воды собирает мелких рачков, прежде всего криль. Предложите мелкую порцию.",
+      "en": "Takes tiny crustaceans in midwater, especially krill. Offer a small portion."
+    },
+    "paddle": {
+      "tags": [
+        "fish",
+        "pursuit"
+      ],
+      "sources": [
+        "paddle2"
+      ],
+      "ru": "Разыскивает в толще воды небольшую рыбу и рачков. Подойдёт вытянутая рыбка.",
+      "en": "Searches the water column for small fish and crustaceans. Try a slender baitfish."
+    },
+    "pelagic": {
+      "tags": [
+        "surface",
+        "fish",
+        "squid"
+      ],
+      "sources": [
+        "dorado",
+        "ballyhoo"
+      ],
+      "ru": "У поверхности догоняет мелкую рыбу и кальмаров. Хорошо замечает движущуюся насадку.",
+      "en": "Chases fish and squid near the surface and readily spots moving bait."
+    },
+    "perch": {
+      "tags": [
+        "fish",
+        "crustaceans"
+      ],
+      "sources": [
+        "leeches",
+        "missouri"
+      ],
+      "ru": "У укрытий охотится на мальков и рачков, замечает движение червя или пиявки.",
+      "en": "Hunts fry and crustaceans around cover and responds to a wriggling worm or leech."
+    },
+    "periphyton": {
+      "tags": [
+        "bottom",
+        "algae",
+        "detritus"
+      ],
+      "sources": [
+        "pro"
+      ],
+      "ru": "Соскребает мягкие обрастания с камней и коряг. Корм лучше подавать мелкой крошкой.",
+      "en": "Scrapes biofilm from rocks and submerged wood. Offer finely crumbled food."
+    },
+    "piranha": {
+      "tags": [
+        "fish",
+        "scavenger"
+      ],
+      "sources": [
+        "pir"
+      ],
+      "ru": "Откусывает кусочки рыбы, хватает мальков и подбирает обрывки добычи.",
+      "en": "Bites pieces from fish, catches fry and scavenges scraps."
+    },
+    "plankton": {
+      "tags": [
+        "plankton",
+        "filter"
+      ],
+      "sources": [
+        "silver",
+        "whitefish"
+      ],
+      "ru": "Собирает планктон в толще воды. Предложите облачко из мелких частиц.",
+      "en": "Feeds on suspended plankton. Offer a cloud of fine particles instead of a large piece."
+    },
+    "ray": {
+      "tags": [
+        "bottom",
+        "crustaceans",
+        "insects"
+      ],
+      "sources": [
+        "rays"
+      ],
+      "ru": "Прочёсывает дно в поисках рачков и водных личинок. Подбирает добычу с грунта.",
+      "en": "Searches the riverbed for crustaceans and aquatic larvae, taking prey off the bottom."
+    },
+    "reefgrazer": {
+      "tags": [
+        "reef",
+        "algae"
+      ],
+      "sources": [
+        "reef"
+      ],
+      "ru": "Щиплет обрастания на рифе. Предложите мелкую растительную крошку рядом с камнями.",
+      "en": "Grazes growth on the reef. Offer finely crumbled plant food near rocks."
+    },
+    "reefmoray": {
+      "tags": [
+        "reef",
+        "crustaceans"
+      ],
+      "sources": [
+        "moray"
+      ],
+      "ru": "В расщелинах рифа ищет ракообразных, вытаскивает добычу из укрытий.",
+      "en": "Searches reef crevices for crustaceans and pulls prey from hiding."
+    },
+    "reefplankton": {
+      "tags": [
+        "reef",
+        "plankton"
+      ],
+      "sources": [
+        "filter",
+        "reef"
+      ],
+      "ru": "Ловит планктон и мелких рачков, которых течение приносит к рифу.",
+      "en": "Picks plankton and tiny crustaceans out of currents washing over the reef."
+    },
+    "riffle": {
+      "tags": [
+        "cold",
+        "current",
+        "insects"
+      ],
+      "sources": [
+        "trout",
+        "brown_trout_diet"
+      ],
+      "ru": "У камней подбирает водных личинок и перехватывает насекомых, которых несёт течение.",
+      "en": "Takes aquatic larvae among stones and intercepts insects drifting in the current."
+    },
+    "rivercat": {
+      "tags": [
+        "bottom",
+        "fish",
+        "crustaceans",
+        "scent"
+      ],
+      "sources": [
+        "cat"
+      ],
+      "ru": "В русловых ямах ищет рыбу и ракообразных. В мутной воде находит добычу по запаху и движению.",
+      "en": "Tracks fish and crustaceans in deep channels by scent and movement, even in murky water."
+    },
+    "roach": {
+      "tags": [
+        "plants",
+        "insects",
+        "omnivore"
+      ],
+      "sources": [
+        "bream"
+      ],
+      "ru": "Среди травы щиплет молодые побеги и собирает личинок. Берёт и мягкие зёрна.",
+      "en": "Nibbles tender shoots and picks larvae from the weeds. Soft grains work too."
+    },
+    "salmon": {
+      "tags": [
+        "cold",
+        "crustaceans",
+        "fish"
+      ],
+      "sources": [
+        "pink",
+        "salmon_diet",
+        "alaska"
+      ],
+      "ru": "В море питается стайными рачками и мелкой рыбой. Ищите стаи в толще воды.",
+      "en": "Feeds at sea on swarming crustaceans and small fish. Look in midwater."
+    },
+    "sand": {
+      "tags": [
+        "bottom",
+        "insects",
+        "crustaceans"
+      ],
+      "sources": [
+        "trout"
+      ],
+      "ru": "Собирает со дна мелких червей, рачков и личинок насекомых.",
+      "en": "Picks small worms, crustaceans and insect larvae off the bottom."
+    },
+    "sandsea": {
+      "tags": [
+        "bottom",
+        "worms",
+        "crustaceans"
+      ],
+      "sources": [
+        "ragworm"
+      ],
+      "ru": "Перебирает песок в поисках морских червей и мелких рачков.",
+      "en": "Searches the sand for marine worms and small crustaceans."
+    },
+    "school_hunter": {
+      "tags": [
+        "fish",
+        "plankton",
+        "schooling"
+      ],
+      "sources": [
+        "mackerel"
+      ],
+      "ru": "В стае преследует мальков, по пути хватает небольших рачков.",
+      "en": "Hunts fry in schools and picks off small crustaceans along the way."
+    },
+    "scorpion": {
+      "tags": [
+        "reef",
+        "ambush",
+        "crustaceans"
+      ],
+      "sources": [
+        "grouper"
+      ],
+      "ru": "Замирает возле укрытия, затем резко втягивает креветку или зазевавшуюся рыбку.",
+      "en": "Holds still near cover, then sucks in an unwary shrimp or passing fish."
+    },
+    "seahorse": {
+      "tags": [
+        "micro",
+        "crustaceans",
+        "ambush"
+      ],
+      "sources": [
+        "seaHorse"
+      ],
+      "ru": "Из засады втягивает крошечных рачков трубчатым рылом. Нужна очень мелкая порция.",
+      "en": "Sucks tiny crustaceans through its tubular snout from ambush. Offer minute portions."
+    },
+    "shark": {
+      "tags": [
+        "fish",
+        "squid"
+      ],
+      "sources": [
+        "shark"
+      ],
+      "ru": "По движению и запаху находит рыбу и кальмаров в толще воды.",
+      "en": "Locates fish and squid in open water by movement and scent."
+    },
+    "shell": {
+      "tags": [
+        "bottom",
+        "molluscs",
+        "crustaceans"
+      ],
+      "sources": [
+        "goby",
+        "haddock",
+        "wolffish"
+      ],
+      "ru": "На дне ищет моллюсков, червей и рачков. Подбирает кусочки мягкой мякоти.",
+      "en": "Searches the bottom for molluscs, worms and crustaceans and picks up morsels of soft flesh."
+    },
+    "shoal": {
+      "tags": [
+        "plankton",
+        "schooling"
+      ],
+      "sources": [
+        "anchovy",
+        "filter",
+        "pink"
+      ],
+      "ru": "В стае собирает планктон и мелких рачков. Подавайте корм небольшими частицами в толще воды.",
+      "en": "Feeds in shoals on plankton and tiny crustaceans. Present fine particles in midwater."
+    },
+    "snail": {
+      "tags": [
+        "bottom",
+        "molluscs"
+      ],
+      "sources": [
+        "black"
+      ],
+      "ru": "Дробит раковины моллюсков и выбирает мягкую мякоть. Корм ищет у дна.",
+      "en": "Crushes mollusc shells to reach the soft flesh while foraging near the bottom."
+    },
+    "snapper": {
+      "tags": [
+        "reef",
+        "crustaceans",
+        "fish"
+      ],
+      "sources": [
+        "grouper"
+      ],
+      "ru": "У рифовых укрытий хватает креветок, крабов и проплывающих рыбок.",
+      "en": "Takes shrimp, crabs and passing baitfish close to reef cover."
+    },
+    "sponge": {
+      "tags": [
+        "reef",
+        "sponges"
+      ],
+      "sources": [
+        "sponges"
+      ],
+      "ru": "Общипывает губки и мягкие обрастания на рифе. Лучше подходит мелкая мягкая насадка.",
+      "en": "Nips at sponges and soft growth on the reef. Try small, soft morsels."
+    },
+    "sterlet": {
+      "tags": [
+        "bottom",
+        "crustaceans",
+        "insects"
+      ],
+      "sources": [
+        "sterlet_diet",
+        "boilies"
+      ],
+      "ru": "У дна ищет бокоплавов и личинок ручейника. На песчаной бровке стоит попробовать насадку с запахом рачков.",
+      "en": "Searches the bottom for amphipods and caddisfly larvae. Try a crustacean scent along sandy ledges."
+    },
+    "sturgeon": {
+      "tags": [
+        "bottom",
+        "worms",
+        "crustaceans"
+      ],
+      "sources": [
+        "sturgeon_diet",
+        "sturgeon"
+      ],
+      "ru": "Усиками обследует грунт и втягивает со дна червей, рачков и другую мелкую добычу.",
+      "en": "Probes sediment with its barbels and sucks up worms, crustaceans and other small prey."
+    },
+    "sucker": {
+      "tags": [
+        "bottom",
+        "insects",
+        "detritus"
+      ],
+      "sources": [
+        "sterlet_diet"
+      ],
+      "ru": "Собирает с грунта мелких личинок и рачков вместе с органическими частицами.",
+      "en": "Picks larvae, tiny crustaceans and organic particles from the substrate."
+    },
+    "sunfish": {
+      "tags": [
+        "pelagic",
+        "gelatinous",
+        "crustaceans"
+      ],
+      "sources": [
+        "sun"
+      ],
+      "ru": "Кормится медузами и другой мягкой добычей, включая мелких рачков. Попробуйте мягкие кусочки.",
+      "en": "Takes jellyfish and other soft prey as well as small crustaceans. Try soft morsels."
+    },
+    "surface": {
+      "tags": [
+        "surface",
+        "insects"
+      ],
+      "sources": [
+        "trout"
+      ],
+      "ru": "У поверхности перехватывает упавших насекомых и всплывающих личинок.",
+      "en": "Intercepts fallen insects and rising larvae just below the surface."
+    },
+    "surface_hunter": {
+      "tags": [
+        "surface",
+        "insects",
+        "fish"
+      ],
+      "sources": [
+        "trout"
+      ],
+      "ru": "Подкарауливает у поверхности рыбок и упавших с ветвей насекомых.",
+      "en": "Waits near the surface for small fish and insects falling from branches."
+    },
+    "sword": {
+      "tags": [
+        "deep",
+        "fish",
+        "squid"
+      ],
+      "sources": [
+        "swordfish"
+      ],
+      "ru": "На глубине охотится на кальмаров и рыбу. Хорошо заметны длинные колышущиеся полоски.",
+      "en": "Hunts squid and fish at depth. Long, fluttering strips stand out."
+    },
+    "tench": {
+      "tags": [
+        "bottom",
+        "molluscs",
+        "insects"
+      ],
+      "sources": [
+        "corn"
+      ],
+      "ru": "Раздвигает ил у зарослей, выбирая червей, личинок и моллюсков. Берёт и мягкие зёрна.",
+      "en": "Roots in the mud beside weed beds for worms, larvae and molluscs. Soft grains also tempt it."
+    },
+    "tetra": {
+      "tags": [
+        "plankton",
+        "insects",
+        "micro"
+      ],
+      "sources": [
+        "tropic"
+      ],
+      "ru": "Собирает крошечных рачков и личинок в толще воды. Нужны совсем мелкие частицы корма.",
+      "en": "Picks tiny crustaceans and larvae out of the water. Use fine particles of bait."
+    },
+    "trevally": {
+      "tags": [
+        "fish",
+        "crustaceans",
+        "pursuit"
+      ],
+      "sources": [
+        "snook"
+      ],
+      "ru": "Преследует стайки мелкой рыбы и подбирает рачков у края отмели.",
+      "en": "Pursues shoals of baitfish and takes crustaceans around the edges of flats."
+    },
+    "trout_larva": {
+      "tags": [
+        "cold",
+        "current",
+        "insects"
+      ],
+      "sources": [
+        "lenok_diet",
+        "maggots",
+        "trout"
+      ],
+      "ru": "На границе быстрой струи ловит личинок двукрылых и других водных насекомых.",
+      "en": "Takes fly larvae and other aquatic insects along current seams."
+    },
+    "tuna": {
+      "tags": [
+        "fish",
+        "squid",
+        "pursuit"
+      ],
+      "sources": [
+        "moontuna",
+        "tuna"
+      ],
+      "ru": "Преследует косяки рыб и кальмаров. Реагирует на след от жирной нарезки.",
+      "en": "Pursues shoals of fish and squid and follows the scent of oily chunks."
+    },
+    "weeds": {
+      "tags": [
+        "plants",
+        "leaves"
+      ],
+      "sources": [
+        "silver"
+      ],
+      "ru": "Объедает мягкие листья и побеги водных растений у заросшего берега.",
+      "en": "Browses on soft leaves and shoots of aquatic plants in weedy margins."
+    },
+    "wels": {
+      "tags": [
+        "fish",
+        "crustaceans",
+        "bottom"
+      ],
+      "sources": [
+        "catfishEU",
+        "halibut"
+      ],
+      "ru": "Крупный сом охотится на рыбу и раков. В глубоких ямах стоит попробовать тяжёлую гранулу с рыбьим жиром.",
+      "en": "Large catfish hunt fish and crayfish. Try an oily sinking pellet in deep holes."
+    },
+    "whitefish": {
+      "tags": [
+        "cold",
+        "bottom",
+        "crustaceans"
+      ],
+      "sources": [
+        "whitefish"
+      ],
+      "ru": "В прохладной воде подбирает бокоплавов и личинок со дна, кормится и в толще воды.",
+      "en": "Takes amphipods and larvae from the bottom in cool water and also feeds in midwater."
+    }
+  }
+}

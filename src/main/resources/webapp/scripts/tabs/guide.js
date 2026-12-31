@@ -1,7 +1,7 @@
 const AssetImage = window.AssetImage;
 const useAssetSrc = window.useAssetSrc;
 
-function Guide({
+function LegacyGuide({
   me,
   achievements = [],
   onReloadAchievements,

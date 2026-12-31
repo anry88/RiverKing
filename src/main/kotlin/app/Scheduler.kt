@@ -42,6 +42,19 @@ object Scheduler {
             startDailyJobs(notificationService, fishing)
         }
 
+        if (DB.hasBaitSchema) scope.launch {
+            while (isActive) {
+                delay(1000L)
+                try {
+                    DbExecution.blocking { fishing.settleDueCasts() }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    LoggerFactory.getLogger("Scheduler").warn("Failed to settle bait casts", e)
+                }
+            }
+        }
+
         scope.launch {
             val durableFishing = DurableFishingService(fishing)
             while (isActive) {

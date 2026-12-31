@@ -12,6 +12,7 @@
     "backgrounds/flooded_forest.png": "web-startup/backgrounds/flooded_forest-acbc78d08682.webp",
     "backgrounds/heron_island.png": "web-startup/backgrounds/heron_island-b0a572844090.webp",
     "backgrounds/lake.png": "web-startup/backgrounds/lake-cdccdc85d463.webp",
+    "backgrounds/lotus_lake.png": "web-startup/backgrounds/lotus_lake-8386c1641243.webp",
     "backgrounds/mangroves.png": "web-startup/backgrounds/mangroves-7d6f41561aee.webp",
     "backgrounds/mountain_river.png": "web-startup/backgrounds/mountain_river-f206c60a1a38.webp",
     "backgrounds/open_ocean.png": "web-startup/backgrounds/open_ocean-cfbb1e5a447f.webp",
@@ -45,7 +46,7 @@
     "baits/squid_rings.png": "web-startup/baits/squid_rings-046a656bd316.webp",
   });
   // End generated startup art.
-  const CONTENT_ART_VERSION = '09004b5a8d08';
+  const CONTENT_ART_VERSION = '11b64a553d3a';
   let startupWebpSupport;
   function canDecodeStartupWebp() {
     if (!startupWebpSupport) {
@@ -167,7 +168,7 @@
       return `web-content/${CONTENT_ART_VERSION}/${artSize}/${info.requestPath.slice(0,-4)}.webp`;
     }
     if (Object.prototype.hasOwnProperty.call(STARTUP_ART_WEBP, info.key)) return STARTUP_ART_WEBP[info.key];
-    if (info.key.endsWith('.png') && ['achievements', 'shop', 'baits'].includes(directory)) {
+    if (info.key.endsWith('.png') && ['achievements', 'shop', 'baits', 'hook-baits', 'keepnet'].includes(directory)) {
       return `web-content/${CONTENT_ART_VERSION}/thumb/${info.requestPath.slice(0,-4)}.webp`;
     }
     return null;
@@ -202,6 +203,7 @@
     const original = `/api/assets/${requestPath}${assetVersion}`;
     const variant = assetVariant(info, artSize);
     const options = { credentials: 'include', priority };
+    const release = window.fishingAudio?.foreground();
     const inflight = (async () => {
       if (variant && await canDecodeStartupWebp()) {
         const response = await fetch(`/api/assets/${variant}`, options);
@@ -226,7 +228,7 @@
       .catch(err => {
         assetCache.delete(cacheKey);
         throw err;
-      });
+      }).finally(release);
     storeAsset(cacheKey, inflight);
     return inflight;
   }
@@ -567,7 +569,11 @@
     if (typeof value === 'string') return LURE_INFO[value] || LURE_INFO_BY_DISPLAY[value] || null;
     return LURE_INFO[value.name] || LURE_INFO[value.displayName] || null;
   };
-  const getLureIcon = lure => {
+  const getKeepnetIcon = category =>
+    /^(fresh|salt)_(peaceful|predator)_(small|medium|large)$/.test(category)
+      ? `/app/assets/keepnet/${category}.png` : null;
+  const getLureIcon = (lure, onHook = false) => {
+    if (lure?.code && /^[a-z][a-z0-9_]*$/.test(lure.code)) return `/app/assets/${onHook ? 'hook-baits' : 'baits'}/${lure.code}.png`;
     const info = getLureInfo(lure);
     if (info?.icon) return info.icon;
     if (typeof lure === 'object') {
@@ -589,6 +595,7 @@
     2: '/app/assets/backgrounds/swamp.png',
     3: '/app/assets/backgrounds/river.png',
     4: '/app/assets/backgrounds/lake.png',
+    lotus_lake: '/app/assets/backgrounds/lotus_lake.png',
     5: '/app/assets/backgrounds/reservoir.png',
     6: '/app/assets/backgrounds/mountain_river.png',
     7: '/app/assets/backgrounds/river_delta.png',
@@ -611,6 +618,7 @@
     2: ['Болото', 'Swamp'],
     3: ['Река', 'River'],
     4: ['Озеро', 'Lake'],
+    lotus_lake: ['Озеро лотосов', 'Lotus Lake'],
     5: ['Водохранилище', 'Reservoir'],
     6: ['Горная река', 'Mountain River'],
     7: ['Дельта реки', 'River Delta'],
@@ -716,6 +724,27 @@
   const CAST_READY_DELAY_MS = 3000;
 
   const FISH_INFO = {
+    'Рыбка золотая (Обыкновенная)': { en: 'Common Goldfish', asset: '/app/assets/fish/goldfish_common.png' },
+    'Рыбка золотая (Шубункин лондонский)': { en: 'London Shubunkin', asset: '/app/assets/fish/goldfish_london_shubunkin.png' },
+    'Рыбка золотая (Шубункин бристольский)': { en: 'Bristol Shubunkin', asset: '/app/assets/fish/goldfish_bristol_shubunkin.png' },
+    'Рыбка золотая (Комета)': { en: 'Comet', asset: '/app/assets/fish/goldfish_comet.png' },
+    'Рыбка золотая (Дзикин)': { en: 'Jikin', asset: '/app/assets/fish/goldfish_jikin.png' },
+    'Рыбка золотая (Вакин)': { en: 'Wakin', asset: '/app/assets/fish/goldfish_wakin.png' },
+    'Рыбка золотая (Веерохвост)': { en: 'Fantail', asset: '/app/assets/fish/goldfish_fantail.png' },
+    'Рыбка золотая (Жемчужинка)': { en: 'Pearlscale', asset: '/app/assets/fish/goldfish_pearlscale.png' },
+    'Рыбка золотая (Рюкин)': { en: 'Ryukin', asset: '/app/assets/fish/goldfish_ryukin.png' },
+    'Рыбка золотая (Вуалехвост)': { en: 'Veiltail', asset: '/app/assets/fish/goldfish_veiltail.png' },
+    'Рыбка золотая (Телескоп чёрный)': { en: 'Moor', asset: '/app/assets/fish/goldfish_moor.png' },
+    'Рыбка золотая (Телескоп)': { en: 'Globe-Eye', asset: '/app/assets/fish/goldfish_globe_eye.png' },
+    'Рыбка золотая (Бабочка)': { en: 'Butterfly', asset: '/app/assets/fish/goldfish_butterfly.png' },
+    'Рыбка золотая (Оранда)': { en: 'Oranda', asset: '/app/assets/fish/goldfish_oranda.png' },
+    'Рыбка золотая (Красная шапочка)': { en: 'Redcap', asset: '/app/assets/fish/goldfish_redcap.png' },
+    'Рыбка золотая (Тосакин)': { en: 'Tosakin', asset: '/app/assets/fish/goldfish_tosakin.png' },
+    'Рыбка золотая (Львиноголовка)': { en: 'Lionhead', asset: '/app/assets/fish/goldfish_lionhead.png' },
+    'Рыбка золотая (Ранчу)': { en: 'Ranchu', asset: '/app/assets/fish/goldfish_ranchu.png' },
+    'Рыбка золотая (Водяные глазки)': { en: 'Bubble-Eye', asset: '/app/assets/fish/goldfish_bubble_eye.png' },
+    'Рыбка золотая (Звездочёт)': { en: 'Celestial', asset: '/app/assets/fish/goldfish_celestial.png' },
+    'Рыбка золотая (Помпон)': { en: 'Pom-Pon', asset: '/app/assets/fish/goldfish_pom_pon.png' },
     'Плотва': { en: 'Roach', asset: '/app/assets/fish/plotva.png' },
     'Окунь': { en: 'Perch', asset: '/app/assets/fish/okun.png' },
     'Карась': { en: 'Crucian Carp', asset: '/app/assets/fish/karas.png' },
@@ -1148,6 +1177,13 @@
       3: '/app/assets/achievements/trophy_hunter_gold.png',
       4: '/app/assets/achievements/trophy_hunter_platinum.png',
     },
+    goldfish_collector: {
+      0: '/app/assets/achievements/goldfish_collector_grey.png',
+      1: '/app/assets/achievements/goldfish_collector_bronze.png',
+      2: '/app/assets/achievements/goldfish_collector_silver.png',
+      3: '/app/assets/achievements/goldfish_collector_gold.png',
+      4: '/app/assets/achievements/goldfish_collector_platinum.png',
+    },
     koi_collector: {
       0: '/app/assets/achievements/koi_collector_grey.png',
       1: '/app/assets/achievements/koi_collector_bronze.png',
@@ -1203,6 +1239,13 @@
       2: '/app/assets/achievements/explorer_lake_silver.png',
       3: '/app/assets/achievements/explorer_lake_gold.png',
       4: '/app/assets/achievements/explorer_lake_platinum.png',
+    },
+    lotus_lake_all_fish: {
+      0: '/app/assets/achievements/explorer_lotus_lake_grey.png',
+      1: '/app/assets/achievements/explorer_lotus_lake_bronze.png',
+      2: '/app/assets/achievements/explorer_lotus_lake_silver.png',
+      3: '/app/assets/achievements/explorer_lotus_lake_gold.png',
+      4: '/app/assets/achievements/explorer_lotus_lake_platinum.png',
     },
     reservoir_all_fish: {
       0: '/app/assets/achievements/explorer_reservoir_grey.png',
@@ -1454,6 +1497,8 @@
       castOften: 'Слишком часто забрасываешь. Подожди пару секунд.',
       alreadyCasting: 'Заброс уже выполняется.',
       fishEscaped: 'Рыба сорвалась!',
+      noBite: 'Рыба так и не клюнула',
+      castReturned: 'Заброс отменён. Приманка возвращена.',
       wrongLure: 'Неверная приманка для этой локации',
       noSuitableFish: 'Нет подходящей рыбы на эту приманку.',
       fishing: 'Рыбалка',
@@ -1782,6 +1827,8 @@
       castOften: 'Casting too often. Wait a few seconds.',
       alreadyCasting: 'Cast in progress already.',
       fishEscaped: 'Fish escaped!',
+      noBite: 'No bites this time',
+      castReturned: 'Cast cancelled. Bait returned.',
       wrongLure: 'Wrong bait for this location',
       noSuitableFish: 'No suitable fish for this bait.',
       fishing: 'Fishing',
@@ -1989,6 +2036,7 @@
   window.rarityNames = rarityNames;
   window.lureColor = lureColor;
   window.getLureIcon = getLureIcon;
+  window.getKeepnetIcon = getKeepnetIcon;
   window.LOCATION_BG = LOCATION_BG;
   window.LOCATION_BG_BY_NAME = LOCATION_BG_BY_NAME;
   window.getLocationBackground = getLocationBackground;

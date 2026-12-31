@@ -20,6 +20,8 @@ TARGETS = {
     "achievements": {"thumb": (192, 24_000)},
     "shop": {"thumb": (144, 20_000)},
     "baits": {"thumb": (144, 20_000)},
+    "hook-baits": {"thumb": (144, 20_000)},
+    "keepnet": {"thumb": (144, 20_000)},
     "backgrounds": {"thumb": (640, 60_000)},
 }
 VERSION_PATTERN = r"(  const CONTENT_ART_VERSION = ')[a-f0-9]+(';)"
@@ -65,7 +67,30 @@ def encode(src_item, staging):
     return name, row
 
 
+def check_inventory_art(paths):
+    # A manifest built from globs alone cannot detect a missing catalog icon.
+    catalog = json.loads((WEB.parent / "bait-catalog-v2.json").read_text())
+    codes = {
+        "baits": {bait["code"] for bait in catalog["baits"]},
+        "hook-baits": {bait["code"] for bait in catalog["baits"]},
+        "keepnet": {fish["category"] for fish in catalog["species"]},
+    }
+    android = ROOT / "mobile/android-app/app/src/main/assets"
+    for folder, names in codes.items():
+        for code in sorted(names):
+            key = f"{folder}/{code}.png"
+            if key not in paths or not (ASSETS / "originals" / key).is_file():
+                raise SystemExit(f"Missing inventory PNG or source: {key}")
+            with paths[key].open("rb") as stream:
+                if struct.unpack(">II", stream.read(24)[16:24]) != (1024, 1024):
+                    raise SystemExit(f"Unexpected inventory icon dimensions: {key}")
+            mobile = android / folder / f"{code}.webp"
+            if not mobile.is_file() or mobile.read_bytes()[8:12] != b"WEBP":
+                raise SystemExit(f"Missing or invalid Android icon: {mobile}")
+
+
 def check(data, paths):
+    check_inventory_art(paths)
     entries = data["entries"]
     version = corpus_revision(entries)
     if version != data["revision"] or list(entries) != list(paths):

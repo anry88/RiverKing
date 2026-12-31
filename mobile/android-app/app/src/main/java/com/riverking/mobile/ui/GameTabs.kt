@@ -363,6 +363,7 @@ fun MainShell(
     onToggleAutoCast: () -> Unit,
     onSelectLocation: (Long) -> Unit,
     onSelectLure: (Long) -> Unit,
+    book: FishingBookActions,
     onSelectRod: (Long) -> Unit,
     onOpenCatch: (CatchDto) -> Unit,
     onDismissCatch: () -> Unit,
@@ -412,6 +413,7 @@ fun MainShell(
     val clipboard = LocalClipboardManager.current
     var selectedTab by rememberSaveable { mutableStateOf(MainTab.FISHING) }
     var showNicknameDialog by rememberSaveable { mutableStateOf(false) }
+    var showKeepnet by rememberSaveable(me.id) { mutableStateOf(false) }
     var showCatchStats by rememberSaveable { mutableStateOf(false) }
     var showDailyRewardSheet by rememberSaveable { mutableStateOf(false) }
     var showTelegramAccountSheet by rememberSaveable { mutableStateOf(false) }
@@ -488,6 +490,7 @@ fun MainShell(
                     showReferralSheet = true
                     onLoadReferrals(false)
                 },
+                onOpenKeepnet = if (me.capabilities.serverBites) ({ showKeepnet = true }) else null,
                 onOpenCatchStats = {
                     showCatchStats = true
                     onLoadCatchStats("all")
@@ -570,6 +573,7 @@ fun MainShell(
                     onToggleAutoCast = onToggleAutoCast,
                     onSelectLocation = onSelectLocation,
                     onSelectLure = onSelectLure,
+                    book = book,
                     onSelectRod = onSelectRod,
                     onLoadGuide = onLoadGuide,
                 )
@@ -591,6 +595,7 @@ fun MainShell(
                     onOpenCatch = onOpenCatch,
                 )
                 MainTab.CATALOG -> CatalogScreen(
+                    book = book,
                     state = state,
                     strings = strings,
                     isPlayFlavor = isPlayFlavor,
@@ -686,6 +691,7 @@ fun MainShell(
         )
     }
 
+    if (showKeepnet) FishingBookSheet(me, book, "keep", dismiss = { showKeepnet = false })
     if (showCatchStats) {
         CatchStatsSheet(
             state = state.catchStats,
@@ -1065,7 +1071,7 @@ private fun AppBackdrop(content: @Composable BoxScope.() -> Unit) {
 }
 
 @Composable
-private fun RiverSheetDragHandle() {
+internal fun RiverSheetDragHandle() {
     Surface(
         modifier = Modifier
             .padding(top = 8.dp)
@@ -1097,6 +1103,7 @@ private fun HeaderBar(
     onOpenTelegramAccount: () -> Unit,
     showReferralEntry: Boolean,
     onOpenReferrals: () -> Unit,
+    onOpenKeepnet: (() -> Unit)?,
     onOpenCatchStats: () -> Unit,
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
@@ -1229,6 +1236,17 @@ private fun HeaderBar(
                 HeaderCounterChip(icon = "\uD83E\uDE99", value = me.coins.toString())
             }
         }
+        if (onOpenKeepnet != null) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val ru = me.language == "ru"
+                listOf((if (ru) "Всего" else "Total") to me.totalWeight,
+                    (if (ru) "Сегодня" else "Today") to me.todayWeight).forEach { (label, amount) ->
+                    TextButton(onClick = onOpenKeepnet, modifier = Modifier.weight(1f), contentPadding = PaddingValues(2.dp)) {
+                        Text("$label  ${amount.asKgCompact(strings)}", style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+            }
+        }
     }
 
     if (languagePickerOpen) {
@@ -1323,6 +1341,7 @@ private fun FishingScreen(
     onToggleAutoCast: () -> Unit,
     onSelectLocation: (Long) -> Unit,
     onSelectLure: (Long) -> Unit,
+    book: FishingBookActions,
     onSelectRod: (Long) -> Unit,
     onLoadGuide: (Boolean) -> Unit,
 ) {
@@ -1352,14 +1371,14 @@ private fun FishingScreen(
         }
     }
 
-    LaunchedEffect(state.fishing.lastEscape) {
-        if (!state.fishing.lastEscape) {
+    LaunchedEffect(state.fishing.lastEscape, state.fishing.lastNoBite) {
+        if (!state.fishing.lastEscape && !state.fishing.lastNoBite) {
             escapeNotice = null
             return@LaunchedEffect
         }
         outcomeNotice = null
         val token = System.nanoTime()
-        escapeNotice = ProFishingNotice(token = token, text = strings.fishEscaped, visible = true)
+        escapeNotice = ProFishingNotice(token = token, text = if (state.fishing.lastNoBite) strings.noBite else strings.fishEscaped, visible = true)
         delay(2500L)
         if (escapeNotice?.token == token) {
             escapeNotice = escapeNotice?.copy(visible = false)
@@ -1453,7 +1472,12 @@ private fun FishingScreen(
                 onSelectRod(rodId)
             },
         )
-        FishingSheetType.LURES -> LurePickerSheet(
+        FishingSheetType.LURES -> if (me.capabilities.serverBites) {
+            FishingBookSheet(me, book, "pick", dismiss = { activeSheet = null }) { id ->
+                activeSheet = null
+                onSelectLure(id)
+            }
+        } else LurePickerSheet(
             strings = strings,
             me = me,
             onDismiss = { activeSheet = null },
@@ -2212,6 +2236,7 @@ private fun RatingsScreen(
 
 @Composable
 private fun CatalogScreen(
+    book: FishingBookActions,
     state: RiverKingUiState,
     strings: RiverStrings,
     isPlayFlavor: Boolean,
@@ -2221,6 +2246,12 @@ private fun CatalogScreen(
 ) {
     val me = state.me ?: return
     val guide = state.guide
+    if (me.capabilities.serverBites) {
+        FishingBookScreen(me, book, modifier.fillMaxSize(), rods = {
+            CatalogGearScreen(guide, me, strings, isPlayFlavor, requestPlayPrice, GearSection.RODS)
+        })
+        return
+    }
     var section by rememberSaveable { mutableStateOf(CatalogSection.LOCATIONS) }
     var locationKind by rememberSaveable { mutableStateOf(LocationCatalogKind.REGULAR) }
     var gearSection by rememberSaveable { mutableStateOf(GearSection.RODS) }
@@ -2456,7 +2487,7 @@ private fun CatalogGearScreen(
     ) {
         item {
             when (section) {
-                GearSection.RODS -> SectionCard(strings.guideRods) {
+                GearSection.RODS -> SectionCard(if (me.capabilities.serverBites) null else strings.guideRods) {
                     guide.guide?.rods?.forEachIndexed { index, rod ->
                         if (index > 0) HorizontalDivider(color = DividerDefaults.color.copy(alpha = 0.25f))
                         GuideRodRow(
@@ -2533,7 +2564,7 @@ private fun ClubScreen(
         ?: questWeekData?.quests?.firstOrNull()
     val clubPrizes = state.tournaments.prizes.filter(::isClubPrize)
     val createCostCoins = 1_000L
-    val minCreateWeightKg = 1_000.0
+    val minCreateWeightKg = me?.capabilities?.clubCreateMinKg ?: 1_000.0
     val hasCreateWeight = (me?.totalWeight ?: 0.0) >= minCreateWeightKg
     val hasCreateCoins = (me?.coins ?: 0L) >= createCostCoins
     val canCreateClub = hasCreateWeight && hasCreateCoins
@@ -3088,6 +3119,7 @@ private fun FishingStageScene(
             null
         }
     }
+    val fishingSounds = LocalFishingSounds.current
     val phase = state.fishing.phase
     val fightIntensity = state.fishing.struggleIntensity.toFloat().coerceIn(0f, 1f)
     val castSpot = state.fishing.castSpot
@@ -3625,7 +3657,7 @@ private fun FishingStageScene(
                 }
             }
             val currentLure = me.lures.firstOrNull { it.id == me.currentLureId }
-            val currentLureAsset = lureAsset(currentLure?.name, currentLure?.displayName)
+            val currentLureAsset = lureAsset(currentLure?.name, currentLure?.displayName, currentLure?.code)
             val bobberRectSizePx = sceneWidthPx * if (proMode) 0.105f else 0.08f
             val bobberRadiusPx = bobberRectSizePx / 2f
             val bobberPx = Offset(
@@ -3673,6 +3705,7 @@ private fun FishingStageScene(
                 bobberRel = activeCastTarget
                 lastLandedRel = activeCastTarget
                 castLanded = true
+                fishingSounds?.land(activeCastSpot)
             }
 
             val animatedCatch = state.fishing.lastCast?.takeIf { it.caught }?.catch
@@ -3886,8 +3919,8 @@ private fun FishingStageScene(
                         modifier = Modifier
                             .offset {
                                 IntOffset(
-                                    (bobberPx.x - rigBaitSizePx * 0.42f).roundToInt(),
-                                    (rigTopPx + rigHookSizePx * 0.35f - rigBaitSizePx * 0.45f).roundToInt(),
+                                    (bobberPx.x - rigBaitSizePx * 0.5f).roundToInt(),
+                                    (rigTopPx + rigHookSizePx * 0.53f - rigBaitSizePx * 0.45f).roundToInt(),
                                 )
                             }
                             .size(rigBaitSizeDp),
@@ -4397,6 +4430,7 @@ private fun proFishingSceneSpec(location: String?): ProFishingSceneSpec = when (
     "Болото", "Swamp" -> ProFishingSceneSpec(minX = 0.04f, maxX = 0.86f, farY = 0.48f, nearY = 0.90f)
     "Река", "River" -> ProFishingSceneSpec(minX = 0.03f, maxX = 0.84f, farY = 0.46f, nearY = 0.88f)
     "Озеро", "Lake" -> ProFishingSceneSpec(minX = 0.03f, maxX = 0.84f, farY = 0.44f, nearY = 0.90f)
+    "Озеро лотосов", "Lotus Lake" -> ProFishingSceneSpec(minX = 0.21f, maxX = 0.79f, farY = 0.44f, nearY = 0.78f)
     "Водохранилище", "Reservoir" -> ProFishingSceneSpec(minX = 0.04f, maxX = 0.74f, farY = 0.44f, nearY = 0.88f)
     "Горная река", "Mountain River" -> ProFishingSceneSpec(minX = 0.03f, maxX = 0.79f, farY = 0.48f, nearY = 0.86f)
     "Дельта реки", "River Delta" -> ProFishingSceneSpec(minX = 0.04f, maxX = 0.82f, farY = 0.44f, nearY = 0.84f)
@@ -4587,7 +4621,7 @@ private fun FishingOutcomeCard(
     achievements: List<AchievementDto>,
     onOpenCatch: (CatchDto) -> Unit,
 ) {
-    if (fishing.lastEscape) {
+    if (fishing.lastEscape || fishing.lastNoBite) {
         Surface(
             shape = RoundedCornerShape(24.dp),
             color = RiverPanelRaised.copy(alpha = 0.94f),
@@ -4604,7 +4638,7 @@ private fun FishingOutcomeCard(
                         .background(Color(0xFFE1A06C), CircleShape)
                 )
                 Text(
-                    text = strings.fishEscaped,
+                    text = if (fishing.lastNoBite) strings.noBite else strings.fishEscaped,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -4725,6 +4759,7 @@ private fun fishingOutcomeNoticeText(
     fishing: FishingUiState,
     achievements: List<AchievementDto>,
 ): String? {
+    if (fishing.lastNoBite) return strings.noBite
     if (fishing.lastEscape) return strings.fishEscaped
     val cast = fishing.lastCast ?: return null
     val catch = cast.catch ?: return null
@@ -5669,12 +5704,13 @@ private fun FishingPickerSheet(
 }
 
 @Composable
-private fun PickerRow(
+internal fun PickerRow(
     title: String,
     subtitle: String,
     enabled: Boolean,
     selected: Boolean,
     special: Boolean = false,
+    image: String? = null,
     onClick: () -> Unit,
 ) {
     Surface(
@@ -5702,13 +5738,18 @@ private fun PickerRow(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            if (image != null) AsyncImage(
+                model = "file:///android_asset/$image.webp",
+                contentDescription = null,
+                modifier = Modifier.padding(end = 10.dp).size(40.dp),
+            )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     title,
                     fontWeight = FontWeight.SemiBold,
                     color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Text(
+                if (subtitle.isNotBlank()) Text(
                     subtitle,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall,
@@ -7798,7 +7839,7 @@ private fun RewardContentRow(
 }
 
 @Composable
-private fun SectionCard(title: String, content: @Composable ColumnScope.() -> Unit) {
+private fun SectionCard(title: String?, content: @Composable ColumnScope.() -> Unit) {
     Card(
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = RiverPanel.copy(alpha = 0.90f)),
@@ -7810,7 +7851,7 @@ private fun SectionCard(title: String, content: @Composable ColumnScope.() -> Un
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            if (title != null) Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
             content()
         }
     }
@@ -8465,8 +8506,10 @@ private fun lureGuideGroupTitle(
 private fun pendingPrizeLabel(strings: RiverStrings, prize: PrizeDto): String = when {
     prize.coins != null -> pendingPrizeCoinsLabel(strings, prize.coins)
     prize.packageId.equals("coins", ignoreCase = true) -> pendingPrizeCoinsLabel(strings, prize.qty)
-    prize.qty > 1 -> "${achievementRewardPackName(strings, prize.packageId)} ×${prize.qty}"
-    else -> achievementRewardPackName(strings, prize.packageId)
+    else -> {
+        val name = prize.displayName ?: achievementRewardPackName(strings, prize.packageId)
+        if (prize.qty > 1) "$name ×${prize.qty}" else name
+    }
 }
 
 private fun pendingPrizeCoinsLabel(strings: RiverStrings, amount: Int): String =
@@ -8516,7 +8559,7 @@ private fun achievementRewardTitle(
         if (strings.login == "Логин") "Монеты" else "Coins"
     reward.pack.isBlank() ->
         if (strings.login == "Логин") "Награда" else "Reward"
-    else -> pack?.name ?: achievementRewardPackName(strings, reward.pack)
+    else -> reward.displayName ?: pack?.name ?: achievementRewardPackName(strings, reward.pack)
 }
 
 private fun achievementRewardQuantityLabel(strings: RiverStrings, qty: Int): String =
@@ -8755,7 +8798,10 @@ private fun rodAsset(code: String?): String {
     return localAsset(path)
 }
 
-private fun lureAsset(name: String?, displayName: String?): String? {
+private val baitCodePattern = Regex("[a-z][a-z0-9_]*")
+
+private fun lureAsset(name: String?, displayName: String?, code: String?): String? {
+    if (code != null && baitCodePattern.matches(code)) return localAsset("hook-baits/$code.webp")
     val keys = listOfNotNull(name, displayName)
     val path = keys.firstNotNullOfOrNull { key ->
         when (key) {
@@ -8802,6 +8848,7 @@ private fun locationBackgroundAsset(location: String?): String? {
         "Болото", "Swamp" -> "backgrounds/swamp.webp"
         "Река", "River" -> "backgrounds/river.webp"
         "Озеро", "Lake" -> "backgrounds/lake.webp"
+        "Озеро лотосов", "Lotus Lake" -> "backgrounds/lotus_lake.webp"
         "Водохранилище", "Reservoir" -> "backgrounds/reservoir.webp"
         "Горная река", "Mountain River" -> "backgrounds/mountain_river.webp"
         "Дельта реки", "River Delta" -> "backgrounds/river_delta.webp"
@@ -8828,7 +8875,7 @@ private fun shopIconAsset(packId: String): String = localAsset(
 /** Load a bundled asset from android_asset via file URI (Coil supports this). */
 private fun localAsset(relativePath: String): String = "file:///android_asset/$relativePath"
 
-private fun fishAssetModel(name: String?): String? =
+internal fun fishAssetModel(name: String?): String? =
     name?.let(FISH_ASSET_MAP::get)?.let(::localAsset)
 
 private fun resolveCatchRarity(catch: CatchDto, fishGuide: List<GuideFishDto>?): String? =
@@ -9213,6 +9260,48 @@ private val FISH_ASSET_MAP = mapOf(
     "Coral Grouper" to "fish/koralloviy_grupper.webp",
     "Спинорог-титан" to "fish/spinorog_titan.webp",
     "Titan Triggerfish" to "fish/spinorog_titan.webp",
+    "Рыбка золотая (Обыкновенная)" to "fish/goldfish_common.webp",
+    "Common Goldfish" to "fish/goldfish_common.webp",
+    "Рыбка золотая (Шубункин лондонский)" to "fish/goldfish_london_shubunkin.webp",
+    "London Shubunkin" to "fish/goldfish_london_shubunkin.webp",
+    "Рыбка золотая (Шубункин бристольский)" to "fish/goldfish_bristol_shubunkin.webp",
+    "Bristol Shubunkin" to "fish/goldfish_bristol_shubunkin.webp",
+    "Рыбка золотая (Комета)" to "fish/goldfish_comet.webp",
+    "Comet" to "fish/goldfish_comet.webp",
+    "Рыбка золотая (Дзикин)" to "fish/goldfish_jikin.webp",
+    "Jikin" to "fish/goldfish_jikin.webp",
+    "Рыбка золотая (Вакин)" to "fish/goldfish_wakin.webp",
+    "Wakin" to "fish/goldfish_wakin.webp",
+    "Рыбка золотая (Веерохвост)" to "fish/goldfish_fantail.webp",
+    "Fantail" to "fish/goldfish_fantail.webp",
+    "Рыбка золотая (Жемчужинка)" to "fish/goldfish_pearlscale.webp",
+    "Pearlscale" to "fish/goldfish_pearlscale.webp",
+    "Рыбка золотая (Рюкин)" to "fish/goldfish_ryukin.webp",
+    "Ryukin" to "fish/goldfish_ryukin.webp",
+    "Рыбка золотая (Вуалехвост)" to "fish/goldfish_veiltail.webp",
+    "Veiltail" to "fish/goldfish_veiltail.webp",
+    "Рыбка золотая (Телескоп чёрный)" to "fish/goldfish_moor.webp",
+    "Moor" to "fish/goldfish_moor.webp",
+    "Рыбка золотая (Телескоп)" to "fish/goldfish_globe_eye.webp",
+    "Globe-Eye" to "fish/goldfish_globe_eye.webp",
+    "Рыбка золотая (Бабочка)" to "fish/goldfish_butterfly.webp",
+    "Butterfly" to "fish/goldfish_butterfly.webp",
+    "Рыбка золотая (Оранда)" to "fish/goldfish_oranda.webp",
+    "Oranda" to "fish/goldfish_oranda.webp",
+    "Рыбка золотая (Красная шапочка)" to "fish/goldfish_redcap.webp",
+    "Redcap" to "fish/goldfish_redcap.webp",
+    "Рыбка золотая (Тосакин)" to "fish/goldfish_tosakin.webp",
+    "Tosakin" to "fish/goldfish_tosakin.webp",
+    "Рыбка золотая (Львиноголовка)" to "fish/goldfish_lionhead.webp",
+    "Lionhead" to "fish/goldfish_lionhead.webp",
+    "Рыбка золотая (Ранчу)" to "fish/goldfish_ranchu.webp",
+    "Ranchu" to "fish/goldfish_ranchu.webp",
+    "Рыбка золотая (Водяные глазки)" to "fish/goldfish_bubble_eye.webp",
+    "Bubble-Eye" to "fish/goldfish_bubble_eye.webp",
+    "Рыбка золотая (Звездочёт)" to "fish/goldfish_celestial.webp",
+    "Celestial" to "fish/goldfish_celestial.webp",
+    "Рыбка золотая (Помпон)" to "fish/goldfish_pom_pon.webp",
+    "Pom-Pon" to "fish/goldfish_pom_pon.webp",
     "Карп кои (Кохаку)" to "fish/koi_kohaku.webp",
     "Koi (Kohaku)" to "fish/koi_kohaku.webp",
     "Карп кои (Тайсё Сансёку)" to "fish/koi_taisho_sanke.webp",

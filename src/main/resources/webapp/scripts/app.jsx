@@ -83,7 +83,9 @@ const openInTelegramUrl = `https://t.me/${TELEGRAM_BOT_NAME}/app`;
 
 const MAIN_TAB_IDS = new Set(['fish', 'tournaments', 'ratings', 'guide', 'shop']);
 
-const FAIL_REACTION_SECONDS = 5.1;
+const HOOK_WINDOW_MS = 5000;
+const HOOK_GRACE_MS = 1000;
+const FAIL_REACTION_SECONDS = (HOOK_WINDOW_MS + HOOK_GRACE_MS) / 1000;
 const BOBBER_ICON = window.BOBBER_ICON || '/app/assets/menu/bobber.png';
 const AssetImage = window.AssetImage;
 const preloadAsset = window.preloadAsset;
@@ -579,10 +581,15 @@ function App(){
   const [result,setResult] = React.useState(null);
   const [error,setError] = React.useState(null);
   const [drawerOpen, setDrawerOpen] = React.useState(false);
+  const [keepnetOpen, setKeepnetOpen] = React.useState(false);
   const [baitsOpen, setBaitsOpen] = React.useState(false);
   const [rodsOpen, setRodsOpen] = React.useState(false);
   const [tab, setTab] = React.useState('fish');
   const [authRequired, setAuthRequired] = React.useState(false);
+  React.useEffect(()=>{
+    window.fishingAudio.activate(Boolean(me && !loading && !authRequired && tab === 'fish'));
+    return ()=>window.fishingAudio.activate(false);
+  }, [me?.id, me?.locationId, loading, authRequired, tab]);
   const [accountOpen, setAccountOpen] = React.useState(false);
   const [shop,setShop] = React.useState([]);
   const loadedStartupFeedsRef = React.useRef(new Set());
@@ -604,7 +611,7 @@ function App(){
   const deferStartupAlertsRef = React.useRef(null);
   const achievementFlightRef = React.useRef(null);
   const starterPackName = React.useMemo(() => (
-    shop.reduce((acc,c)=>acc.concat(c.packs),[]).find(p=>p.id==='bundle_starter')?.name || 'bundle_starter'
+    shop.reduce((acc,c)=>acc.concat(c.packs),[]).find(p=>p.id==='bundle_starter')?.name || t('prizePackage')
   ), [shop]);
   const [boardRevision,bumpBoardRevision] = React.useReducer(n=>n+1,0);
   const boardScope = me && !authRequired ? JSON.stringify([me.id,me.language]) : null;
@@ -639,6 +646,7 @@ function App(){
     setPrizeHint(null);
     const prev = tabRef.current;
     if(prev === nextTab) return;
+    if(!BROWSER_MODE && prev==='guide') clearGuideSession();
     if(BROWSER_MODE){
       try{
         window.history.pushState(
@@ -747,6 +755,8 @@ function App(){
   }, [t]);
   const [autoCast,setAutoCast] = React.useState(()=>{ try{ return localStorage.getItem('autoCast')==='1'; }catch(e){ return false; }});
   const autoCastRef = React.useRef(autoCast);
+  const nextAutoCastRef = React.useRef(null);
+  nextAutoCastRef.current = ()=>cast(true);
   const autoCastTimeoutRef = React.useRef(null);
   const lureSelectingRef = React.useRef(false);
   const proFishingMode = true;
@@ -935,7 +945,7 @@ function App(){
       return t('achievementRewardCoins', coins);
     }
     const pack = (shop.reduce((acc,c)=>acc.concat(c.packs||[]),[]).find(p=>p.id===reward.pack));
-    const label = pack?.name || (reward.pack === 'autofish' ? t('autoFishExtend') : reward.pack || t('achievementRewardTitle'));
+    const label = reward.displayName || pack?.name || (reward.pack === 'autofish' ? t('autoFishExtend') : t('prizePackage'));
     return t('achievementRewardPack', { name: label, qty: reward.qty || 1 });
   }, [shop, t]);
 
@@ -1069,6 +1079,7 @@ function App(){
         window.t = t;
         document.documentElement.lang = profile.language;
         try{ localStorage.setItem('lang', profile.language); }catch(e){}
+        if(!BROWSER_MODE && !profile.activeFishingCastId && readGuideSession(profile)) setTab('guide');
         setMe(profile);
         try{ window.assetAuthReady?.(); }catch(e){}
       }catch(e){
@@ -1104,7 +1115,7 @@ function App(){
         setResult({...result.catch,coins:result.coins??0,todayCoins:result.todayCoins,
           totalCoins:result.totalCoins,animationId:++catchAnimationIdRef.current});
       }else if(!result.caught){
-        setError(t('fishEscaped'));
+        setError(t(result.outcome==='NO_BITE'?'noBite':result.outcome==='CANCELLED'?'castReturned':'fishEscaped'));
       }
       reloadProfile();
     };
@@ -1120,10 +1131,11 @@ function App(){
           try{
             const path = '/api/fishing/v2/'+encodeURIComponent(pending?.castId ?? interruptedCastId);
             const options = {credentials:'include',cache:'no-store',signal:attempt.signal};
-            if(pending){
+            if(pending || me.capabilities?.serverBites){
               const r = await fetch(path,options);
               if(r.ok) observed=await r.json();
               else if(r.status===404){
+                if(!pending){ reloadProfile(); return; }
                 forgetPendingFinish(owner,pending.castId);
                 pending=null;
                 continue;
@@ -1145,7 +1157,20 @@ function App(){
             signal.removeEventListener('abort',abort);
           }
           if(signal.aborted) return;
-          if(observed && observed.castId===pending.castId){
+          if(!pending && observed?.castId===interruptedCastId){
+            if(observed.phase==='finalized') show(observed.result);
+            else if((observed.phase==='waiting' && observed.plan) || (observed.phase==='hooked' && observed.hook)){
+              durableCastIdRef.current=interruptedCastId;
+              castingRef.current=true;
+              setCasting(true);
+              setFishingRecovery(false);
+              setCurrentCastSpot({...randomProFishingCastSpot(),lureId:me.currentLureId});
+              if(observed.phase==='waiting') await waitForCast(observed.plan,signal);
+              else startTapChallenge(0,observed.hook.challenge,observed.hook.hookedFish);
+            }else reloadProfile();
+            return;
+          }
+          if(observed && observed.castId===pending?.castId){
             if(observed.phase==='finalized' && observed.result){
               forgetPendingFinish(owner,pending.castId);
               show(observed.result);
@@ -1765,6 +1790,7 @@ function App(){
       }
       if(typeof d.caught!=='boolean') throw new Error('fishing_unconfirmed');
       caught = d.caught;
+      window.fishingAudio.result(caught, d.outcome);
       autoFishActive = d.autoFish;
       setMe(p=>({...p,autoFish:d.autoFish}));
       if(!d.autoFish) setAutoCast(false);
@@ -1834,7 +1860,7 @@ function App(){
       startCastCooldown();
       resetTapState();
       if(caught && autoCastRef.current && autoFishActive){
-        autoCastTimeoutRef.current = setTimeout(()=>cast(true), CAST_READY_DELAY_MS);
+        autoCastTimeoutRef.current = setTimeout(()=>nextAutoCastRef.current(), CAST_READY_DELAY_MS);
       }
     }
   }
@@ -1871,11 +1897,12 @@ function App(){
       tapTimerRef.current = null;
     }
     setTapActive(false);
-    finalizeCatch(tapReactionRef.current || FAIL_REACTION_SECONDS, success);
+    finalizeCatch(tapReactionRef.current, success);
   }
 
   function handleTap(){
     if(!tapActiveRef.current) return;
+    window.fishingAudio.play('reel');
     const next = tapCountRef.current + 1;
     tapCountRef.current = next;
     setTapCount(next);
@@ -1904,7 +1931,7 @@ function App(){
     setBaitsOpen(false);
     setRodsOpen(false);
     const castContext = catchArtContextRef.current;
-    let fishArtHint;
+    let fishArtHint,plan;
     firstCastPendingRef.current = true;
     deferStartupAlertsRef.current?.();
     try{
@@ -1915,7 +1942,8 @@ function App(){
       }
       if(!('currentLureId' in data)) throw new Error('fishing_unconfirmed');
       const {currentLureId, catchArtHint} = data;
-      if(currentLureId!==curId) stopAutoCast();
+      plan=data;
+      if(data.lureChanged || currentLureId!==curId) stopAutoCast();
       fishArtHint = catchArtHint;
       setMe(p=>({
         ...p,
@@ -1940,18 +1968,41 @@ function App(){
     setCasting(true);
     setResult(null);
     if(castContext) scheduleCatchArt(fishArtHint, castContext);
-    const wait = 5 + Math.floor(Math.random()*26);
+    await waitForCast(plan);
+  }
+
+  async function waitForCast(plan,signal){
+    const id = durableCastIdRef.current;
+    const wait = plan.waitSeconds ?? (5 + Math.floor(Math.random()*26));
     waitRef.current = wait;
-    await new Promise(r=>setTimeout(r, wait*1000));
+    await new Promise(r=>setTimeout(r, plan.remainingMillis ?? wait*1000));
+    if(signal?.aborted || id!==durableCastIdRef.current) return;
+    if(plan.hasBite===false){
+      durableCastIdRef.current=null;
+      setMe(p=>p?.activeFishingCastId===id ? {...p,activeFishingCastId:null} : p);
+      setError(t('noBite'));
+      castingRef.current=false;
+      setCasting(false);
+      setCurrentCastSpot(null);
+      startCastCooldown();
+      resetTapState();
+      if(autoCastRef.current && me.autoFish){
+        autoCastTimeoutRef.current=setTimeout(()=>nextAutoCastRef.current(), CAST_READY_DELAY_MS);
+      }
+      return;
+    }
+    window.fishingAudio.play('bite');
     biteTimeRef.current = Date.now();
     setBiting(true);
     bitingRef.current = true;
-    hookTimeoutRef.current = setTimeout(()=>hook(true),5000);
+    const grace = plan.hasBite === true ? HOOK_GRACE_MS : 0;
+    hookTimeoutRef.current = setTimeout(()=>hook(true), HOOK_WINDOW_MS + grace);
   }
 
   async function hook(auto=false){
     if(!bitingRef.current) return;
     cancelPendingCatchArt();
+    if(!auto) window.fishingAudio.play('hook');
     const reaction = auto ? FAIL_REACTION_SECONDS : (Date.now()-biteTimeRef.current)/1000;
     clearTimeout(hookTimeoutRef.current);
     hookTimeoutRef.current = null;
@@ -1968,7 +2019,9 @@ function App(){
       setMe(p=>({...p, autoFish:data.autoFish}));
       if(!data.autoFish) setAutoCast(false);
       if(!data.success){
-        setError(t('fishEscaped'));
+        window.fishingAudio.result(false, data.outcome);
+        if(data.outcome==='CANCELLED') reloadProfile();
+        setError(t(data.outcome==='CANCELLED'?'castReturned':'fishEscaped'));
         castingRef.current = false;
         setCasting(false);
         setCurrentCastSpot(null);
@@ -2128,9 +2181,9 @@ function App(){
               {refRewards.map(r => (
                 <div key={r.packageId} className="text-lg font-semibold mb-1">
                   {
-                    r.name
+                    (r.name!==r.packageId && r.name)
                     || shop.reduce((acc,c)=>acc.concat(c.packs),[]).find(p=>p.id===r.packageId)?.name
-                    || (r.packageId==='autofish_week' ? t('autofishWeek') : r.packageId)
+                    || (r.packageId==='autofish_week' ? t('autofishWeek') : t('prizePackage'))
                   } x{r.qty}
                 </div>
               ))}
@@ -2146,6 +2199,7 @@ function App(){
           onOpenLocations={!casting ? ()=>setDrawerOpen(true) : undefined}
           onOpenBaits={!casting ? ()=>setBaitsOpen(true) : undefined}
           onOpenRods={!casting ? ()=>setRodsOpen(true) : undefined}
+          onOpenKeepnet={me.capabilities?.serverBites ? ()=>setKeepnetOpen(true) : undefined}
           onToggleLanguage={toggleLanguage}
           onOpenAccount={BROWSER_MODE ? ()=>setAccountOpen(true) : undefined}
         />
@@ -2302,6 +2356,7 @@ function App(){
           )}
           {tab === 'guide' && (
             <Guide
+              onRefresh={reloadProfile}
               me={me}
               achievements={achievements}
               achievementsLoading={achievementsLoading}
@@ -2323,7 +2378,8 @@ function App(){
           onReload={loadQuests}
         />
         <LocationsDrawer open={drawerOpen} onClose={()=>setDrawerOpen(false)} me={me} onSelect={selectLocation} />
-        <BaitsDrawer open={baitsOpen} onClose={()=>setBaitsOpen(false)} me={me} onSelect={async id=>{
+        {keepnetOpen && <FishingBook initial="keep" me={me} onClose={()=>setKeepnetOpen(false)}/>}
+        <BaitsDrawer open={baitsOpen} onRefresh={reloadProfile} onClose={()=>setBaitsOpen(false)} me={me} onSelect={async id=>{
           if(id===me.currentLureId || castingRef.current || firstCastPendingRef.current || lureSelectingRef.current || me.activeFishingCastId) return;
           lureSelectingRef.current = true;
           stopAutoCast();
@@ -2338,6 +2394,7 @@ function App(){
             setError(e.message==='unauthorized'
               ? t('authRequired')
               : t('selectBaitFailed'));
+            return false;
           }finally{
             lureSelectingRef.current = false;
           }

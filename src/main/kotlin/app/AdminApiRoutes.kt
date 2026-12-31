@@ -1,5 +1,7 @@
 package app
 
+import db.BaitCatalog
+import db.DB
 import db.DbExecution
 import db.Fish
 import db.Locations
@@ -84,6 +86,7 @@ private val adminLocationBackgrounds = mapOf(
     "Болото" to "/app/assets/backgrounds/swamp.png",
     "Река" to "/app/assets/backgrounds/river.png",
     "Озеро" to "/app/assets/backgrounds/lake.png",
+    "Озеро лотосов" to "/app/assets/backgrounds/lotus_lake.png",
     "Водохранилище" to "/app/assets/backgrounds/reservoir.png",
     "Горная река" to "/app/assets/backgrounds/mountain_river.png",
     "Дельта реки" to "/app/assets/backgrounds/river_delta.png",
@@ -301,6 +304,7 @@ fun Application.adminApiRoutes(env: Env) {
 
             // Provision/reuse the fixed roster and issue ordinary player sessions to an operator.
             post("/gameplay-bots/sessions") {
+                if (env.baitTesterIds != null) return@post call.respond(HttpStatusCode.NotFound)
                 val auth = AuthService(env, fishing)
                 val sessions = onDb {
                     val ids = service.GameplayBotAccounts.provision(fishing)
@@ -492,7 +496,7 @@ fun Application.adminApiRoutes(env: Env) {
 
                     val regular = Locations
                         .select { Locations.specialEventId.isNull() }
-                        .orderBy(Locations.unlockKg, SortOrder.ASC)
+                        .orderBy(*Locations.progressionOrder)
                         .map { row ->
                             val name = row[Locations.name]
                             AdminCastZoneLocationResp(
@@ -599,8 +603,10 @@ fun Application.adminApiRoutes(env: Env) {
                         }
                 }
                 val eventFishOptions = onDbTransaction {
+                    val eligible = if (DB.baitCatalogEnabled) BaitCatalog.eligibleFishIds() else null
                     Fish.selectAll()
                         .orderBy(Fish.name, SortOrder.ASC)
+                        .filter { eligible == null || it[Fish.id].value in eligible }
                         .map { row ->
                             val id = row[Fish.id].value
                             val name = row[Fish.name]
@@ -609,7 +615,7 @@ fun Application.adminApiRoutes(env: Env) {
                 }
                 val locationOptions = onDbTransaction {
                     Locations.select { Locations.specialEventId.isNull() }
-                        .orderBy(Locations.unlockKg, SortOrder.ASC)
+                        .orderBy(*Locations.progressionOrder)
                         .map { row ->
                             val name = row[Locations.name]
                             AdminCatalogOptionResp(name, name)

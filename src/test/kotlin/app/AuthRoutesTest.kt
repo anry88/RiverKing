@@ -1,10 +1,14 @@
 package app
 
+import db.AchievementProgress
+import db.Achievements
+import db.BaitCraftLog
 import db.Catches
 import db.Clubs
 import db.ClubWeeklyRewards
 import db.DB
 import db.Fish
+import db.KeepnetInventory
 import db.Locations
 import db.UserPrizes
 import db.Users
@@ -22,6 +26,11 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.encodeURLParameter
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.Application
+import io.ktor.server.application.call
+import io.ktor.server.request.receiveParameters
+import io.ktor.server.response.respondText
+import io.ktor.server.routing.routing
+import io.ktor.server.routing.post
 import io.ktor.server.application.install
 import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.server.plugins.doublereceive.DoubleReceive
@@ -60,6 +69,7 @@ import service.TournamentService
 import service.VerifiedPlayLineItem
 import service.VerifiedPlayPurchase
 import support.AndroidReleaseFixture
+import support.BaitTestDatabase
 import support.testEnv
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
@@ -79,6 +89,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class AuthRoutesTest {
+    @get:org.junit.Rule val baitDatabase = BaitTestDatabase()
     private val json = Json { ignoreUnknownKeys = true }
 
     @Serializable
@@ -171,6 +182,351 @@ class AuthRoutesTest {
     }
 
     @Test
+    fun `achievement pack names match the localized store before first shop visit`() = testApplication {
+        val env = baitDatabase.configure(testEnv("achievement-packs")).copy(devMode = false, baitFishingEnabled = true)
+        application { installAuthTestModule(env) }
+        for (language in listOf("ru", "en")) {
+            val player = registerPasswordUser(client, "reward.$language", "password123", language)
+            transaction {
+                val koi = Achievements.selectAll().where { Achievements.code eq "koi_collector" }.single()[Achievements.id]
+                AchievementProgress.insert {
+                    it[userId] = player.user.id
+                    it[achievementId] = koi
+                    it[level] = 2
+                }
+            }
+            val claim = client.post("/api/achievements/koi_collector/claim") {
+                androidClientHeaders()
+                bearerAuth(player.accessToken)
+            }
+            assertEquals(HttpStatusCode.OK, claim.status)
+            val prizes = json.parseToJsonElement(claim.bodyAsText()).jsonObject.getValue("rewards").jsonArray.map { it.jsonObject }
+            val shop = client.get("/api/shop") {
+                androidClientHeaders()
+                bearerAuth(player.accessToken)
+            }
+            val packs = json.parseToJsonElement(shop.bodyAsText()).jsonArray.flatMap { it.jsonObject.getValue("packs").jsonArray }
+                .associate { it.jsonObject.getValue("id").jsonPrimitive.content to it.jsonObject.getValue("name").jsonPrimitive.content }
+            assertEquals(listOf("fresh_topup_s", "fresh_stock_m"), prizes.map { it.getValue("pack").jsonPrimitive.content })
+            for (prize in prizes) {
+                val id = prize.getValue("pack").jsonPrimitive.content
+                assertEquals(packs.getValue(id), prize.getValue("displayName").jsonPrimitive.content)
+                assertTrue(packs.getValue(id) != id)
+            }
+        }
+    }
+
+    @Test
+    fun `crafting telegram buttons are scoped and retry the same batch`() = testApplication {
+        val env = baitDatabase.configure(testEnv("crafting-chat")).copy(baitFishingEnabled = true)
+        application { installAuthTestModule(env) }
+        val responses = mutableListOf<Pair<String, InlineKeyboardMarkup>>()
+        externalServices {
+            hosts("https://api.telegram.org") {
+                routing {
+                    post("/botfake/{method}") {
+                        val params = call.receiveParameters()
+                        val text = requireNotNull(params["text"])
+                        assertTrue(text.length < 4096)
+                        val keys = json.decodeFromString<InlineKeyboardMarkup>(requireNotNull(params["reply_markup"]))
+                        assertTrue(keys.inline_keyboard.flatten().all { it.callback_data.toByteArray().size <= 64 })
+                        responses.add(text to keys)
+                        call.respondText("""{"ok":true}""")
+                    }
+                }
+            }
+        }
+        val uid = registerPasswordUser(client, "craft.bot", "password123", "en").user.id
+        transaction {
+            Users.update({ Users.id eq uid }) { it[coins] = 24L }
+            KeepnetInventory.insert {
+                it[user] = uid
+                it[category] = "fresh_predator_large"
+                it[units] = 20L
+            }
+        }
+        val book = FishingBookBot(TelegramBot("fake", client), FishingService())
+        fun token(label: String) = responses.last().second.inline_keyboard.flatten().first { label in it.text }
+            .callback_data.substringAfter(':')
+        suspend fun press(key: String, owner: Long = uid) = book.show(owner, 15, "en", edit = 10, callback = key)
+        book.show(uid, 15, "en", "work", "Maggot")
+        assertTrue("fish from your keepnet and coins" in responses.last().first)
+        assertTrue("Leftovers" !in responses.last().first)
+        val open = token("Maggot")
+        press(open, uid + 1)
+        assertEquals(1, responses.size)
+        press(open)
+        press(token("MAX"))
+        val craft = token("Craft ×")
+        press(craft)
+        assertTrue(responses.last().first.startsWith("Crafted +"))
+        press(craft)
+        assertTrue(responses.last().first.startsWith("Crafted +"))
+        assertEquals(0L, transaction { Users.selectAll().where { Users.id eq uid }.single()[Users.coins] })
+        assertEquals(1L, transaction { BaitCraftLog.selectAll().count() })
+        val fishing = FishingService()
+        val stock = fishing.listLures(uid).filter { it.qty > 0 }
+        book.show(uid, 15, "en", "pick")
+        fun buttons() = responses.last().second.inline_keyboard
+        fun text() = responses.last().first
+        fun checkBack() = assertEquals("‹ Back", buttons().single().single().text)
+        val choices = buttons().flatten()
+        assertEquals(stock.size, choices.size)
+        assertTrue(buttons().all { it.size in 1..2 })
+        assertTrue(choices.all { "×" in it.text && it.text.take(2) in listOf("🟢", "🟡", "🔴") && it.text in text() })
+        assertTrue(text().startsWith("Current bait: ") && "Choose a bait:" in text())
+        press(token("Maggot"))
+        assertTrue("Current bait: Maggot" in text())
+        assertTrue(buttons().flatten().single { "Maggot" in it.text }.text.endsWith("✓"))
+        book.show(uid, 15, "en", "waters")
+        val waters = buttons().dropLast(1)
+        assertTrue(waters.first().size == 2 && waters.flatten().size > 5)
+        assertTrue("Choose a fishing spot" in text())
+        press(token("Lotus Lake"))
+        assertEquals(listOf("✓ Baits", "Fish"), buttons().first().map { it.text })
+        assertEquals(28, text().lines().count { it.take(2) in listOf("🟢", "🟡", "🔴") })
+        val waterBaits = text()
+        press(token("Fish"))
+        assertEquals(listOf("Baits", "✓ Fish"), buttons().first().map { it.text })
+        assertTrue("1–10 / 47" in text())
+        press(token("›"))
+        val secondPage = text()
+        assertTrue("11–20 / 47" in secondPage)
+        val waterFish = buttons()[1].first().text
+        press(token(waterFish))
+        assertTrue(text().startsWith(waterFish) && "Lotus Lake" in text())
+        press(token("‹ Back"))
+        assertEquals(secondPage, text())
+        press(token("Baits"))
+        assertEquals(waterBaits, text())
+        press(token("‹ Back"))
+        assertEquals(waters.flatten().map { it.text }, buttons().dropLast(1).flatten().map { it.text })
+        book.show(uid, 15, "en", "baits")
+        val catalog = mutableListOf<String>()
+        for (count in listOf(10, 10, 8)) {
+            val page = buttons().dropLast(2)
+            assertTrue(page.all { it.size == 2 })
+            val labels = page.flatten().map { it.text }
+            assertEquals(count, labels.size)
+            assertTrue(labels.all { it in text() && "Basic" !in it && "Crafted" !in it })
+            assertTrue("Crafted" in text() && "Filter" !in buttons().flatten().joinToString { it.text })
+            catalog.addAll(labels)
+            if (count == 10) press(token("›"))
+        }
+        assertEquals(28, catalog.distinct().size)
+        val thirdPage = text()
+        press(token(catalog.last()))
+        checkBack()
+        assertTrue("Catch rarity" in text() && "Possible catch" !in text() && "🟢" in text())
+        press(token("‹ Back"))
+        assertEquals(thirdPage, text())
+        press(token("Rods"))
+        assertEquals(4, text().lines().count { it == "Bonus — Halves the base chance of escape" })
+        press(token("Fish"))
+        press(token("Rarity"))
+        assertEquals(listOf("All", "Common", "Uncommon", "Rare", "Epic", "Mythic", "Legendary", "‹ Back"),
+            buttons().flatten().map { it.text })
+        press(token("Common"))
+        assertTrue(buttons().drop(1).take(5).all { it.size == 2 })
+        press(token("›"))
+        val filteredPage = text()
+        val firstFish = buttons()[1].first().text
+        assertTrue(firstFish.first().isLetter() && "$firstFish · Common" in text())
+        press(token(firstFish))
+        checkBack()
+        press(token("‹ Back"))
+        assertEquals(filteredPage, text())
+        assertTrue("Common" in buttons().first().single().text)
+        val fish = fishing.guide("en", includeEvents = true).fish.first { species ->
+            species.locations.isNotEmpty() && species.preferences.any { !it.allowed } && species.preferences.any { it.role == "alternatives" }
+        }
+        book.show(uid, 15, "en", "f.${fish.id}")
+        val (description, menu) = responses.last()
+        assertEquals(1, description.lines().count { it == "Best baits" })
+        assertTrue(listOf("Crafted", "Basic", "Preferred", "Alternatives", "rarity range").none { it in description })
+        assertEquals(fish.preferences.filter { it.allowed && it.role == "preferred" }.map { it.name },
+            description.substringAfter("Best baits\n").substringBefore("\n\nWaters").trim().lines())
+        assertEquals(fish.locations, description.substringAfter("\n\nWaters\n").trim().lines())
+        assertEquals("‹ Back", menu.inline_keyboard.single().single().text)
+        book.show(uid, 15, "en", "keep")
+        assertTrue(responses.last().second.inline_keyboard.isEmpty())
+        assertEquals(2, Regex("Freshwater").findAll(responses.last().first).count())
+        assertTrue("Per catch" !in responses.last().first)
+    }
+
+    @Test
+    fun `crafting routes use player language and private balances`() = testApplication {
+        val env = baitDatabase.configure(testEnv("crafting-http")).copy(devMode = false, baitFishingEnabled = true)
+        application { installAuthTestModule(env) }
+        val path = "/api/crafting"
+        assertEquals(HttpStatusCode.Unauthorized, client.get("$path/recipes") { androidClientHeaders() }.status)
+        val player = registerPasswordUser(client, "craft.qa", "password123", "ru")
+        val other = registerPasswordUser(client, "craft.en", "password123", "en")
+        val uid = player.user.id
+        transaction {
+            Users.update({ Users.id eq uid }) { it[coins] = 12L }
+            KeepnetInventory.insert {
+                it[user] = uid
+                it[category] = "fresh_predator_large"
+                it[units] = 10L
+            }
+        }
+        suspend fun recipes(auth: AuthResponse) = json.parseToJsonElement(client.get("$path/recipes") {
+            androidClientHeaders()
+            bearerAuth(auth.accessToken)
+        }.bodyAsText()).jsonObject
+        val workshop = recipes(player)
+        val items = workshop.getValue("recipes").jsonArray
+        assertEquals(24, items.size)
+        assertEquals(12, workshop.getValue("categories").jsonArray.size)
+        val recipe = items.single { it.jsonObject["code"]?.jsonPrimitive?.content == "maggot" }.jsonObject
+        assertTrue(recipe.getValue("targets").jsonArray.isNotEmpty())
+        val en = recipes(other).getValue("recipes").jsonArray.single { it.jsonObject["code"] == recipe["code"] }.jsonObject
+        assertTrue(recipe["name"] != en["name"])
+        val batch = recipe.getValue("batch").jsonObject
+        val op = java.util.UUID.randomUUID()
+        val body = """{"version":${workshop["version"]},"lureId":${batch["lureId"]},"batches":1,"operationId":"$op"}"""
+        suspend fun post(action: String, auth: AuthResponse, payload: String) = client.post("$path/$action") {
+            androidClientHeaders()
+            bearerAuth(auth.accessToken)
+            header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+            setBody(payload)
+        }
+        suspend fun book(key: String, who: AuthResponse = player) = json.parseToJsonElement(
+            client.get("/api/fishing/book?page=$key") {
+                androidClientHeaders()
+                bearerAuth(who.accessToken)
+            }.bodyAsText()).jsonObject
+        assertEquals(12, book("keep").getValue("rows").jsonArray.size)
+        val catalog = book("baits").getValue("rows").jsonArray.map { it.jsonObject }
+        assertEquals(28, catalog.size)
+        assertTrue(catalog.all { it["image"] != null && it["group"] != null && it["detail"] == null })
+        assertEquals("Workshop", book("work", other).getValue("title").jsonPrimitive.content)
+        val card = book("b.maggot")
+        val locations = card.getValue("rows").jsonArray.map { it.jsonObject }
+        assertEquals(book("waters").getValue("rows").jsonArray.size, locations.size)
+        assertTrue(locations.all { it.getValue("target").jsonPrimitive.content.startsWith("w.") })
+        val colors = locations.map { listOf("🟢", "🟡", "🔴").indexOf(it.getValue("label").jsonPrimitive.content.take(2)) }
+        assertTrue(-1 !in colors)
+        assertEquals(book("waters").getValue("rows").jsonArray.map { it.jsonObject["target"] }, locations.map { it["target"] })
+        assertEquals(batch, book("r.${batch["lureId"]}").getValue("quote"))
+        val fishPage = book("fish")
+        assertEquals(listOf("Обычные", "Необычные", "Редкие", "Эпические", "Мифические", "Легендарные"),
+            fishPage.getValue("filters").jsonArray.map { it.jsonObject.getValue("label").jsonPrimitive.content })
+        val species = fishPage.getValue("rows").jsonArray.map { it.jsonObject }
+        val names = species.map { it.getValue("label").jsonPrimitive.content }
+        val ruffe = names.indexOfFirst { it.startsWith("Ёрш") }
+        assertTrue(ruffe > 0 && names.take(ruffe).any { it.startsWith("А") } && names.drop(ruffe).any { it.startsWith("К") })
+        val fishKey = species.first().getValue("target").jsonPrimitive.content
+        val recommendations = book(fishKey).getValue("rows").jsonArray.map { it.jsonObject }
+            .filter { it["target"]?.jsonPrimitive?.content?.startsWith("b.") == true }
+        assertEquals(2, recommendations.size)
+        assertTrue(recommendations.all { it["detail"]?.jsonPrimitive?.content.isNullOrEmpty() })
+        for (section in listOf("waters", "fish")) {
+            val first = book(section).getValue("rows").jsonArray.first().jsonObject
+            assertTrue(book(first.getValue("target").jsonPrimitive.content).getValue("rows").jsonArray.isNotEmpty())
+        }
+        assertTrue(book("pick").getValue("rows").jsonArray.isNotEmpty())
+        val lake = book("waters").getValue("rows").jsonArray.map { it.jsonObject }
+            .single { it.getValue("label").jsonPrimitive.content == "Озеро лотосов" }
+            .getValue("target").jsonPrimitive.content
+        val localFish = book("$lake.fish").getValue("rows").jsonArray.map { it.jsonObject }
+        assertTrue(localFish.all { it.getValue("caughtHere").jsonPrimitive.content == "false" })
+        assertEquals(47, localFish.size)
+        assertEquals(21, localFish.count { it.getValue("label").jsonPrimitive.content.startsWith("Рыбка золотая (") })
+        assertTrue(localFish.all { it.getValue("target").jsonPrimitive.content.startsWith("f.") })
+        assertEquals("Lotus Lake", book("$lake.fish", other).getValue("title").jsonPrimitive.content)
+        val preview = post("preview", player, body)
+        assertEquals(HttpStatusCode.OK, preview.status)
+        assertEquals(batch, json.parseToJsonElement(preview.bodyAsText()))
+        assertEquals(HttpStatusCode.BadRequest, post("execute", player, "{}").status)
+        val denied = post("execute", other, body)
+        assertEquals(HttpStatusCode.Conflict, denied.status)
+        assertEquals("Not enough fish or coins.", json.parseToJsonElement(denied.bodyAsText()).jsonObject["message"]?.jsonPrimitive?.content)
+        val done = post("execute", player, body)
+        assertEquals(HttpStatusCode.OK, done.status)
+        assertEquals(done.bodyAsText(), post("execute", player, body).bodyAsText())
+        assertEquals("0", recipes(player).getValue("coins").jsonPrimitive.content)
+        val failed = post("execute", player, body.replace(op.toString(), java.util.UUID.randomUUID().toString()))
+        assertEquals(HttpStatusCode.Conflict, failed.status)
+        assertEquals("Не хватает рыбы или монет.", json.parseToJsonElement(failed.bodyAsText()).jsonObject["message"]?.jsonPrimitive?.content)
+    }
+
+    @Test
+    fun `planned casts give the client one timer but keep the species private`() = testApplication {
+        val env = baitDatabase.configure(testEnv("planned-http")).copy(botToken = "test-bot-token", botName = "river_king_bot",
+            devMode = false, baitFishingEnabled = true)
+        application { installAuthTestModule(env) }
+        val registration = client.post("/api/auth/password/register") {
+            androidClientHeaders()
+            header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+            setBody("""{"login":"planned.qa","password":"password123","language":"en"}""")
+        }
+        val token = json.decodeFromString<AuthResponse>(registration.bodyAsText()).accessToken
+        suspend fun get(path: String) = json.parseToJsonElement(client.get(path) {
+            androidClientHeaders()
+            bearerAuth(token)
+        }.bodyAsText()).jsonObject
+        val me = get("/api/me")
+        assertTrue(me.getValue("capabilities").jsonObject.getValue("serverBites").jsonPrimitive.boolean)
+        val inventory = "/api/keepnet/inventory"
+        assertEquals(HttpStatusCode.Unauthorized, client.get(inventory) { androidClientHeaders() }.status)
+        val categories = get(inventory).getValue("categories").jsonArray.map { it.jsonObject }
+        assertEquals(12, categories.map { it.getValue("category") }.distinct().size)
+        assertTrue(categories.all { it.getValue("units").jsonPrimitive.content == "0" })
+        assertTrue(categories.all { it.getValue("fishCount").jsonPrimitive.content == "0" })
+        assertEquals(setOf("1", "2", "3"), categories.map { it.getValue("unitsPerCatch").jsonPrimitive.content }.toSet())
+        val owner = me.getValue("id").jsonPrimitive.content.toLong()
+        val other = registerPasswordUser(client, "keepnet.other", "password123").user.id
+        transaction {
+            for ((player, key, qty) in listOf(Triple(owner, "fresh_peaceful_small", 3L),
+                Triple(owner, "salt_predator_large", 7L), Triple(other, "fresh_peaceful_small", 99L))) {
+                KeepnetInventory.insert {
+                    it[user] = player
+                    it[category] = key
+                    it[units] = qty
+                }
+            }
+        }
+        val filled = get("$inventory?userId=$other").getValue("categories").jsonArray
+        assertEquals(12, filled.size)
+        val amounts = filled.associate {
+            it.jsonObject.getValue("category").jsonPrimitive.content to it.jsonObject.getValue("units").jsonPrimitive.content.toLong()
+        }
+        assertEquals(mapOf("fresh_peaceful_small" to 3L, "salt_predator_large" to 7L), amounts.filterValues { it > 0 })
+        val lure = me.getValue("currentLureId")
+        val item = me.getValue("lures").jsonArray.first { it.jsonObject["id"] == lure }.jsonObject
+        assertEquals("basic", item.getValue("kind").jsonPrimitive.content)
+        val prediction = get("/api/fishing/forecast?locationId=${me.getValue("locationId")}&lureId=$lure")
+        assertEquals(item["code"], prediction["code"])
+        assertEquals(item["displayName"], prediction["name"])
+        assertEquals(HttpStatusCode.Conflict, client.post("/api/start-cast") {
+            androidClientHeaders()
+            bearerAuth(token)
+        }.status)
+        val response = client.post("/api/fishing/v2/start") {
+            androidClientHeaders()
+            bearerAuth(token)
+            header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+            setBody("""{"operationId":"${java.util.UUID.randomUUID()}","issuedAtMs":${System.currentTimeMillis()},"artHint":true}""")
+        }
+        val start = json.parseToJsonElement(response.bodyAsText()).jsonObject
+        val id = start.getValue("castId").jsonPrimitive.content
+        val plan = start.getValue("result").jsonObject
+        val wait = plan.getValue("waitSeconds").jsonPrimitive.content.toInt()
+        if (plan.getValue("hasBite").jsonPrimitive.boolean) assertTrue(wait in 5..30) else assertEquals(30, wait)
+        assertTrue(plan.keys.none { it in setOf("fishId", "fish", "rarity", "weight", "catchArtHint") })
+        assertEquals(start["castId"], get("/api/me")["activeFishingCastId"])
+        val recovered = get("/api/fishing/v2/$id").getValue("plan").jsonObject
+        assertEquals(plan["hasBite"], recovered["hasBite"])
+        assertEquals(plan["waitSeconds"], recovered["waitSeconds"])
+        assertEquals(HttpStatusCode.Conflict, client.post("/api/fishing/v2/$id/abandon") {
+            androidClientHeaders()
+            bearerAuth(token)
+        }.status)
+    }
+
+    @Test
     fun `durable fishing state and repeat start are private and stable`() = testApplication {
         val env = testEnv("durable-fishing-http").copy(botToken = "test-bot-token", botName = "river_king_bot", devMode = false)
         application { installAuthTestModule(env) }
@@ -184,6 +540,10 @@ class AuthRoutesTest {
             return json.decodeFromString<AuthResponse>(result.bodyAsText()).accessToken
         }
         val player = register("durable.qa")
+        assertEquals(HttpStatusCode.NotFound, client.get("/api/keepnet/inventory") {
+            androidClientHeaders()
+            bearerAuth(player)
+        }.status)
         val other = register("durable.other")
         val profile = client.get("/api/me") {
             androidClientHeaders()
@@ -375,6 +735,122 @@ class AuthRoutesTest {
         }
         assertEquals(HttpStatusCode.OK, request.status)
         assertEquals(true, request.bodyAsText().contains("Deletion request submitted"))
+    }
+
+    @Test
+    fun `closed bait start removes the old keyboard before the launch button`() = testApplication {
+        val env = baitDatabase.configure(testEnv("closed-start")).copy(
+            botToken = "fake", telegramWebhookSecret = "fixture", publicBaseUrl = "https://staging.example.test",
+            baitFishingEnabled = true, baitTesterIds = setOf(777L),
+        )
+        val replies = mutableListOf<JsonObject>()
+        externalServices {
+            hosts("https://api.telegram.org") {
+                routing {
+                    post("/botfake/sendMessage") {
+                        val params = call.receiveParameters()
+                        replies += json.parseToJsonElement(requireNotNull(params["reply_markup"])).jsonObject
+                        call.respondText("""{"ok":true}""")
+                    }
+                }
+            }
+        }
+        val bot = TelegramBot("fake", client)
+        application {
+            installAuthTestModule(env)
+            botRoutes(env, bot)
+        }
+        suspend fun start(sender: Long, chat: Long, command: String) {
+            val response = client.post("/bot") {
+                header("X-Telegram-Bot-Api-Secret-Token", env.telegramWebhookSecret)
+                header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+                setBody("""{"message":{"message_id":1,"from":{"id":$sender},"chat":{"id":$chat},"text":"$command"}}""")
+            }
+            assertEquals(HttpStatusCode.OK, response.status)
+        }
+        start(778, 778, "/start")
+        start(777, -10, "/start")
+        assertTrue(replies.isEmpty())
+        start(777, 777, "/start")
+        assertEquals(2, replies.size)
+        assertTrue(replies.first().getValue("remove_keyboard").jsonPrimitive.boolean)
+        val button = replies.last().getValue("inline_keyboard").jsonArray.single().jsonArray.single().jsonObject
+        assertEquals("${env.publicBaseUrl}/app", button.getValue("web_app").jsonObject.getValue("url").jsonPrimitive.content)
+        start(777, 777, "/startapp")
+        assertEquals(3, replies.size)
+        assertTrue("inline_keyboard" in replies.last())
+    }
+
+    @Test
+    fun `closed bait admin token only opens admin app routes`() = testApplication {
+        val env = baitDatabase.configure(testEnv("closed-admin")).copy(
+            devMode = false, baitFishingEnabled = true, baitTesterIds = setOf(777L), adminApiToken = "fixture-test-admin",
+        )
+        application {
+            installAuthTestModule(env)
+            adminApiRoutes(env)
+        }
+        suspend fun catalog(token: String?) = client.get("/api/admin/catalog") {
+            androidClientHeaders()
+            if (token != null) bearerAuth(token)
+        }
+        assertEquals(HttpStatusCode.Unauthorized, catalog(null).status)
+        assertEquals(HttpStatusCode.Unauthorized, catalog("wrong").status)
+        assertEquals(HttpStatusCode.OK, catalog(env.adminApiToken).status)
+        assertEquals(HttpStatusCode.Forbidden, client.get("/api/me") {
+            androidClientHeaders()
+            bearerAuth(env.adminApiToken)
+        }.status)
+        assertEquals(HttpStatusCode.NotFound, client.post("/api/admin/gameplay-bots/sessions") {
+            androidClientHeaders()
+            bearerAuth(env.adminApiToken)
+        }.status)
+    }
+
+    @Test
+    fun `closed bait test admits only listed Telegram ids and grants the starter balance once`() = testApplication {
+        val env = baitDatabase.configure(testEnv("closed-bait")).copy(
+            botToken = "telegram-test-token", devMode = false, baitFishingEnabled = true, baitTesterIds = setOf(777L, 778L)
+        )
+        application { installAuthTestModule(env) }
+        suspend fun login(id: Long) = client.post("/api/auth/telegram?profile=1") {
+            header("Telegram-Init-Data", signedTelegramInitData(env.botToken, """{"id":$id,"first_name":"Test"}"""))
+        }
+        assertEquals(HttpStatusCode.Forbidden, login(779).status)
+        assertEquals(HttpStatusCode.Forbidden, client.get("/api/me").status)
+        assertEquals(HttpStatusCode.Forbidden, client.post("/api/auth/password/register").status)
+        assertEquals(HttpStatusCode.Forbidden, client.post("/api/create-invoice").status)
+        for (id in env.baitTesterIds!!) {
+            val response = login(id)
+            val profile = json.parseToJsonElement(response.bodyAsText()).jsonObject
+            val cookie = assertNotNull(response.headers[HttpHeaders.SetCookie]).substringBefore(';')
+            val shop = client.get("/api/shop") { header(HttpHeaders.Cookie, cookie) }
+            assertEquals(HttpStatusCode.OK, shop.status)
+            assertTrue(!shop.bodyAsText().contains("autofish"))
+            assertEquals("100000", profile.getValue("coins").jsonPrimitive.content)
+            assertEquals(0.0, profile.getValue("capabilities").jsonObject.getValue("clubCreateMinKg").jsonPrimitive.content.toDouble())
+            if (id == 778L) {
+                val created = client.post("/api/club/create") {
+                    header(HttpHeaders.Cookie, cookie)
+                    header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+                    setBody("""{"name":"Heron"}""")
+                }
+                assertEquals(HttpStatusCode.OK, created.status)
+                assertEquals(99000L, transaction { Users.selectAll().where { Users.tgId eq id }.single()[Users.coins] })
+            }
+            assertEquals(false, profile.getValue("autoFish").jsonPrimitive.boolean)
+            val locations = profile.getValue("locations").jsonArray
+            assertTrue(locations.size > 1 && locations.all { it.jsonObject.getValue("unlocked").jsonPrimitive.boolean })
+        }
+        transaction {
+            assertEquals(2L, Users.selectAll().count())
+            Users.update({ Users.tgId eq 777L }) { it[coins] = 123L }
+        }
+        val fishing = FishingService()
+        fishing.buyPackage(fishing.ensureUserByTgId(777L), "autofish")
+        val again = json.parseToJsonElement(login(777).bodyAsText()).jsonObject
+        assertEquals(false, again.getValue("autoFish").jsonPrimitive.boolean)
+        assertEquals("123", again.getValue("coins").jsonPrimitive.content)
     }
 
     @Test

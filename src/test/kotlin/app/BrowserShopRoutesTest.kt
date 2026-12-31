@@ -44,6 +44,28 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class BrowserShopRoutesTest {
+    @get:org.junit.Rule val database = support.BaitTestDatabase()
+
+    @Test
+    fun catalogBaitsKeepBrowserCoinOnlyAndGrantDisplayedContents() = testApplication {
+        val env = database.configure(shopTestEnv("shop-baits")).copy(baitFishingEnabled = true)
+        application { installModule(env) }
+        val (_, uid) = registerUser("shop.baits")
+        val session = BrowserSessionService(env).create(uid)
+        val cookie = session.cookieHeader(env)
+        val response = client.get("/api/shop") { header(HttpHeaders.Cookie, cookie) }
+        val packs = json.decodeFromString<List<ShopCategory>>(response.bodyAsText()).flatMap { it.packs }
+        assertTrue(packs.isNotEmpty() && packs.all { it.coinOnly && it.coinPrice != null })
+        assertTrue(packs.none { "boost" in it.id })
+        setCoins(uid, 360)
+        val bought = client.post("/api/shop/fresh_topup_s/coins") { browserHeaders(cookie, session) }
+        assertEquals(HttpStatusCode.OK, bought.status)
+        assertEquals(0, coins(uid))
+        assertEquals(20, inventoryQty(uid, "Кукуруза"))
+        assertEquals(15, inventoryQty(uid, "Дождевой червь"))
+        assertPaymentUnavailable(client.post("/api/shop/fresh_boost_s") { browserHeaders(cookie, session) })
+    }
+
     private val json = Json { ignoreUnknownKeys = true }
     private val origin = "https://riverking.example"
 

@@ -20,10 +20,11 @@ const profileBase = {
   capabilities: { shop:['coins'], clubs:true, tournaments:true }
 };
 const profileFor = autoFish => ({...profileBase, autoFish});
-async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, startLoss=0, autoCast=false, struggleIntensity=0) {
-  const durable = recoveryMode>0 || hookLoss>0 || startLoss>0;
+async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, startLoss=0, autoCast=false, struggleIntensity=0, empty=false) {
+  const durable = empty || recoveryMode>0 || hookLoss>0 || startLoss>0;
   const layoutCheck = !durable && !autoCast && recoveryMode === 0;
   const profile = profileFor(autoCast || (layoutCheck && mini));
+  if(empty) profile.capabilities={...profile.capabilities,serverBites:true};
   if(layoutCheck){
     profile.lures = [profile.lures[1], {id:3,name:'Empty bait',displayName:'Empty bait',qty:0}, profile.lures[0]];
     profile.rods = [{id:2,name:'Locked rod',unlocked:false,unlockKg:50},
@@ -50,6 +51,19 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
   const analyticsGate = new Promise(r=>{releaseAnalytics=r;});
   page.on('pageerror',e=>errors.push(e.message));
   await page.addInitScript(()=>{
+    const start = AudioBufferSourceNode.prototype.start;
+    window.cueStarts = [];
+    AudioBufferSourceNode.prototype.start = function(when, offset, duration){
+      window.cueStarts.push({offset, duration, state:this.context.state});
+      return start.apply(this, arguments);
+    };
+    const decode = BaseAudioContext.prototype.decodeAudioData;
+    BaseAudioContext.prototype.decodeAudioData = function(){
+      return decode.apply(this,arguments).then(buffer=>{
+        window.decodedClip = buffer.duration;
+        return buffer;
+      });
+    };
     const setItem = Storage.prototype.setItem;
     Storage.prototype.setItem = function(key,value){
       if(this===window.localStorage && key==='rk.pending.finish.v2') window.fixtureSavedFinish=true;
@@ -97,8 +111,10 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
     }
     if(p==='/api/start-cast'||p==='/api/fishing/v2/start'){
       startBodies.push(req.request().postData());
+      if(empty) return json({castId:knownId,result:{currentLureId:switchBait?null:1,lureChanged:switchBait,castId:knownId,hasBite:false,waitSeconds:30}});
       if(durable && startLoss>0 && startBodies.length<=startLoss) return req.abort('connectionreset');
       const result={currentLureId:switchBait?2:1,lureChanged:switchBait,catchArtHint:'Щука'};
+      if(hookLoss>0) Object.assign(result,{hasBite:true,waitSeconds:5});
       return json(durable?{castId:knownId,result}:result);
     }
     if(layoutCheck && mini && p.includes('/web-startup/menu/bobber-')) await bobberGate;
@@ -210,6 +226,11 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
         const x=bobber.x+bobber.width/2, y=bobber.y+bobber.height/2;
         const dx=tip.x-grip.x, dy=tip.y-grip.y;
         return {
+          lineStyles:[line,guides].map(path=>{
+            const style=getComputedStyle(path);
+            const layers=[...path.ownerSVGElement.querySelectorAll('path')].filter(p=>p.getAttribute('d')===path.getAttribute('d'));
+            return [style.stroke,style.strokeWidth,layers.length];
+          }),
           size:bobber.width,
           baitWidth:rigElement.querySelector('img').getBoundingClientRect().width,
           hiddenGrip:gripAnchor.x>stageBox.right,
@@ -219,6 +240,9 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
           lower:[rig.x+rig.width/2-bobber.x,rig.y-bobber.y],
         };
       });
+      for(const style of measure.lineStyles){
+        assert.deepEqual(style,['rgba(255, 255, 255, 0.3)','1.2px',1],'line has one translucent stroke and no outline');
+      }
       assert.equal(measure.size,32,'the mobile bobber uses the same 80% scale as the rod');
       assert.equal(measure.baitWidth,24,'the mobile bait uses the same 80% scale');
       assert.ok(measure.hiddenGrip,'the end of the rod grip stays outside the scene');
@@ -266,6 +290,8 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
         return button?.getAttribute('aria-pressed')==='true';
       });
     }
+    // Exercise both a fully decoded sprite and casts started before it is ready.
+    if(layoutCheck) await page.waitForFunction(()=>window.decodedClip > 3.85);
     const startSeen=page.waitForRequest(r=>['/api/start-cast','/api/fishing/v2/start'].includes(new URL(r.url()).pathname));
     const box=await page.locator(stage).boundingBox();
     await page.mouse.move(box.x+box.width*0.48,box.y+box.height*0.8);
@@ -273,6 +299,26 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
     await page.mouse.move(box.x+box.width*0.56,box.y+box.height*0.36,{steps:7});
     await page.mouse.up();
     await startSeen;
+    if(empty){
+      const started=Date.now();
+      assert.ok(!('autoCast' in (await startSeen).postDataJSON()),'the toggle stays local');
+      const message=page.getByText('No bites this time',{exact:true});
+      await message.waitFor({timeout:35000});
+      assert.ok(Date.now()-started>=29950,'no early message');
+      assert.equal(startBodies.length,1);
+      if(switchBait){
+        assert.equal(await autoCastToggle.getAttribute('aria-pressed'),'false');
+        await page.waitForTimeout(3500);
+        assert.equal(startBodies.length,1,'no recast after using the last bait');
+      }else await page.waitForRequest(r=>r.url().endsWith('/api/fishing/v2/start'));
+      assert.equal(hookBodies.length+finishBodies.length,0);
+      assert.equal(requests.filter(r=>r.path.startsWith('/api/fishing/v2/') && !r.path.endsWith('/start')).length,0);
+      assert.deepEqual(errors,[]);
+      const cues = await page.evaluate(()=>window.cueStarts);
+      assert.ok(cues.every(s=>s.offset===0 || s.offset===0.55),'no bite or escape sound on an empty cast');
+      console.log('Server plan: full empty wait, no poll, no hook',switchBait?'stopped on depletion':'automatic recast');
+      return;
+    }
     assert.equal(count('schuka'),0,'must not preload before start-cast response');
     if(switchBait) {
       await page.getByRole('button',{name:/Baits.*Fixture Worm.*\(0\)/i}).waitFor();
@@ -317,13 +363,18 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
     const strokeInPixels = await ripple.evaluate(group => Number(group.getAttribute('stroke-width')) * window.devicePixelRatio);
     assert.equal(strokeInPixels,3,'ring stroke is three physical pixels as on Android');
     assert.equal(count('schuka'),switchBait?0:1,'stale hint must not fetch after bait change');
+    if(hookLoss>0){
+      await page.waitForTimeout(5150);
+      assert.equal(hookBodies.length,0,'a planned bite stays actionable after five seconds');
+    }
     const hook=page.waitForResponse(r=>['/api/hook','/api/fishing/v2/'+knownId+'/hook'].includes(new URL(r.url()).pathname));
     await page.mouse.click(box.x+box.width*0.55,box.y+box.height*0.46);
     await hook;
     if(hookLoss>0){
       assert.equal(hookBodies.length,hookLoss+1,'hook must replay exactly once per lost reply');
       assert.equal(new Set(hookBodies).size,1,'hook replay must use the identical payload');
-      assert.ok((hookBodies[0]||'').includes('reaction'),'hook replay must keep the original command body');
+      const {reaction}=JSON.parse(hookBodies[0]);
+      assert.ok(reaction>=5 && reaction<6,'hook sends elapsed time including grace');
       assert.equal(await page.locator('[data-fishing-recovery]').count(),0,'one lost hook reply stays quiet');
       console.log('v2 hook result restored: '+hookLoss+' lost reply, same cast and payload, no text');
     }
@@ -346,6 +397,19 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
     assert.equal(await ripple.count(),0,'the rings disappear after reeling');
     if(switchBait) await page.getByRole('button',{name:/Baits.*Fixture Maggot/i}).waitFor();
     assert.equal(cast?.success,true,'fixture confirmed the catch after a successful tap');
+    if(layoutCheck){
+      const cues = await page.evaluate(()=>window.cueStarts);
+      assert.deepEqual(cues.map(s=>s.offset),[0,0.55,0.955,1.56,1.827,2.985],
+        'cast, contact, bite, hook, reel and catch each sound once');
+      assert.ok(cues.every(s=>s.state==='running'));
+      assert.equal(count('.mp3'),1,'one sprite for the whole session');
+      await page.evaluate(()=>{
+        window.fishingAudio.result(false,'CANCELLED');
+        window.fishingAudio.result(false,'NO_BITE');
+        window.fishingAudio.result(false,'ESCAPED');
+      });
+      assert.deepEqual(await page.evaluate(()=>window.cueStarts.slice(-2).map(s=>s.offset)),[2.985,2.274]);
+    }
     assert.ok(count('okun')>0,'actual fish art loaded');
     assert.equal(requests.filter(r=>boards.includes(r.path)).length,0,'no live standings while fishing');
     if(durable){
@@ -402,7 +466,8 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
   } finally { releaseBait(); releaseBobber(); releaseAnalytics(); await ctx.close(); }
 }
 
-async function resetInterruptedCast(browser, reload) {
+async function resetInterruptedCast(browser, reload, planned=false) {
+  let reads=0;
   const ctx = await browser.newContext({viewport:{width:390,height:844}});
   const id = 'f4a7f920-3c48-4c83-943d-f18932abca3a';
   let active = null;
@@ -422,12 +487,19 @@ async function resetInterruptedCast(browser, reload) {
         body:'window.APP_CONFIG={devMode:false,durableFishingV2:true};'});
       if(p==='/api/me'||p==='/api/auth/telegram') return route.fulfill({json:{...profileFor(false),
         lures:profileBase.lures.map(item=>active && item.id===lure ? {...item,qty:item.qty-1} : item),
-        currentLureId:lure,activeFishingCastId:active}});
+        currentLureId:lure,activeFishingCastId:active,capabilities:{...profileBase.capabilities,serverBites:planned}}});
+      if(planned && p==='/api/fishing/v2/'+id){
+        reads++;
+        return route.fulfill({json:{castId:id,phase:'waiting',plan:{
+          currentLureId:lure,hasBite:false,waitSeconds:30,remainingMillis:600
+        }}});
+      }
       if(p==='/api/fishing/v2/start'){
         assert.equal(active,null,'never start over an occupied server slot');
         starts++;
         active=id;
-        return route.fulfill({json:{castId:id,result:{currentLureId:lure}}});
+        return route.fulfill({json:{castId:id,result:{currentLureId:lure,
+          ...(planned?{hasBite:false,waitSeconds:30}:{})}}});
       }
       if(p===`/api/fishing/v2/${id}/abandon`){
         assert.equal(route.request().method(),'POST');
@@ -469,6 +541,14 @@ async function resetInterruptedCast(browser, reload) {
     }else{
       await page.close();
       page = await openPage();
+    }
+    if(planned){
+      await page.getByText('No bites this time',{exact:true}).waitFor({timeout:5000});
+      assert.equal(starts,1);
+      assert.equal(reads,1);
+      assert.equal(resetAttempts,0);
+      console.log('Reload: recovered the remaining wait once without a refund or a second cast');
+      return;
     }
     await page.getByRole('button',{name:/Baits.*Fixture Worm.*\(30\)/i}).click();
     assert.equal(await page.getByRole('button',{name:'Reset cast'}).count(),0);
@@ -550,10 +630,201 @@ async function reloadPendingFinish(browser, phase, reopen = false) {
   } finally { await ctx.close(); }
 }
 
+async function bookFlow(browser,mini){
+  const page=await browser.newPage({viewport:{width:360,height:740}});
+  const profile={...profileBase,capabilities:{...profileBase.capabilities,serverBites:true}};
+  const purchases=[], pages=[];
+  await page.route('**/*',async route=>{
+    const url=new URL(route.request().url()), p=url.pathname;
+    const json=data=>route.fulfill({json:data});
+    if(url.hostname==='telegram.org') return route.fulfill({contentType:'application/javascript',
+      body:'window.Telegram={WebApp:{initData:"'+(mini?'test':'')+'",ready(){},expand(){}}};'});
+    if(url.origin!==origin) return route.fulfill({status:204});
+    if(p==='/app/config.js') return route.fulfill({contentType:'application/javascript',body:'window.APP_CONFIG={devMode:false};'});
+    if(p==='/api/browser/session') return json({authenticated:true,csrfToken:'fixture-only',profile});
+    if(p==='/api/auth/telegram'||p==='/api/me') return json(profile);
+    if(p==='/api/achievements') return json([{code:'simple_fisher',name:'Simple Fisher',levelIndex:1,progress:5,target:5,claimable:true}]);
+    if(p==='/api/achievements/simple_fisher/claim') return json({code:'simple_fisher',rewards:[
+      {pack:'fresh_topup_s',qty:2,displayName:'Freshwater refill'},
+      {pack:'hidden_reward',qty:1}]});
+    if(p==='/api/fishing/book'){
+      const key=url.searchParams.get('page'), batches=Number(url.searchParams.get('batches'));
+      pages.push(key);
+      if(key==='pick' && purchases.length===2) return json({title:'Baits',rows:[
+        {label:'🟢 Maggot ×15',lureId:2,image:'baits/maggot',effectiveness:'good'}]});
+      if(key==='pick' && pages.filter(k=>k==='pick').length===2) return json({title:'Baits',rows:[]});
+      if(key==='pick') return json({title:'Baits',intro:'',rows:[
+        {label:'🔴 Worm ×30 ✓',lureId:1,image:'baits/earthworm',effectiveness:'weak'},{label:'🟢 Maggot ×30',lureId:2,image:'baits/maggot',effectiveness:'good'}]});
+      if(key==='keep') return json({title:'Keepnet',rows:['Small 5','Medium 1','Large 0'].map((label,i)=>({label,group:'Freshwater · Predator',image:'keepnet/fresh_predator_'+['small','medium','large'][i]}))});
+      if(key==='baits') return json({title:'Baits',rows:[
+        {label:'Corn',group:'Basic',detail:'Carp in still water',target:'b.sweet_corn'},
+        {label:'Maggot',group:'Crafted',target:'b.maggot'}]});
+      if(key==='rods') return json({title:'Rods',rows:[{label:'Test rod'}]});
+      if(key==='b.sweet_corn') return json({title:'Corn',intro:'Catch rarity — common, uncommon, rare.',rows:[
+        {label:'🟢 Pond',target:'w.1'},{label:'🟡 Lake',target:'w.2'},{label:'🔴 Ocean',target:'w.3'}]});
+      if(key==='fish') return json({title:'Fish',rows:[
+        {label:'Pike',target:'f.1',group:'Rare'},{label:'Roach',target:'f.2',group:'Common'}],
+        filters:[{group:'Common',label:'Common'},{group:'Rare',label:'Rare'}]});
+      if(key==='f.1') return json({title:'Pike',intro:'Predator',rows:[
+        {label:'Live bait',target:'b.live',group:'Best baits'},
+        {label:'Eel strips',target:'b.eel',group:'Best baits'},
+        {label:'Pond',target:'w.1',group:'Waters'}]});
+      if(key==='waters') return json({title:'Waters',rows:[{label:'Pond',target:'w.1'}]});
+      if(key==='w.1') return json({title:'Pond',rows:[{label:'🟡 Corn',target:'b.sweet_corn',image:'baits/sweet_corn'}]});
+      if(key==='work') return json({title:'Workshop',rows:[{label:'Maggot',target:'r.2',group:'Ready'}]});
+      if(key==='r.2') return json({title:'Maggot',rows:[],quote:{version:1,lureId:2,batches,quantity:batches*5,availableBatches:3}});
+    }
+    if(p==='/api/crafting/execute'){
+      purchases.push(route.request().postDataJSON());
+      return purchases.length===1 ? route.abort('connectionreset') : json({quantity:15});
+    }
+    if(p.startsWith('/api/')&&!p.startsWith('/api/assets/')) return json([]);
+    const rel=p==='/app'?'index.html':p.replace(/^\/api\/assets\//,'assets/').replace(/^\/app\//,'');
+    const full=path.resolve(root,rel);
+    return full.startsWith(root+path.sep)&&existsSync(full)?route.fulfill({path:full}):route.fulfill({status:404});
+  });
+  try{
+    page.setDefaultTimeout(6500);
+    await page.goto(origin+'/app');
+    assert.equal(await page.evaluate(()=>window.RK_BROWSER_MODE),!mini);
+    await page.getByRole('button',{name:/Baits.*Fixture Worm/i}).click();
+    const el=page.locator('dialog[open]');
+    await el.getByText('🔴 Worm ×30 ✓').waitFor();
+    assert.deepEqual(pages,['pick']);
+    assert.equal(await el.locator('[aria-pressed] img').count(),2);
+    const drawer = el.locator('[data-game-drawer]');
+    const bounds=await drawer.boundingBox();
+    assert.ok(Math.abs(bounds.width-360*0.88)<1 && Math.abs(bounds.x+bounds.width-360)<1);
+    assert.equal(await page.locator('.app-content').evaluate(n=>getComputedStyle(n).overflow),'hidden');
+    assert.equal(await el.getByRole('button').count(),4);
+    assert.match(await drawer.locator('[data-fishing-book] button').first().innerText(),/^Workshop/);
+    await el.getByText('🟢 Maggot ×30').click();
+    await page.getByRole('button',{name:/Baits.*Fixture Maggot/i}).waitFor();
+    for(const stat of ['Total','Today']){
+      await page.locator('.rk-stat-chip').filter({hasText:stat}).click();
+      await el.getByText('Medium 1').waitFor();
+      assert.deepEqual(await drawer.boundingBox(),bounds);
+      assert.equal(await el.locator('[data-drawer-scroll]').evaluate(n=>getComputedStyle(n).overscrollBehaviorY),'contain');
+      assert.equal(await el.getByText('Freshwater · Predator').count(),1);
+      assert.equal(await el.getByRole('searchbox').count(),0);
+      await page.keyboard.press('Escape');
+    }
+    await page.getByRole('button',{name:/Location.*Pond/i}).first().click();
+    assert.deepEqual(await drawer.boundingBox(),bounds);
+    await page.keyboard.press('Escape');
+    assert.equal(await page.getByRole('button',{name:'Workshop'}).count(),0);
+    await page.getByRole('button',{name:/Baits.*Fixture Maggot/i}).click();
+    await el.getByText('No baits left').waitFor();
+    const sameDrawer=await drawer.elementHandle();
+    await el.getByRole('button',{name:'Workshop'}).click();
+    await el.getByRole('heading',{name:'Workshop'}).waitFor();
+    await el.getByText('Maggot').click();
+    await el.getByText('MAX 3').click();
+    await el.getByText('Craft ×15').click();
+    await el.getByText('Retry ×15').click();
+    await el.getByText('Crafted +15').waitFor();
+    assert.equal(purchases.length,2);
+    assert.equal(purchases[0].batches,3);
+    assert.ok(purchases[0].operationId);
+    assert.deepEqual(purchases[0],purchases[1]);
+    assert.ok(await el.evaluate(node=>node.scrollWidth<=node.clientWidth+1));
+    await el.getByRole('button',{name:/Back/}).click();
+    await el.getByText('Maggot',{exact:true}).waitFor();
+    await el.getByRole('button',{name:/Back/}).click();
+    await el.getByText('🟢 Maggot ×15').waitFor();
+    assert.equal(await el.getAttribute('aria-label'),'Baits');
+    assert.ok(await sameDrawer.evaluate(node=>node.isConnected));
+    await page.keyboard.press('Escape');
+    await page.locator('.app-footer button').nth(3).click();
+    const guide=page.locator('[data-fishing-book]');
+    await guide.getByText('Corn',{exact:true}).waitFor();
+    assert.equal(await guide.getByRole('heading',{name:'Baits'}).count(),0);
+    assert.equal(await guide.locator('.glass').getByText(/Basic|Crafted/).count(),2);
+    assert.equal(await guide.getByText('Carp in still water').count(),0);
+    await guide.getByText('Corn',{exact:true}).click();
+    await guide.getByText('🔴 Ocean').waitFor();
+    const waitForBaitArt=()=>page.waitForFunction(()=>document.querySelector('[data-fishing-book] section.glass img')?.naturalWidth>1);
+    await waitForBaitArt();
+    assert.deepEqual(await guide.locator('.glass button').filter({hasText:/🟢|🟡|🔴/}).allTextContents(),
+      ['🟢 Pond›','🟡 Lake›','🔴 Ocean›']);
+    assert.equal(await guide.getByRole('searchbox').count(),0);
+    await guide.getByRole('button',{name:'Rods',exact:true}).click();
+    await guide.getByText('Test rod').waitFor();
+    assert.equal(await guide.getByRole('heading',{name:'Rods'}).count(),0);
+    await guide.getByRole('button',{name:'Fish',exact:true}).click();
+    await guide.getByText('Roach',{exact:true}).waitFor();
+    assert.deepEqual(await guide.locator('select option').allTextContents(),['All','Common','Rare']);
+    await guide.locator('select').selectOption('Rare');
+    assert.equal(await guide.getByText('Roach',{exact:true}).count(),0);
+    if(mini){
+      await page.clock.install();
+      await page.clock.fastForward(6*60*1000);
+    }
+    await guide.getByText('Pike',{exact:true}).click();
+    await guide.getByText('Eel strips').waitFor();
+    assert.equal(await guide.getByText('Best baits',{exact:true}).count(),1);
+    assert.equal(await guide.getByRole('searchbox').count(),0);
+    if(mini){
+      // Backgrounded Telegram WebViews can reload the document between taps.
+      await page.clock.fastForward(6*60*1000);
+      await guide.getByText('Pond',{exact:true}).click();
+      await guide.getByText('🟡 Corn').click();
+      await guide.getByText('🔴 Ocean').waitFor();
+      await page.reload();
+      await guide.getByText('🔴 Ocean').waitFor();
+      const back=guide.getByRole('button',{name:/Back/});
+      await back.click();
+      await guide.getByText('🟡 Corn').waitFor();
+      await back.click();
+      await guide.getByText('Eel strips').waitFor();
+      await page.clock.fastForward(6*60*1000);
+      await back.click();
+      await guide.getByText('Pike',{exact:true}).waitFor();
+      assert.equal(await guide.locator('select').inputValue(),'Rare');
+      await page.locator('.app-footer button').first().click();
+      await page.reload();
+      await page.locator(stage).waitFor();
+      await page.locator('.app-footer button').nth(3).click();
+      await guide.getByText('Corn',{exact:true}).waitFor();
+    }
+    await guide.getByRole('button',{name:'Waters',exact:true}).click();
+    await guide.locator('.glass').getByText('Pond',{exact:true}).click();
+    await guide.locator('.glass').getByText('🟡 Corn').waitFor();
+    assert.equal(await guide.locator('.glass img').count(),1);
+    assert.equal(await guide.getByRole('heading',{name:'Pond'}).count(),1);
+    assert.equal(await guide.getByRole('searchbox').count(),0);
+    await guide.getByText('🟡 Corn').click();
+    await guide.locator('.glass').getByText('🟢 Pond').waitFor();
+    await waitForBaitArt();
+    assert.equal(await guide.getByText(/Workshop|Keepnet/).count(),0);
+    await guide.getByRole('button',{name:/Achievements/}).click();
+    await guide.getByRole('button',{name:'Claim reward'}).click();
+    await page.getByText('Freshwater refill x2',{exact:true}).waitFor();
+    await page.getByText('Reward pack',{exact:true}).waitFor();
+    assert.equal(await page.getByText(/fresh_topup_s|hidden_reward/).count(),0);
+    assert.ok(!pages.includes('tip'));
+    console.log(mini?'Mini App':'Browser','separate picker, keepnet, workshop MAX/retry and waters OK');
+  }finally{await page.close();}
+}
+
 (async()=>{
   const executablePath=process.env.RIV_CHROME;
   const browser=await chromium.launch({headless:true,executablePath});
-  try { await resetInterruptedCast(browser,true); await resetInterruptedCast(browser,false); await scenario(browser,false,false); await scenario(browser,true,true,0,0,0,false,9/19); await scenario(browser,true,true,0,0,0,true); await scenario(browser,true,false,0,0,0,true,1); await scenario(browser,true,false,-1); await scenario(browser,false,false,1); await scenario(browser,true,false,2); await scenario(browser,false,false,0,1); await scenario(browser,false,false,0,0,1); for(const phase of ["finalized","hooked","other-owner"]) await reloadPendingFinish(browser,phase); for(const phase of ["finalized","hooked"]) await reloadPendingFinish(browser,phase,true); }
+  try {
+    if(process.env.RIV_SOUNDS_ONLY){
+      await scenario(browser,false,false);
+      await scenario(browser,true,true,0,0,0,false,9/19);
+      return;
+    }
+    await bookFlow(browser,true);
+    await bookFlow(browser,false);
+    if(process.env.RIV_BOOK_ONLY) return;
+    await resetInterruptedCast(browser,true,true);
+    await Promise.all([
+      scenario(browser,true,false,0,0,0,true,0,true),
+      scenario(browser,false,true,0,0,0,true,0,true),
+    ]);
+    await resetInterruptedCast(browser,true); await resetInterruptedCast(browser,false); await scenario(browser,false,false); await scenario(browser,true,true,0,0,0,false,9/19); await scenario(browser,true,true,0,0,0,true); await scenario(browser,true,false,0,0,0,true,1); await scenario(browser,true,false,-1); await scenario(browser,false,false,1); await scenario(browser,true,false,2); await scenario(browser,false,false,0,1); await scenario(browser,false,false,0,0,1); for(const phase of ["finalized","hooked","other-owner"]) await reloadPendingFinish(browser,phase); for(const phase of ["finalized","hooked"]) await reloadPendingFinish(browser,phase,true); }
   finally { await browser.close(); }
 })().catch(err=>{console.error(err);process.exitCode=1;});
 

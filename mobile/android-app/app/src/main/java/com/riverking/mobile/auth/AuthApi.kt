@@ -224,6 +224,20 @@ class AuthApi(
         }
     }
 
+    suspend fun book(accessToken: String, page: String, batches: Int): BookPage =
+        client.get("$baseUrl/api/fishing/book") {
+            bearerAuth(accessToken)
+            parameter("page", page)
+            parameter("batches", batches)
+        }.body()
+
+    suspend fun craft(accessToken: String, order: CraftOrder): Crafted =
+        client.post("$baseUrl/api/crafting/execute") {
+            bearerAuth(accessToken)
+            header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+            setBody(order)
+        }.body()
+
     suspend fun guide(accessToken: String): GuideDto =
         client.get("$baseUrl/api/guide") {
             bearerAuth(accessToken)

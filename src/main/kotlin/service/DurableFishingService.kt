@@ -1,5 +1,6 @@
 package service
 
+import db.BaitActiveCasts
 import db.DurableFishingCasts
 import db.PendingCatches
 import db.Users
@@ -39,7 +40,15 @@ internal class DurableFishingService(
         val phase: String,
         val hook: FishingService.HookResultDTO? = null,
         val result: FishingService.CastResultDTO? = null,
+        val plan: FishingService.StartCastResult? = null,
     )
+
+    private fun replayStart(user: ResultRow, receipt: ResultRow): FishingService.StartCastResult {
+        val start = json.decodeFromString(FishingService.StartCastResult.serializer(), receipt[DurableFishingCasts.startJson])
+        if (start.hasBite == null) return start
+        val plan = fishing.activePlanTx(user)?.takeIf { it[BaitActiveCasts.castId] == receipt[DurableFishingCasts.castId] }
+        return start.copy(remainingMillis = plan?.let { fishing.planTiming(it).second } ?: 0L)
+    }
 
     fun start(userId: Long, operation: UUID, issuedAtMs: Long, artHint: Boolean): Start = transaction {
         val active = lockUser(userId)
@@ -51,8 +60,8 @@ internal class DurableFishingService(
         if (existing != null) {
             requireRetained(existing, now)
             if (existing[DurableFishingCasts.startFingerprint] != fingerprint) throw Conflict("command_mismatch")
-            return@transaction Start(existing[DurableFishingCasts.castId].toString(),
-                json.decodeFromString(FishingService.StartCastResult.serializer(), existing[DurableFishingCasts.startJson]))
+            fishing.settleEmptyTx(active)
+            return@transaction Start(existing[DurableFishingCasts.castId].toString(), replayStart(active, existing))
         }
         val issued = Instant.ofEpochMilli(issuedAtMs)
         if (issued.isBefore(now.minus(START_WINDOW)) || issued.isAfter(now.plus(FUTURE_CLOCK_SKEW))) {
@@ -60,6 +69,11 @@ internal class DurableFishingService(
         }
         if (active[Users.isCasting]) {
             if (!fishing.resetStaleCasting(userId)) {
+                val empty = fishing.activePlanTx(active)?.takeIf { it[BaitActiveCasts.biteAt] == null }
+                if (empty != null) {
+                    val ms = fishing.planTiming(empty).second
+                    throw Conflict("cast_in_progress", ((ms + 999) / 1000).coerceAtLeast(1L))
+                }
                 val pendingAt = PendingCatches.select { PendingCatches.userId eq userId }
                     .singleOrNull()?.get(PendingCatches.createdAt)
                 val touchedAt = pendingAt ?: active[Users.lastCastAt] ?: now
@@ -86,6 +100,10 @@ internal class DurableFishingService(
         val user = lockUser(userId)
         val current = row(userId, castId)
         val fingerprint = hash("$wait:$reaction")
+        if (current[DurableFishingCasts.finalJson] != null && current[DurableFishingCasts.hookJson] == null) {
+            val terminal = json.decodeFromString(FishingService.CastResultDTO.serializer(), current[DurableFishingCasts.finalJson]!!)
+            return@transaction FishingService.HookResultDTO(false, terminal.autoFish, outcome = terminal.outcome)
+        }
         current[DurableFishingCasts.hookJson]?.let {
             if (current[DurableFishingCasts.hookFingerprint] != fingerprint) throw Conflict("command_mismatch")
             return@transaction json.decodeFromString(FishingService.HookResultDTO.serializer(), it)
@@ -105,8 +123,11 @@ internal class DurableFishingService(
         val current = row(userId, castId)
         val fingerprint = hash("$wait:$reaction:$success")
         current[DurableFishingCasts.finalJson]?.let {
-            if (current[DurableFishingCasts.finalFingerprint] != fingerprint) throw Conflict("command_mismatch")
+            if (current[DurableFishingCasts.finalFingerprint] != null && current[DurableFishingCasts.finalFingerprint] != fingerprint) throw Conflict("command_mismatch")
             return@transaction json.decodeFromString(FishingService.CastResultDTO.serializer(), it)
+        }
+        if (user[Users.activeFishingCastId] == castId && fishing.settleEmptyTx(user)) {
+            return@transaction FishingService.CastResultDTO(false, outcome = "NO_BITE")
         }
         checkActive(user, current)
         val hook = current[DurableFishingCasts.hookJson]?.let { json.decodeFromString(FishingService.HookResultDTO.serializer(), it) }
@@ -123,6 +144,9 @@ internal class DurableFishingService(
     fun state(userId: Long, castId: UUID): State = transaction {
         val user = lockUser(userId)
         val current = row(userId, castId)
+        if (user[Users.activeFishingCastId] == castId && fishing.settleEmptyTx(user)) {
+            return@transaction State(castId.toString(), "finalized", result = FishingService.CastResultDTO(false, outcome = "NO_BITE"))
+        }
         val result = current[DurableFishingCasts.finalJson]?.let { json.decodeFromString(FishingService.CastResultDTO.serializer(), it) }
         val hook = current[DurableFishingCasts.hookJson]?.let { json.decodeFromString(FishingService.HookResultDTO.serializer(), it) }
         val active = user[Users.activeFishingCastId] == castId && user[Users.isCasting] &&
@@ -132,7 +156,7 @@ internal class DurableFishingService(
             hook?.success == false -> State(castId.toString(), "escaped", hook = hook)
             !active -> State(castId.toString(), "expired")
             hook != null -> State(castId.toString(), "hooked", hook = hook)
-            else -> State(castId.toString(), "waiting")
+            else -> State(castId.toString(), "waiting", plan = replayStart(user, current).takeIf { it.hasBite != null })
         }
     }
 

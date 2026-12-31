@@ -3,6 +3,8 @@ package com.riverking.mobile.ui
 import com.riverking.mobile.auth.CastResultDto
 import com.riverking.mobile.auth.DurableFishingStateDto
 import com.riverking.mobile.auth.PendingFishingFinish
+import com.riverking.mobile.auth.StartCastResultDto
+import kotlinx.coroutines.delay
 import java.util.UUID
 
 internal class MissingDurableCast : IllegalStateException()
@@ -50,5 +52,22 @@ internal fun <Command, Result : Any> reconcileFishingCommand(
             attempted = true
             send(command)
         }
+    }
+}
+
+/** Run only the remaining local timer after a reconnect. Never poll the server for a bite. */
+internal suspend fun awaitCastSignal(
+    plan: StartCastResultDto,
+    waitSeconds: Int,
+    now: () -> Long = android.os.SystemClock::elapsedRealtime,
+    pause: suspend (Long) -> Unit = { delay(it) },
+    onRemaining: (Long) -> Unit,
+): Boolean {
+    val deadline = now() + (plan.remainingMillis ?: waitSeconds * 1_000L)
+    while (true) {
+        val remaining = (deadline - now()).coerceAtLeast(0L)
+        onRemaining(remaining)
+        if (remaining == 0L) return plan.hasBite != false
+        pause(minOf(100L, remaining))
     }
 }

@@ -92,7 +92,8 @@ object ReferralService {
             .map { RewardSimple(it.key, it.value.sumOf { r -> r.qty }) }
     }
 
-    fun claimAllRewards(userId: Long, fishing: FishingService): Pair<List<FishingService.LureDTO>, Long?> {
+    fun claimAllRewards(userId: Long, fishing: FishingService): Pair<List<FishingService.LureDTO>, Long?> = transaction {
+        Users.selectAll().where { Users.id eq userId }.forUpdate().single()
         data class Raw(val lureId: Long?, val packageId: String?, val qty: Int)
         val rewards = transaction {
             val rows = ReferralRewards.select {
@@ -105,7 +106,7 @@ object ReferralService {
             }
             rows
         }
-        if (rewards.isEmpty()) return Pair(emptyList(), null)
+        if (rewards.isEmpty()) return@transaction Pair(emptyList(), null)
         val lureItems = mutableListOf<Pair<Long, Int>>()
         val packages = mutableListOf<Pair<String, Int>>()
         for (r in rewards) {
@@ -119,7 +120,7 @@ object ReferralService {
         for ((pkg, qty) in packages) {
             repeat(qty) { res = fishing.buyPackage(userId, pkg) }
         }
-        return res ?: Pair(emptyList(), null)
+        res ?: Pair(emptyList(), null)
     }
 }
 

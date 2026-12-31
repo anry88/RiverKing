@@ -63,8 +63,8 @@ function TournamentsTab({
     const packageId = prize.packageId;
     if(!packageId) return null;
     const pack = shopPacks.find(p=>p.id===packageId);
-    const label = pack?.name
-      || (packageId==='autofish_week' ? t('autofishWeek') : packageId);
+    const label = prize.displayName || pack?.name
+      || (packageId==='autofish_week' ? t('autofishWeek') : t('prizePackage'));
     const amount = prize.qty || 1;
     return { label, amount, isCoins: false };
   }, [shopPacks]);

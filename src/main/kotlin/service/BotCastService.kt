@@ -12,19 +12,25 @@ class BotCastService(
     private val awaitBite: suspend (Long) -> Unit = { delay(it) },
 ) {
     suspend fun cast(userId: Long): FishingService.CastResultDTO {
-        DbExecution.blocking { fishing.startCast(userId) }
-        val wait = waitSeconds().coerceIn(5, 30)
+        val start = DbExecution.blocking { fishing.startCast(userId) }
+        val wait = start.waitSeconds ?: waitSeconds().coerceIn(5, 30)
         awaitBite(wait * 1_000L)
         val result = DbExecution.blocking {
-            val escape = fishing.locationEscapeChance(userId)
-            val extraEscape = if (escape.rodBonusMultiplier < 1.0) 0.05 else 0.10
-            val hook = fishing.hook(userId, wait, 0.0, extraEscape)
+            val id = start.castId?.let(java.util.UUID::fromString)
+            if (start.hasBite == false) {
+                fishing.finishEmptyBotCast(userId, requireNotNull(id))
+                return@blocking FishingService.CastResultDTO(false, outcome = "NO_BITE")
+            }
+            val extra = if (id != null) 0.0 else fishing.locationEscapeChance(userId).botPenalty(planned = false)
+            val hook = fishing.hook(userId, wait, 0.0, extra, castId = id)
             Metrics.counter("hook_total", mapOf("result" to if (hook.success) "caught" else "escaped"))
-            if (hook.success) fishing.cast(userId, wait, 0.0, true)
-            else FishingService.CastResultDTO(caught = false)
+            if (hook.success) fishing.cast(userId, wait, 0.0, true, castId = id)
+            else FishingService.CastResultDTO(caught = false, outcome = hook.outcome)
         }
         Metrics.counter("cast_total", mapOf("caught" to result.caught.toString()))
         Metrics.counter("bot_cast_total", mapOf("caught" to result.caught.toString()))
+        Metrics.counter("bot_cast_outcome_total", mapOf("outcome" to
+            (result.outcome ?: if (result.caught) "CAUGHT" else "ESCAPED")))
         result.catch?.let { catch ->
             val tags = mapOf("fish" to catch.fish, "location" to catch.location, "rarity" to catch.rarity)
             Metrics.counter("fish_caught_total", tags)

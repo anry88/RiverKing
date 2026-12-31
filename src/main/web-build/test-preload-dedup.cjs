@@ -160,7 +160,24 @@ async function testConcurrentBurstKeepsNewest() {
   console.log('OK concurrent burst keeps newest entries');
 }
 
+function testInventoryIcons() {
+  const ui = loadShared(() => { throw new Error('Unexpected network access'); });
+  const catalog = require('../resources/bait-catalog-v1.json');
+  const categories = new Set(catalog.species.map(fish => fish.category));
+  for (const {code} of catalog.baits) {
+    assert(ui.getLureIcon({code}, true) === `/app/assets/hook-baits/${code}.png`, code);
+    assert(ui.getLureIcon({code}) === `/app/assets/baits/${code}.png`, code);
+  }
+  for (const category of categories) {
+    assert(ui.getKeepnetIcon(category) === `/app/assets/keepnet/${category}.png`, category);
+  }
+  assert(ui.getLureIcon({name: 'Пресная мирная'}) === '/app/assets/baits/grain_crumble.png', 'legacy bait');
+  assert(ui.getLureIcon({code: '../bad'}) === null && ui.getKeepnetIcon('../bad') === null, 'invalid code');
+  console.log('OK bait and keepnet icon paths');
+}
+
 (async () => {
+  testInventoryIcons();
   await testInflightDedupAndCache();
   await testFailureDoesNotPoisonCache();
   await testBoundedCacheEvictsAndRevokes();

@@ -1,15 +1,16 @@
 {
-  "latestVersionCode": 21,
-  "latestVersionName": "0.4.17",
+  "latestVersionCode": 22,
+  "latestVersionName": "0.4.18",
   "minSupportedVersionCode": 21,
   "requireVersionHeaders": true,
   "releaseNotes": {
-    "en": [
-      "Update RiverKing to keep playing. The Pond now has 30 koi varieties with new artwork. You keep all medals earned so far."
-    ],
     "ru": [
-      "Обновите RiverKing, чтобы продолжить игру. В Пруду теперь 30 разновидностей кои с новыми рисунками. Все заработанные медали сохранятся."
+      "Обновите RiverKing для рыбалки с новым временем поклёвки. Если рыба не клюнет, автоловля сделает следующий заброс."
+    ],
+    "en": [
+      "Update RiverKing for server-timed fishing. If nothing bites, auto fishing casts again."
     ]
   },
-  "internalMinSupportedVersionCode": 4
+  "internalMinSupportedVersionCode": 4,
+  "baitFishingMinSupportedVersionCode": 22
 }

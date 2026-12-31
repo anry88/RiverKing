@@ -104,7 +104,10 @@ class DurableFishingPostgresTest {
             assertEquals(beforeLures - 1, fishing.listLures(user).sumOf { it.qty })
             transaction {
                 assertEquals(1L, Catches.select { Catches.userId eq user }.count())
-                assertEquals(beforeCoins + race.first().coins, Users.select { Users.id eq user }.single()[Users.coins])
+                // A single catch can also complete a quest. Each reward must be paid exactly once.
+                val result = race.first()
+                val earned = result.coins.toLong() + result.questUpdates.sumOf { it.rewardCoins.toLong() }
+                assertEquals(beforeCoins + earned, Users.select { Users.id eq user }.single()[Users.coins])
             }
             val next = sessions.start(user, nextOperation, nextIssued, true)
             assertNotEquals(start.castId, next.castId)
