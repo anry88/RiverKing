@@ -275,7 +275,7 @@
     "categoryNote": "Предварительно для средней массы ниже 0,3 кг. При подключении вывести категорию из фактического meanKg."
   },
   "reuse": {
-    "source": "Озеро Поянху",
+    "source": "c1c46dcb:src/main/resources/bait-catalog-v1.json",
     "fish": [
       {
         "code": "karas",
@@ -306,6 +306,41 @@
         "en": "Yellow Catfish"
       },
       {
+        "code": "plotva",
+        "seed": "Плотва",
+        "rarity": "common",
+        "ru": "Плотва",
+        "en": "Roach"
+      },
+      {
+        "code": "ukleyka",
+        "seed": "Уклейка",
+        "rarity": "common",
+        "ru": "Уклейка",
+        "en": "Bleak"
+      },
+      {
+        "code": "gustera",
+        "seed": "Густера",
+        "rarity": "common",
+        "ru": "Густера",
+        "en": "Blue Bream"
+      },
+      {
+        "code": "krasnopyorka",
+        "seed": "Краснопёрка",
+        "rarity": "common",
+        "ru": "Краснопёрка",
+        "en": "Rudd"
+      },
+      {
+        "code": "rotan",
+        "seed": "Ротан",
+        "rarity": "common",
+        "ru": "Ротан",
+        "en": "Rotan"
+      },
+      {
         "code": "lin",
         "seed": "Линь",
         "rarity": "uncommon",
@@ -318,6 +353,27 @@
         "rarity": "uncommon",
         "ru": "Сом амурский",
         "en": "Amur Catfish"
+      },
+      {
+        "code": "lesch",
+        "seed": "Лещ",
+        "rarity": "uncommon",
+        "ru": "Лещ",
+        "en": "Bream"
+      },
+      {
+        "code": "yaz",
+        "seed": "Язь",
+        "rarity": "uncommon",
+        "ru": "Язь",
+        "en": "Ide"
+      },
+      {
+        "code": "somik_kanalniy",
+        "seed": "Сомик канальный",
+        "rarity": "uncommon",
+        "ru": "Сомик канальный",
+        "en": "Channel Catfish"
       },
       {
         "code": "tolstolobik",
@@ -348,6 +404,20 @@
         "en": "Chinese Perch"
       },
       {
+        "code": "sudak",
+        "seed": "Судак",
+        "rarity": "rare",
+        "ru": "Судак",
+        "en": "Zander"
+      },
+      {
+        "code": "schuka",
+        "seed": "Щука",
+        "rarity": "rare",
+        "ru": "Щука",
+        "en": "Pike"
+      },
+      {
         "code": "kitayskiy_chukuchan",
         "seed": "Китайский чукучан",
         "rarity": "epic",
@@ -360,9 +430,36 @@
         "rarity": "epic",
         "ru": "Желтощёк",
         "en": "Yellowcheek"
+      },
+      {
+        "code": "cherniy_amur",
+        "seed": "Амур чёрный",
+        "rarity": "mythic",
+        "ru": "Амур чёрный",
+        "en": "Black Amur"
+      },
+      {
+        "code": "zmeegolov_severniy",
+        "seed": "Змееголов северный",
+        "rarity": "mythic",
+        "ru": "Змееголов северный",
+        "en": "Northern Snakehead"
+      },
+      {
+        "code": "yangtze_sturgeon",
+        "seed": "Янцзынский осётр",
+        "rarity": "legendary",
+        "ru": "Осётр янцзынский",
+        "en": "Yangtze Sturgeon"
+      },
+      {
+        "code": "chinese_sturgeon",
+        "seed": "Китайский осётр",
+        "rarity": "legendary",
+        "ru": "Осётр китайский",
+        "en": "Chinese Sturgeon"
       }
     ],
-    "sourceFile": "docs/events/2026-11-south-america/previous-event-pools.json",
     "inheritBaitProfiles": true
   }
 }
