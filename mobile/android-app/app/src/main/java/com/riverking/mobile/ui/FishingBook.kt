@@ -14,6 +14,10 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -57,6 +61,7 @@ internal fun FishingBookScreen(
     }
     var path by rememberSaveable(me.id, initial) { mutableStateOf(listOf(initial)) }
     val key = path.last()
+    val monochrome = remember { ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }) }
     val baitCard = key.startsWith("b.")
     val waterPage = key == "waters" || key.startsWith("w.")
     val fishCard = key.startsWith("f.")
@@ -147,6 +152,20 @@ internal fun FishingBookScreen(
                         }
                         Text(data.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     }
+                    if (key.startsWith("w.")) {
+                        val base = key.removeSuffix(".fish")
+                        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf(base to t("Приманки", "Baits"), "$base.fish" to t("Рыбы", "Fish")).forEach { (dest, label) ->
+                                FilterChip(
+                                    selected = key == dest,
+                                    onClick = { if (key != dest) navigate(path.dropLast(1) + dest) },
+                                    modifier = Modifier.weight(1f),
+                                    enabled = !locked,
+                                    label = { Text(label) },
+                                )
+                            }
+                        }
+                    }
                     if (notice.isNotEmpty()) Text(notice, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = RiverAmber)
                     if (data.intro.isNotEmpty()) {
                         Text(data.intro, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodyMedium)
@@ -229,11 +248,21 @@ internal fun FishingBookScreen(
                     }
                     val art = row.image?.let { "file:///android_asset/$it.webp" }
                         ?: if (row.target?.startsWith("f.") == true) fishAssetModel(row.label) else null
-                    Card(colors = CardDefaults.cardColors(containerColor = RiverPanelRaised)) {
-                        Row(Modifier.fillMaxWidth().clickable(enabled = !locked && row.target != null) {
+                    val missing = row.caughtHere == false
+                    val catchStatus = when (row.caughtHere) {
+                        true -> t("Поймана здесь", "Caught here")
+                        false -> t("Ещё не поймана здесь", "Not caught here yet")
+                        null -> null
+                    }
+                    Card(colors = CardDefaults.cardColors(containerColor = if (missing) Color(0xFF2D2D2D) else RiverPanelRaised)) {
+                        Row(Modifier.fillMaxWidth().semantics {
+                            if (catchStatus != null) stateDescription = catchStatus
+                        }.clickable(enabled = !locked && row.target != null) {
                             row.target?.let { navigate(path + it) }
                         }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            if (art != null) AsyncImage(art, contentDescription = null, modifier = Modifier.size(60.dp).padding(end = 8.dp))
+                            if (art != null) AsyncImage(art, contentDescription = null,
+                                colorFilter = if (missing) monochrome else null,
+                                modifier = Modifier.size(60.dp).padding(end = 8.dp))
                             Column(Modifier.weight(1f)) {
                                 if (!fishCard && row.group.isNotBlank()) {
                                     Text(row.group, color = color, style = MaterialTheme.typography.labelMedium)
@@ -241,6 +270,7 @@ internal fun FishingBookScreen(
                                 Text(row.label, fontWeight = FontWeight.SemiBold)
                                 if (key != "baits" && row.detail.isNotBlank()) Text(row.detail, color = color, style = MaterialTheme.typography.bodySmall)
                             }
+                            if (row.caughtHere == true) Text("✓", color = RiverMoss, fontWeight = FontWeight.Bold)
                             if (row.target != null) Text(" ›")
                         }
                     }

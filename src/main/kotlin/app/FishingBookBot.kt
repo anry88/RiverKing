@@ -89,13 +89,21 @@ internal class FishingBookBot(private val bot: TelegramBot, private val fishing:
             v.page.startsWith("b.") -> "baits"
             else -> null
         }
+        val waterFish = section == "waters" && v.page.endsWith(".fish")
+        if (section == "waters") {
+            val base = v.page.removeSuffix(".fish")
+            keyboard.add(listOf(
+                link(if (waterFish) baits else "✓ $baits", v.copy(page = base, offset = 0)),
+                link(if (waterFish) "✓ $fish" else fish, v.copy(page = "$base.fish", offset = 0)),
+            ))
+        }
         val rows = if (v.page in listOf("fish", "baits", "waters", "work")) data.rows.filter { row ->
             (v.group.isBlank() || row.group == v.group) &&
                 listOf(row.label, row.detail, row.group).any { it.contains(v.search, ignoreCase = true) }
         } else data.rows
-        val pageSize = when (v.page) {
-            "fish", "baits" -> 10
-            "work" -> 5
+        val pageSize = when {
+            waterFish || v.page == "fish" || v.page == "baits" -> 10
+            v.page == "work" -> 5
             else -> null
         }
         val offset = if (v.offset in rows.indices) v.offset else 0
@@ -112,6 +120,12 @@ internal class FishingBookBot(private val bot: TelegramBot, private val fishing:
                 rows.forEach { text.appendLine(it.label) }
                 keyboard.addAll(rows.map { button(it.label, Action(View("pick"), select = requireNotNull(it.lureId))) }.chunked(2))
             }
+            waterFish -> {
+                text.appendLine().appendLine(fish)
+                fun label(row: FishingBook.Row) = if (row.caughtHere == true) "✓ ${row.label}" else row.label
+                visible.forEach { row -> text.appendLine("${label(row)} · ${row.group}") }
+                keyboard.addAll(visible.map { row -> link(label(row), View(requireNotNull(row.target), back = v)) }.chunked(2))
+            }
             section != null -> {
                 if (section != "fish") text.appendLine().appendLine(if (section == "waters") baits else waters)
                 rows.forEachIndexed { i, row ->
@@ -124,8 +138,8 @@ internal class FishingBookBot(private val bot: TelegramBot, private val fishing:
                 keyboard.add(listOf(link(back, v.back ?: View(section))))
             }
             v.page == "waters" -> {
-                if (rows.isNotEmpty()) text.appendLine(t("Выберите водоём, чтобы увидеть подходящие приманки.",
-                    "Choose a fishing spot to see which baits work there."))
+                if (rows.isNotEmpty()) text.appendLine(t("Выберите водоём, чтобы посмотреть приманки и рыб.",
+                    "Choose a fishing spot to see its baits and fish."))
                 choices()
             }
             v.page == "baits" -> {
@@ -183,6 +197,7 @@ internal class FishingBookBot(private val bot: TelegramBot, private val fishing:
                 if (offset + pageSize < rows.size) add(link("›", v.copy(offset = offset + pageSize)))
             })
         }
+        if (waterFish) keyboard.add(listOf(link(back, v.back ?: View("waters"))))
         if (!v.choosingRarity && v.page in listOf("baits", "fish", "waters", "rods")) {
             keyboard.add(listOf(link(baits, View("baits")), link(fish, View("fish")),
                 link(waters, View("waters")), link(rods, View("rods"))))

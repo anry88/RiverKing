@@ -13,7 +13,7 @@ function readGuideSession(me){
     const {stack} = saved;
     if(saved.owner===me.id && Array.isArray(stack) && stack.length<=24 &&
         ['baits','fish','waters','rods','awards'].includes(stack[0]) &&
-        stack.slice(1).every(k=>typeof k==='string' && k.length<=64 && /^(?:[fw]\.\d+|b\.[a-z0-9_]+)$/.test(k))){
+        stack.slice(1).every(k=>typeof k==='string' && k.length<=64 && /^(?:f\.\d+|w\.\d+(?:\.fish)?|b\.[a-z0-9_]+)$/.test(k))){
       return saved;
     }
     clearGuideSession();
@@ -52,7 +52,8 @@ function FishingBook({me, initial='baits', onSelect, onClose, onRefresh, achieve
   const top = React.useRef(null);
   const awards = key==='awards';
   const baitCard = key.startsWith('b.');
-  const waterPage = key==='waters' || key.startsWith('w.');
+  const waterKey = key.startsWith('w.') ? key.replace(/\.fish$/, '') : null;
+  const waterPage = key==='waters' || !!waterKey;
   const picker = key==='pick';
   const fishCard = key.startsWith('f.');
   const searchable = !picker && !baitCard && !waterPage && !fishCard && key!=='keep' && !key.startsWith('r.');
@@ -170,7 +171,15 @@ function FishingBook({me, initial='baits', onSelect, onClose, onRefresh, achieve
           </section>
           <h3 className="font-semibold">{tr('Водоёмы','Waters')}</h3>
         </>}
-        {key.startsWith('w.') && <h2 className="text-lg font-semibold">{page.title}</h2>}
+        {waterKey && <>
+          <h2 className="text-lg font-semibold">{page.title}</h2>
+          <div className="grid grid-cols-2 gap-1 bg-black/20 rounded-2xl p-1" role="group" aria-label={page.title}>
+            {[[waterKey,t('baits')],[waterKey+'.fish',t('fish')]].map(([dest,label])=>
+              <button type="button" key={dest} aria-pressed={key===dest} disabled={busy}
+                className={'min-h-[44px] rounded-xl font-semibold '+(key===dest?'bg-emerald-700 text-white':'hover:bg-white/10')}
+                onClick={()=>{ if(key!==dest) navigate([...stack.slice(0,-1),dest]); }}>{label}</button>)}
+          </div>
+        </>}
         {searchable && <div className="flex flex-wrap gap-2">
           <input type="search" aria-label={tr('Поиск','Search')} placeholder={tr('Поиск','Search')} value={search}
             onChange={e=>setSearch(e.target.value)} className="min-w-0 flex-1 rounded-xl bg-black/30 px-3 min-h-[44px]"/>
@@ -213,7 +222,8 @@ function FishingBook({me, initial='baits', onSelect, onClose, onRefresh, achieve
             return <React.Fragment key={r.target ?? i}>
               {fishCard && r.group && matches[i-1]?.group!==r.group &&
                 <h3 className="col-span-full mt-2 font-semibold">{r.group}</h3>}
-              <div className="glass rounded-2xl p-3 flex flex-col gap-2">
+              <div className="glass rounded-2xl p-3 flex flex-col gap-2"
+                style={r.caughtHere===false ? {filter:'grayscale(1)',backgroundColor:'#292f32'} : undefined}>
                 <Element className="flex items-center gap-3 text-left w-full min-h-[44px]" disabled={busy||pending}
                   onClick={r.target?()=>navigate([...stack,r.target]):undefined}>
                   {art && <AssetImage src={art} artSize="thumb" alt="" loading="lazy" className="w-14 h-14 shrink-0 object-contain"/>}
@@ -222,6 +232,9 @@ function FishingBook({me, initial='baits', onSelect, onClose, onRefresh, achieve
                     <strong className="block my-1">{r.label}</strong>
                     {key!=='baits' && r.detail && <span className={'block whitespace-pre-line '+tone}>{r.detail}</span>}
                   </span>
+                  {r.caughtHere===true && <span className="text-emerald-300 text-lg font-bold" role="img"
+                    aria-label={tr('Поймана здесь','Caught here')}>✓</span>}
+                  {r.caughtHere===false && <span className="sr-only">{tr('Ещё не поймана здесь','Not caught here yet')}</span>}
                   {r.target && <span aria-hidden="true">›</span>}
                 </Element>
               </div>

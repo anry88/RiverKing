@@ -384,6 +384,7 @@ class BaitFishingTest {
         val book = FishingBook(fishing, CraftingService(clock))
         val eventCard = book.page(uid, "w.$site")
         assertEquals("none", eventCard.rows.single { it.target == "b.sweet_corn" }.effectiveness)
+        assertEquals("f.$trophy", book.page(uid, "w.$site.fish").rows.single().target)
         assertEquals(28, eventCard.rows.size)
         assertTrue(eventCard.rows.all {
             it.target?.startsWith("b.") == true && it.detail.isEmpty() && it.image == "baits/${it.target.removePrefix("b.")}"
@@ -518,6 +519,10 @@ class BaitFishingTest {
         assertEquals(destinations, book.page(uid, "waters").rows.map { it.target })
         assertEquals(destinations, book.page(uid, "b.maggot").rows.map { it.target })
         assertEquals(28, book.page(uid, "w.$id").rows.size)
+        val residents = book.page(uid, "w.$id.fish").rows
+        assertEquals(47, residents.size)
+        assertEquals(guide.fish.filter { id in it.locationIds }.map { "f." + it.id }.toSet(), residents.map { it.target }.toSet())
+        assertFailsWith<CraftingService.Rejected> { book.page(uid, "w.$id.fish.extra") }
         val card = book.page(uid, "f." + collection.first().id)
         assertEquals(setOf("b.fishmeal_dough", "b.spirulina_pellets", "w.$id"), card.rows.map { it.target }.toSet())
     }
@@ -530,6 +535,27 @@ class BaitFishingTest {
             it[weight] = kg
             it[createdAt] = clock.instant()
         }
+    }
+
+    @Test fun waterFishMarksOnlyThePlayersCatchesAtThatSite() {
+        val other = fishing.createUser(tgId = 869231)
+        val book = FishingBook(fishing, CraftingService(clock))
+        val waters = fishing.guide("ru").locations
+        val lake = waters.single { it.name == "Озеро" }.id
+        val lotus = waters.single { it.name == "Озеро лотосов" }.id
+        val pike = transaction { Fish.selectAll().where { Fish.name eq "Щука" }.single()[Fish.id].value }
+        fun pikeAt(player: Long, site: Long) = book.page(player, "w.$site.fish").rows.single { it.target == "f.$pike" }
+        recordCatch(lake, pike, 1.2)
+        assertEquals(true, pikeAt(uid, lake).caughtHere)
+        assertEquals(false, pikeAt(uid, lotus).caughtHere)
+        repeat(2) { recordCatch(lotus, pike, 1.2) }
+        val rows = book.page(uid, "w.$lotus.fish").rows
+        assertEquals("f.$pike", rows.single { it.caughtHere == true }.target)
+        assertEquals(46, rows.count { it.caughtHere == false })
+        assertEquals(false, pikeAt(other, lotus).caughtHere)
+        assertTrue(book.page(uid, "fish").rows.all { it.caughtHere == null })
+        assertTrue(book.page(uid, "w.$lotus").rows.all { it.caughtHere == null })
+        assertEquals(1.0, AchievementService.list(uid, "ru").single { it.code == "lotus_lake_all_fish" }.progress)
     }
 
     @Test fun lotusExplorerAndGoldfishCollectorCountDistinctFishAndPayOnce() {

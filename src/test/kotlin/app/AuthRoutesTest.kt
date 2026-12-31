@@ -282,9 +282,23 @@ class AuthRoutesTest {
         val waters = buttons().dropLast(1)
         assertTrue(waters.first().size == 2 && waters.flatten().size > 5)
         assertTrue("Choose a fishing spot" in text())
-        press(token(waters.first().first().text))
-        checkBack()
+        press(token("Lotus Lake"))
+        assertEquals(listOf("✓ Baits", "Fish"), buttons().first().map { it.text })
         assertEquals(28, text().lines().count { it.take(2) in listOf("🟢", "🟡", "🔴") })
+        val waterBaits = text()
+        press(token("Fish"))
+        assertEquals(listOf("Baits", "✓ Fish"), buttons().first().map { it.text })
+        assertTrue("1–10 / 47" in text())
+        press(token("›"))
+        val secondPage = text()
+        assertTrue("11–20 / 47" in secondPage)
+        val waterFish = buttons()[1].first().text
+        press(token(waterFish))
+        assertTrue(text().startsWith(waterFish) && "Lotus Lake" in text())
+        press(token("‹ Back"))
+        assertEquals(secondPage, text())
+        press(token("Baits"))
+        assertEquals(waterBaits, text())
         press(token("‹ Back"))
         assertEquals(waters.flatten().map { it.text }, buttons().dropLast(1).flatten().map { it.text })
         book.show(uid, 15, "en", "baits")
@@ -413,6 +427,15 @@ class AuthRoutesTest {
             assertTrue(book(first.getValue("target").jsonPrimitive.content).getValue("rows").jsonArray.isNotEmpty())
         }
         assertTrue(book("pick").getValue("rows").jsonArray.isNotEmpty())
+        val lake = book("waters").getValue("rows").jsonArray.map { it.jsonObject }
+            .single { it.getValue("label").jsonPrimitive.content == "Озеро лотосов" }
+            .getValue("target").jsonPrimitive.content
+        val localFish = book("$lake.fish").getValue("rows").jsonArray.map { it.jsonObject }
+        assertTrue(localFish.all { it.getValue("caughtHere").jsonPrimitive.content == "false" })
+        assertEquals(47, localFish.size)
+        assertEquals(21, localFish.count { it.getValue("label").jsonPrimitive.content.startsWith("Рыбка золотая (") })
+        assertTrue(localFish.all { it.getValue("target").jsonPrimitive.content.startsWith("f.") })
+        assertEquals("Lotus Lake", book("$lake.fish", other).getValue("title").jsonPrimitive.content)
         val preview = post("preview", player, body)
         assertEquals(HttpStatusCode.OK, preview.status)
         assertEquals(batch, json.parseToJsonElement(preview.bodyAsText()))

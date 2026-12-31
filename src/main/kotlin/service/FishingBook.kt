@@ -18,6 +18,7 @@ internal class FishingBook(private val fishing: FishingService, private val craf
         val label: String, val detail: String = "", val target: String? = null,
         val group: String = "", val image: String? = null, val lureId: Long? = null,
         val effectiveness: String? = null,
+        val caughtHere: Boolean? = null,
     )
 
     @Serializable
@@ -88,6 +89,7 @@ internal class FishingBook(private val fishing: FishingService, private val craf
                 "r.${q.lureId}", if (q.availableBatches > 0) t("Можно сделать", "Ready") else t("Не хватает ресурсов", "Need resources"),
                 "baits/${r.code}")
         }
+        val alphabet by lazy { Collator.getInstance(Locale.forLanguageTag(lang)).apply { strength = Collator.SECONDARY } }
         when {
             key == "keep" -> Page(keep, "", balances.values.map {
                 Row("${size(it)} ${it.fishCount}", group = family(it), image = "keepnet/${it.category}")
@@ -147,7 +149,6 @@ internal class FishingBook(private val fishing: FishingService, private val craf
                 }, currentBait = stock.values.flatten().firstOrNull { it.id == current }?.displayName)
             }
             key == "fish" -> {
-                val alphabet = Collator.getInstance(Locale.forLanguageTag(lang)).apply { strength = Collator.SECONDARY }
                 val rows = guide.fish.sortedWith(compareBy(alphabet) { it.name }).map { species(it) }
                 val filters = listOf(
                     Filter(rarity("common"), t("Обычные", "Common")),
@@ -177,10 +178,20 @@ internal class FishingBook(private val fishing: FishingService, private val craf
                         guide.locations.filter { it.id in f.locationIds }.map { site(it).copy(group = waters) })
             }
             key.startsWith("w.") -> {
-                val w = guide.locations.singleOrNull { it.id == id.toLongOrNull() } ?: invalid()
-                Page(w.name, "", w.baitForecasts.map {
+                val siteId = id.removeSuffix(".fish").toLongOrNull() ?: invalid()
+                val w = guide.locations.singleOrNull { it.id == siteId } ?: invalid()
+                val rows = if (id.endsWith(".fish")) {
+                    val caughtHere = Catches.select(Catches.fishId).where {
+                        (Catches.userId eq uid) and (Catches.locationId eq siteId)
+                    }.withDistinct().mapTo(mutableSetOf()) { it[Catches.fishId].value }
+                    val rarityOrder = listOf("common", "uncommon", "rare", "epic", "mythic", "legendary")
+                    guide.fish.filter { siteId in it.locationIds }
+                        .sortedWith(compareBy<GuideFishDTO> { rarityOrder.indexOf(it.rarity) }.thenBy(alphabet) { it.name })
+                        .map { species(it).copy(caughtHere = it.id in caughtHere) }
+                } else w.baitForecasts.map {
                     Row("${mark(it)} ${it.name}", target = "b.${it.code}", image = "baits/${it.code}", effectiveness = it.effectiveness)
-                })
+                }
+                Page(w.name, "", rows)
             }
             key.startsWith("b.") -> {
                 val code = id.substringBefore('.')

@@ -7,6 +7,7 @@ data class BookRow(
     val label: String, val detail: String = "", val target: String? = null,
     val group: String = "", val image: String? = null, val lureId: Long? = null,
     val effectiveness: String? = null,
+    val caughtHere: Boolean? = null,
 )
 
 @Serializable
