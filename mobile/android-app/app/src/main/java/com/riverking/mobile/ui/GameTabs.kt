@@ -1558,6 +1558,10 @@ private fun TournamentsScreen(
                             Spacer(modifier = Modifier.height(12.dp))
                             tournaments.current.leaderboard.take(5).forEachIndexed { index, entry ->
                                 if (index > 0) HorizontalDivider(color = DividerDefaults.color.copy(alpha = 0.25f))
+                                if (tournaments.current.tournament.isCount) {
+                                    TournamentCountRow(strings, entry)
+                                    return@forEachIndexed
+                                }
                                 CatchRow(
                                     title = "${entry.rank} ${entry.user ?: "Unknown"}",
                                     subtitle = listOfNotNull(entry.fish?.let(::fishDisplayName), entry.location).joinToString(" • "),
@@ -7047,7 +7051,7 @@ private fun TournamentCard(
                 }
                 mine?.let {
                     SceneBadge(
-                        text = "${it.rank} • ${tournamentMetricValueLabel(strings, tournament.metric, it.value)}",
+                        text = "${it.rank} • ${tournamentMetricValueLabel(strings, tournament, it.value)}",
                         accent = Color(0xFF6FE7B7),
                     )
                 }
@@ -7249,6 +7253,25 @@ private fun RatingsEntryCard(
 }
 
 @Composable
+private fun TournamentCountRow(strings: RiverStrings, entry: LeaderboardEntryDto) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(entry.rank.toString(), fontWeight = FontWeight.SemiBold)
+        Text(
+            entry.user ?: unknownUserLabel(strings),
+            modifier = Modifier.weight(1f),
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(tournamentCountLabel(strings, entry.value), fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
 private fun TournamentLeaderboardRow(
     strings: RiverStrings,
     tournament: TournamentDto,
@@ -7258,6 +7281,10 @@ private fun TournamentLeaderboardRow(
     highlighted: Boolean,
     onOpenCatch: (CatchDto) -> Unit,
 ) {
+    if (tournament.isCount) {
+        TournamentCountRow(strings, entry)
+        return
+    }
     val catch = tournamentEntryCatch(tournament, entry)
     Surface(
         modifier = Modifier
@@ -7304,7 +7331,7 @@ private fun TournamentLeaderboardRow(
                 }
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
-                        tournamentMetricValueLabel(strings, tournament.metric, entry.value),
+                        tournamentMetricValueLabel(strings, tournament, entry.value),
                         fontWeight = FontWeight.Bold,
                         style = MaterialTheme.typography.titleMedium,
                     )
@@ -8160,13 +8187,17 @@ private fun tournamentMetricLabel(strings: RiverStrings, metric: String): String
     else -> metric
 }
 
-private fun tournamentMetricValueLabel(strings: RiverStrings, metric: String, value: Double): String = when (metric) {
-    "count" -> value.toInt().toString()
-    else -> value.asKgCompact(strings)
-}
+internal val TournamentDto.isCount: Boolean
+    get() = metric.equals("count", ignoreCase = true)
+
+private fun tournamentCountLabel(strings: RiverStrings, value: Double): String =
+    "${value.toInt()} ${strings.tournamentCountUnit}"
+
+internal fun tournamentMetricValueLabel(strings: RiverStrings, tournament: TournamentDto, value: Double): String =
+    if (tournament.isCount) tournamentCountLabel(strings, value) else value.asKgCompact(strings)
 
 private fun tournamentEntryCatch(tournament: TournamentDto, entry: LeaderboardEntryDto): CatchDto? {
-    if (tournament.metric == "count" || tournament.metric == "total_weight") return null
+    if (tournament.isCount || tournament.metric == "total_weight") return null
     val catchId = entry.catchId ?: return null
     val fish = entry.fish ?: return null
     val location = entry.location ?: return null
@@ -8185,7 +8216,7 @@ private fun tournamentEntryCatch(tournament: TournamentDto, entry: LeaderboardEn
 
 private fun tournamentEntrySubtitle(strings: RiverStrings, tournament: TournamentDto, entry: LeaderboardEntryDto): String =
     when {
-        tournament.metric == "count" || tournament.metric == "total_weight" ->
+        tournament.metric == "total_weight" ->
             tournamentMetricLabel(strings, tournament.metric)
         else -> listOfNotNull(
             entry.fish?.let(::fishDisplayName) ?: tournamentFishLabel(strings, tournament),

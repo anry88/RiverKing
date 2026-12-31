@@ -1,0 +1,465 @@
+{
+  "location": {
+    "code": "lotus_lake",
+    "ru": "Озеро лотосов",
+    "en": "Lotus Lake",
+    "event": false,
+    "water": "fresh",
+    "tags": [
+      "lake",
+      "still",
+      "vegetation"
+    ],
+    "background": "src/main/resources/webapp/assets/originals/backgrounds/lotus_lake.png",
+    "fishArtwork": "fish/{code}.png"
+  },
+  "standard": {
+    "edition": "Nationwide Goldfish Standards of the United Kingdom, 3rd edition (2024)",
+    "publisher": "Nationwide Goldfish Societies UK",
+    "catalogue": "https://amgk.co.uk/goldfish-varieties-2/",
+    "localization": "en — название по оглавлению. ru — игровая локализация. colour — выбранный вариант из разрешённых стандартом. Номера страниц относятся к PDF."
+  },
+  "goldfish": [
+    {
+      "code": "goldfish_common",
+      "ru": "Рыбка золотая (Обыкновенная)",
+      "en": "Common Goldfish",
+      "rarity": "mythic",
+      "colour": {
+        "pattern": "variegated",
+        "colours": ["red", "orange"]
+      },
+      "standard": "https://amgk.co.uk/wp-content/uploads/2026/02/3rd-Addition-Standards-Edition-2024.pdf#page=9"
+    },
+    {
+      "code": "goldfish_london_shubunkin",
+      "ru": "Рыбка золотая (Шубункин лондонский)",
+      "en": "London Shubunkin",
+      "rarity": "mythic",
+      "colour": {
+        "pattern": "calico",
+        "colours": ["blue", "red", "orange", "black"]
+      },
+      "standard": "https://amgk.co.uk/wp-content/uploads/2026/02/3rd-Addition-Standards-Edition-2024.pdf#page=11"
+    },
+    {
+      "code": "goldfish_bristol_shubunkin",
+      "ru": "Рыбка золотая (Шубункин бристольский)",
+      "en": "Bristol Shubunkin",
+      "rarity": "mythic",
+      "colour": {
+        "pattern": "calico",
+        "colours": ["blue", "orange", "red", "black"]
+      },
+      "standard": "https://amgk.co.uk/wp-content/uploads/2026/02/3rd-Addition-Standards-Edition-2024.pdf#page=13"
+    },
+    {
+      "code": "goldfish_comet",
+      "ru": "Рыбка золотая (Комета)",
+      "en": "Comet",
+      "rarity": "mythic",
+      "colour": {
+        "pattern": "self",
+        "colours": ["orange"]
+      },
+      "standard": "https://amgk.co.uk/wp-content/uploads/2026/02/3rd-Addition-Standards-Edition-2024.pdf#page=15"
+    },
+    {
+      "code": "goldfish_jikin",
+      "ru": "Рыбка золотая (Дзикин)",
+      "en": "Jikin",
+      "rarity": "mythic",
+      "colour": {
+        "pattern": "variegated",
+        "colours": ["white", "red"],
+        "markings": "Красные губы и плавники, белое тело."
+      },
+      "standard": "https://amgk.co.uk/wp-content/uploads/2026/02/3rd-Addition-Standards-Edition-2024.pdf#page=17"
+    },
+    {
+      "code": "goldfish_wakin",
+      "ru": "Рыбка золотая (Вакин)",
+      "en": "Wakin",
+      "rarity": "mythic",
+      "colour": {
+        "pattern": "variegated",
+        "colours": ["white", "red"]
+      },
+      "standard": "https://amgk.co.uk/wp-content/uploads/2026/02/3rd-Addition-Standards-Edition-2024.pdf#page=19"
+    },
+    {
+      "code": "goldfish_fantail",
+      "ru": "Рыбка золотая (Веерохвост)",
+      "en": "Fantail",
+      "rarity": "mythic",
+      "colour": {
+        "pattern": "variegated",
+        "colours": ["yellow", "white"]
+      },
+      "standard": "https://amgk.co.uk/wp-content/uploads/2026/02/3rd-Addition-Standards-Edition-2024.pdf#page=21"
+    },
+    {
+      "code": "goldfish_pearlscale",
+      "ru": "Рыбка золотая (Жемчужинка)",
+      "en": "Pearlscale",
+      "rarity": "mythic",
+      "colour": {
+        "pattern": "variegated",
+        "colours": ["orange", "white"]
+      },
+      "standard": "https://amgk.co.uk/wp-content/uploads/2026/02/3rd-Addition-Standards-Edition-2024.pdf#page=23"
+    },
+    {
+      "code": "goldfish_ryukin",
+      "ru": "Рыбка золотая (Рюкин)",
+      "en": "Ryukin",
+      "rarity": "mythic",
+      "colour": {
+        "pattern": "variegated",
+        "colours": ["red", "white"]
+      },
+      "standard": "https://amgk.co.uk/wp-content/uploads/2026/02/3rd-Addition-Standards-Edition-2024.pdf#page=25"
+    },
+    {
+      "code": "goldfish_veiltail",
+      "ru": "Рыбка золотая (Вуалехвост)",
+      "en": "Veiltail",
+      "rarity": "mythic",
+      "colour": {
+        "pattern": "variegated",
+        "colours": ["orange", "white"]
+      },
+      "standard": "https://amgk.co.uk/wp-content/uploads/2026/02/3rd-Addition-Standards-Edition-2024.pdf#page=27"
+    },
+    {
+      "code": "goldfish_moor",
+      "ru": "Рыбка золотая (Телескоп чёрный)",
+      "en": "Moor",
+      "rarity": "mythic",
+      "colour": {
+        "pattern": "self",
+        "colours": ["black"],
+        "markings": "Полностью чёрная, включая брюшко."
+      },
+      "standard": "https://amgk.co.uk/wp-content/uploads/2026/02/3rd-Addition-Standards-Edition-2024.pdf#page=29"
+    },
+    {
+      "code": "goldfish_globe_eye",
+      "ru": "Рыбка золотая (Телескоп)",
+      "en": "Globe-Eye",
+      "rarity": "mythic",
+      "colour": {
+        "pattern": "calico",
+        "colours": ["blue", "red", "orange", "black"]
+      },
+      "standard": "https://amgk.co.uk/wp-content/uploads/2026/02/3rd-Addition-Standards-Edition-2024.pdf#page=31"
+    },
+    {
+      "code": "goldfish_butterfly",
+      "ru": "Рыбка золотая (Бабочка)",
+      "en": "Butterfly",
+      "rarity": "mythic",
+      "colour": {
+        "pattern": "variegated",
+        "colours": ["black", "white"]
+      },
+      "standard": "https://amgk.co.uk/wp-content/uploads/2026/02/3rd-Addition-Standards-Edition-2024.pdf#page=33"
+    },
+    {
+      "code": "goldfish_oranda",
+      "ru": "Рыбка золотая (Оранда)",
+      "en": "Oranda",
+      "rarity": "mythic",
+      "colour": {
+        "pattern": "self",
+        "colours": ["brown"]
+      },
+      "standard": "https://amgk.co.uk/wp-content/uploads/2026/02/3rd-Addition-Standards-Edition-2024.pdf#page=35"
+    },
+    {
+      "code": "goldfish_redcap",
+      "ru": "Рыбка золотая (Красная шапочка)",
+      "en": "Redcap",
+      "rarity": "mythic",
+      "colour": {
+        "pattern": "variegated",
+        "colours": ["white", "red"],
+        "markings": "Красный цвет только на шапочке, остальная рыба белая."
+      },
+      "standard": "https://amgk.co.uk/wp-content/uploads/2026/02/3rd-Addition-Standards-Edition-2024.pdf#page=37"
+    },
+    {
+      "code": "goldfish_tosakin",
+      "ru": "Рыбка золотая (Тосакин)",
+      "en": "Tosakin",
+      "rarity": "mythic",
+      "colour": {
+        "pattern": "variegated",
+        "colours": ["orange", "white"]
+      },
+      "standard": "https://amgk.co.uk/wp-content/uploads/2026/02/3rd-Addition-Standards-Edition-2024.pdf#page=39"
+    },
+    {
+      "code": "goldfish_lionhead",
+      "ru": "Рыбка золотая (Львиноголовка)",
+      "en": "Lionhead",
+      "rarity": "mythic",
+      "colour": {
+        "pattern": "self",
+        "colours": ["orange"]
+      },
+      "standard": "https://amgk.co.uk/wp-content/uploads/2026/02/3rd-Addition-Standards-Edition-2024.pdf#page=41"
+    },
+    {
+      "code": "goldfish_ranchu",
+      "ru": "Рыбка золотая (Ранчу)",
+      "en": "Ranchu",
+      "rarity": "mythic",
+      "colour": {
+        "pattern": "variegated",
+        "colours": ["orange", "white"]
+      },
+      "standard": "https://amgk.co.uk/wp-content/uploads/2026/02/3rd-Addition-Standards-Edition-2024.pdf#page=43"
+    },
+    {
+      "code": "goldfish_bubble_eye",
+      "ru": "Рыбка золотая (Водяные глазки)",
+      "en": "Bubble-Eye",
+      "rarity": "mythic",
+      "colour": {
+        "pattern": "variegated",
+        "colours": ["white", "orange"]
+      },
+      "standard": "https://amgk.co.uk/wp-content/uploads/2026/02/3rd-Addition-Standards-Edition-2024.pdf#page=45"
+    },
+    {
+      "code": "goldfish_celestial",
+      "ru": "Рыбка золотая (Звездочёт)",
+      "en": "Celestial",
+      "rarity": "mythic",
+      "colour": {
+        "pattern": "variegated",
+        "colours": ["orange", "white"]
+      },
+      "standard": "https://amgk.co.uk/wp-content/uploads/2026/02/3rd-Addition-Standards-Edition-2024.pdf#page=47"
+    },
+    {
+      "code": "goldfish_pom_pon",
+      "ru": "Рыбка золотая (Помпон)",
+      "en": "Pom-Pon",
+      "rarity": "mythic",
+      "colour": {
+        "pattern": "variegated",
+        "colours": ["black", "brown", "orange"]
+      },
+      "standard": "https://amgk.co.uk/wp-content/uploads/2026/02/3rd-Addition-Standards-Edition-2024.pdf#page=49"
+    }
+  ],
+  "proposedBaitProfile": {
+    "basedOn": "feature/bait-crafting@c1c46dcb",
+    "diet": "coarse",
+    "category": "fresh_peaceful_small",
+    "preferred": [
+      "fishmeal_dough",
+      "spirulina_pellets"
+    ],
+    "alternatives": [
+      "maggot",
+      "fish_boilies"
+    ],
+    "attractiveButLocked": [
+      "sweet_corn",
+      "earthworm"
+    ],
+    "appliesTo": "goldfish",
+    "categoryNote": "Предварительно для средней массы ниже 0,3 кг. При подключении вывести категорию из фактического meanKg."
+  },
+  "reuse": {
+    "source": "c1c46dcb:src/main/resources/bait-catalog-v1.json",
+    "fish": [
+      {
+        "code": "karas",
+        "seed": "Карась",
+        "rarity": "common",
+        "ru": "Карась",
+        "en": "Crucian Carp"
+      },
+      {
+        "code": "verhoplavka",
+        "seed": "Верхоплавка",
+        "rarity": "common",
+        "ru": "Верхоплавка",
+        "en": "Topmouth Gudgeon"
+      },
+      {
+        "code": "vyun",
+        "seed": "Вьюн",
+        "rarity": "common",
+        "ru": "Вьюн",
+        "en": "Weather Loach"
+      },
+      {
+        "code": "zheltyy_somik",
+        "seed": "Жёлтый сомик",
+        "rarity": "common",
+        "ru": "Сомик жёлтый",
+        "en": "Yellow Catfish"
+      },
+      {
+        "code": "plotva",
+        "seed": "Плотва",
+        "rarity": "common",
+        "ru": "Плотва",
+        "en": "Roach"
+      },
+      {
+        "code": "ukleyka",
+        "seed": "Уклейка",
+        "rarity": "common",
+        "ru": "Уклейка",
+        "en": "Bleak"
+      },
+      {
+        "code": "gustera",
+        "seed": "Густера",
+        "rarity": "common",
+        "ru": "Густера",
+        "en": "Blue Bream"
+      },
+      {
+        "code": "krasnopyorka",
+        "seed": "Краснопёрка",
+        "rarity": "common",
+        "ru": "Краснопёрка",
+        "en": "Rudd"
+      },
+      {
+        "code": "rotan",
+        "seed": "Ротан",
+        "rarity": "common",
+        "ru": "Ротан",
+        "en": "Rotan"
+      },
+      {
+        "code": "lin",
+        "seed": "Линь",
+        "rarity": "uncommon",
+        "ru": "Линь",
+        "en": "Tench"
+      },
+      {
+        "code": "amurskiy_som",
+        "seed": "Амурский сом",
+        "rarity": "uncommon",
+        "ru": "Сом амурский",
+        "en": "Amur Catfish"
+      },
+      {
+        "code": "lesch",
+        "seed": "Лещ",
+        "rarity": "uncommon",
+        "ru": "Лещ",
+        "en": "Bream"
+      },
+      {
+        "code": "yaz",
+        "seed": "Язь",
+        "rarity": "uncommon",
+        "ru": "Язь",
+        "en": "Ide"
+      },
+      {
+        "code": "somik_kanalniy",
+        "seed": "Сомик канальный",
+        "rarity": "uncommon",
+        "ru": "Сомик канальный",
+        "en": "Channel Catfish"
+      },
+      {
+        "code": "tolstolobik",
+        "seed": "Толстолобик",
+        "rarity": "rare",
+        "ru": "Толстолобик",
+        "en": "Bighead Carp"
+      },
+      {
+        "code": "beliy_amur",
+        "seed": "Амур белый",
+        "rarity": "rare",
+        "ru": "Амур белый",
+        "en": "Grass Carp"
+      },
+      {
+        "code": "karp",
+        "seed": "Карп",
+        "rarity": "rare",
+        "ru": "Карп",
+        "en": "Carp"
+      },
+      {
+        "code": "auha",
+        "seed": "Ауха",
+        "rarity": "rare",
+        "ru": "Ауха",
+        "en": "Chinese Perch"
+      },
+      {
+        "code": "sudak",
+        "seed": "Судак",
+        "rarity": "rare",
+        "ru": "Судак",
+        "en": "Zander"
+      },
+      {
+        "code": "schuka",
+        "seed": "Щука",
+        "rarity": "rare",
+        "ru": "Щука",
+        "en": "Pike"
+      },
+      {
+        "code": "kitayskiy_chukuchan",
+        "seed": "Китайский чукучан",
+        "rarity": "epic",
+        "ru": "Чукучан китайский",
+        "en": "Chinese Sucker"
+      },
+      {
+        "code": "zheltoschek",
+        "seed": "Желтощёк",
+        "rarity": "epic",
+        "ru": "Желтощёк",
+        "en": "Yellowcheek"
+      },
+      {
+        "code": "cherniy_amur",
+        "seed": "Амур чёрный",
+        "rarity": "mythic",
+        "ru": "Амур чёрный",
+        "en": "Black Amur"
+      },
+      {
+        "code": "zmeegolov_severniy",
+        "seed": "Змееголов северный",
+        "rarity": "mythic",
+        "ru": "Змееголов северный",
+        "en": "Northern Snakehead"
+      },
+      {
+        "code": "yangtze_sturgeon",
+        "seed": "Янцзынский осётр",
+        "rarity": "legendary",
+        "ru": "Осётр янцзынский",
+        "en": "Yangtze Sturgeon"
+      },
+      {
+        "code": "chinese_sturgeon",
+        "seed": "Китайский осётр",
+        "rarity": "legendary",
+        "ru": "Осётр китайский",
+        "en": "Chinese Sturgeon"
+      }
+    ],
+    "inheritBaitProfiles": true
+  }
+}

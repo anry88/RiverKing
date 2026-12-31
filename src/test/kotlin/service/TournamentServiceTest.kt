@@ -135,7 +135,7 @@ class TournamentServiceTest {
     }
 
     @Test
-    fun leaderboardCountShowsFish() {
+    fun leaderboardCountHidesFishForUnrestrictedTournament() {
         val env = testEnv("testdb4")
         DB.init(env)
         val svc = TournamentService()
@@ -173,6 +173,7 @@ class TournamentServiceTest {
         }
         val (top, mine) = svc.leaderboard(t, uid)
         assertEquals(1, top.size)
+        assertEquals(1.0, top.single().value)
         assertEquals(null, top[0].fish)
         assertEquals(null, mine?.fish)
     }
@@ -204,8 +205,15 @@ class TournamentServiceTest {
             }.value
         }
         val locId = transaction { Locations.select { Locations.name eq "Пруд" }.single()[Locations.id].value }
-        val fishId = transaction { Fish.select { Fish.name eq "Плотва" }.single()[Fish.id].value }
-        repeat(3) { idx ->
+        val (emptyBoard, noResult) = svc.leaderboard(t, uid)
+        assertEquals(0, emptyBoard.size)
+        assertEquals(null, noResult)
+        val fishIds = transaction {
+            listOf("Плотва", "Карась", "Плотва").map { name ->
+                Fish.select { Fish.name eq name }.single()[Fish.id].value
+            }
+        }
+        fishIds.forEachIndexed { idx, fishId ->
             transaction {
                 Catches.insert {
                     it[Catches.userId] = uid
