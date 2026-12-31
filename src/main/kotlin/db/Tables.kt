@@ -146,7 +146,7 @@ object DB {
             )
             ensurePerformanceIndexes(env)
             migrateFishNames()
-            seedIfEmpty()
+            seedFishingCatalog()
             seedAchievements()
             migrateCoins()
             backfillTotalCaughtKg()
@@ -560,9 +560,12 @@ object DB {
         renames.forEach { (oldName, newName) -> renameFish(oldName, newName) }
     }
 
-    private fun seedIfEmpty() {
+    // The offline cutover needs new waters and fish before binding the bait catalog.
+    // On a restored database, only add missing entries and leave player state alone.
+    internal fun seedFishingCatalog(missingOnly: Boolean = false) {
         fun upsertLocation(name: String, unlock: Double, mult: Double): Long {
-            val row = Locations.select { Locations.name eq name }.singleOrNull()
+            val row = Locations.select { (Locations.name eq name) and Locations.specialEventId.isNull() }.singleOrNull()
+            if (missingOnly && row != null) return row[Locations.id].value
             return if (row == null) {
                 Locations.insertAndGetId {
                     it[Locations.name] = name
@@ -581,6 +584,7 @@ object DB {
 
         fun upsertFish(n: String, r: String, mean: Double, vari: Double, pred: Boolean, water: String): Long {
             val row = Fish.select { Fish.name eq n }.singleOrNull()
+            if (missingOnly && row != null) return row[Fish.id].value
             return if (row == null) {
                 Fish.insertAndGetId {
                     it[name] = n
@@ -612,6 +616,7 @@ object DB {
                     it[locationId] = loc; it[fishId] = fish; it[weight] = w
                 }
             } else {
+                if (missingOnly) return
                 LocationFishWeights.update({
                     (LocationFishWeights.locationId eq loc) and (LocationFishWeights.fishId eq fish)
                 }) { it[weight] = w }
@@ -1072,11 +1077,13 @@ object DB {
         )
 
         // --- Rods ---
-        upsertRod("spark", "Искра", 0.0, null, null)
-        upsertRod("dew",   "Роса",  15.0, "fresh", false, priceStars = 10)
-        upsertRod("stream","Поток", 150.0, "fresh", true, priceStars = 40)
-        upsertRod("abyss", "Глубь", 450.0, "salt",  false, priceStars = 70)
-        upsertRod("storm", "Шторм", 1000.0, "salt", true, priceStars = 100)
+        if (!missingOnly) {
+            upsertRod("spark", "Искра", 0.0, null, null)
+            upsertRod("dew",   "Роса",  15.0, "fresh", false, priceStars = 10)
+            upsertRod("stream","Поток", 150.0, "fresh", true, priceStars = 40)
+            upsertRod("abyss", "Глубь", 450.0, "salt",  false, priceStars = 70)
+            upsertRod("storm", "Шторм", 1000.0, "salt", true, priceStars = 100)
+        }
 
         // --- Weights per location ---
 
@@ -1649,6 +1656,7 @@ object DB {
         setLFWeight(openOcean, fLegendaryPredatorSaltBlueTunec, 0.02)
 
 
+        if (missingOnly) return
         // --- Lures ---
         val presnMir = upsertLure("Пресная мирная", false, "fresh")
         upsertLure("Пресная хищная", true, "fresh")

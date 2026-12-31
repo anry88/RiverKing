@@ -53,6 +53,7 @@ internal object BaitCutover {
             stmt.execute("ALTER TABLE lures ADD COLUMN IF NOT EXISTS code varchar(64)")
             stmt.execute("ALTER TABLE lures ADD COLUMN IF NOT EXISTS kind varchar(16) NOT NULL DEFAULT 'legacy'")
             stmt.execute("CREATE UNIQUE INDEX IF NOT EXISTS lures_catalog_code ON lures(code)")
+            DB.seedFishingCatalog(missingOnly = true)
             BaitCatalog.install(atomic = true)
             stmt.execute("LOCK TABLE bait_active_casts, keepnet_inventory, keepnet_catch_credits, bait_craft_log, " +
                 "bait_profiles IN SHARE ROW EXCLUSIVE MODE NOWAIT")

@@ -139,6 +139,12 @@ class BaitCutoverTest {
         assertEquals(PlayPurchaseService.CompletionResult.Failure("purchase_pending"), play.completePurchase(uid, "salt_boost_s", "pending"))
         val old = listOf(uid, other).associateWith { game.listLures(it).associate { item -> item.name to item.qty } }
         transaction {
+            // The production snapshot predates Lotus Lake and its 21 varieties.
+            exec("DELETE FROM locationfishweights WHERE location_id IN (SELECT id FROM locations WHERE name = 'Озеро лотосов')")
+            exec("DELETE FROM locations WHERE name = 'Озеро лотосов'")
+            exec("DELETE FROM fish WHERE name LIKE 'Рыбка золотая (%'")
+            assertEquals(14L, Locations.selectAll().count())
+            assertEquals(288L, Fish.selectAll().count())
             exec("ALTER TABLE lures DROP COLUMN code")
             exec("ALTER TABLE lures DROP COLUMN kind")
         }
@@ -148,7 +154,8 @@ class BaitCutoverTest {
         val dry = migrate(copy)
         java.sql.DriverManager.getConnection(copy.dbUrl, copy.dbUser, copy.dbPass).use { c ->
             c.createStatement().use { s ->
-                s.executeQuery("""SELECT to_regclass('bait_profiles') IS NULL AND NOT EXISTS
+                s.executeQuery("""SELECT to_regclass('bait_profiles') IS NULL AND (SELECT count(*) FROM fish) = 288
+                    AND (SELECT count(*) FROM locations) = 14 AND NOT EXISTS
                     (SELECT FROM information_schema.columns WHERE table_schema=current_schema()
                     AND table_name='lures' AND column_name='kind')""").use { assertTrue(it.next() && it.getBoolean(1)) }
             }
@@ -159,6 +166,12 @@ class BaitCutoverTest {
         assertEquals(dry.before, dry.after)
         val applied = migrate(copy, dry.before.digest)
         assertEquals(dry, applied)
+        java.sql.DriverManager.getConnection(copy.dbUrl, copy.dbUser, copy.dbPass).use { c ->
+            c.createStatement().use { s ->
+                s.executeQuery("""SELECT count(*) FROM locationfishweights w JOIN locations l ON l.id=w.location_id
+                    WHERE l.name='Озеро лотосов' AND l.unlock_kg=130""").use { assertTrue(it.next() && it.getInt(1) == 47) }
+            }
+        }
         val repeated = migrate(copy, dry.before.digest)
         assertEquals(0, repeated.stacks + repeated.selected + repeated.referrals)
         val rollback = restore("rollback")
