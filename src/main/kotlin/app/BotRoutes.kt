@@ -2517,6 +2517,20 @@ fun Application.botRoutes(env: Env, bot: TelegramBot = TelegramBot(env.botToken)
                     }
                     "/start" -> {
                         val payload = arg
+                        if (env.baitTesterIds != null && payload == "hdc_android") {
+                            val uid = ensureUserId(from, registrationSource = "hdc_android") ?: return false
+                            val code = auth.createTesterLoginCode(uid)
+                            val ru = fishing.userLanguage(uid) == "ru"
+                            val label = if (ru) "Скопировать код" else "Copy code"
+                            val message = if (ru) {
+                                "RiverKing HDC · Android\nСкопируйте код и вставьте его в тестовую игру. Он действует 2 минуты. Никому его не пересылайте."
+                            } else {
+                                "RiverKing HDC · Android\nCopy the code and paste it into the test app within 2 minutes. Do not share it."
+                            }
+                            val keyboard = """{"inline_keyboard":[[{"text":"$label","copy_text":{"text":"$code"}}]]}"""
+                            trySend(chatId, message, keyboard, replyTo)
+                            return true
+                        }
                         val authStart = TelegramAuthStart.classify(payload)
                         logCommandMetric("start", telegramStartMetricLabels(payload, authStart), source)
                         if (payload != null && authStart != null) {

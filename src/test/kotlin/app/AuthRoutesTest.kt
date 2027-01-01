@@ -922,6 +922,65 @@ class AuthRoutesTest {
     }
 
     @Test
+    fun `closed Android pairing is private single use and revoked with tester access`() = testApplication {
+        val testers = mutableSetOf(777L)
+        val env = baitDatabase.configure(testEnv("closed-android")).copy(
+            botToken = "fake", telegramWebhookSecret = "fixture", devMode = false,
+            baitFishingEnabled = true, baitTesterIds = testers,
+        )
+        val codes = mutableListOf<String>()
+        externalServices {
+            hosts("https://api.telegram.org") {
+                routing {
+                    post("/botfake/sendMessage") {
+                        val markup = json.parseToJsonElement(requireNotNull(call.receiveParameters()["reply_markup"])).jsonObject
+                        val button = markup.getValue("inline_keyboard").jsonArray.single().jsonArray.single().jsonObject
+                        codes += button.getValue("copy_text").jsonObject.getValue("text").jsonPrimitive.content
+                        call.respondText("""{"ok":true}""")
+                    }
+                }
+            }
+        }
+        val bot = TelegramBot("fake", client)
+        application {
+            installAuthTestModule(env)
+            botRoutes(env, bot)
+        }
+        suspend fun requestCode(sender: Long, chat: Long) = client.post("/bot") {
+            header("X-Telegram-Bot-Api-Secret-Token", env.telegramWebhookSecret)
+            header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+            setBody("""{"message":{"message_id":1,"from":{"id":$sender},"chat":{"id":$chat},"text":"/start hdc_android"}}""")
+        }
+        suspend fun exchange(code: String, action: String = "session") = client.post("/api/auth/telegram?android=$action") {
+            androidClientHeaders()
+            header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+            setBody("""{"refreshToken":"$code"}""")
+        }
+        requestCode(778, 778)
+        requestCode(777, -42)
+        assertTrue(codes.isEmpty())
+        requestCode(777, 777)
+        val code = codes.single()
+        val first = json.decodeFromString<AuthResponse>(exchange(code).bodyAsText())
+        assertEquals(HttpStatusCode.Unauthorized, exchange(code).status)
+        val session = json.decodeFromString<AuthResponse>(exchange(first.refreshToken).bodyAsText())
+        suspend fun me() = client.get("/api/me") { androidClientHeaders(); bearerAuth(session.accessToken) }
+        assertEquals(HttpStatusCode.OK, me().status)
+        assertEquals(HttpStatusCode.Forbidden, client.post("/api/create-invoice") {
+            androidClientHeaders()
+            bearerAuth(session.accessToken)
+        }.status)
+        requestCode(777, 777)
+        testers.clear()
+        assertEquals(HttpStatusCode.Unauthorized, me().status)
+        assertEquals(HttpStatusCode.Unauthorized, exchange(session.refreshToken).status)
+        assertEquals(HttpStatusCode.Unauthorized, exchange(codes.last()).status)
+        testers.add(777L)
+        assertEquals(HttpStatusCode.NoContent, exchange(session.refreshToken, "logout").status)
+        assertEquals(HttpStatusCode.Unauthorized, exchange(session.refreshToken).status)
+    }
+
+    @Test
     fun `closed bait admin token only opens admin app routes`() = testApplication {
         val env = baitDatabase.configure(testEnv("closed-admin")).copy(
             devMode = false, baitFishingEnabled = true, baitTesterIds = setOf(777L), adminApiToken = "fixture-test-admin",

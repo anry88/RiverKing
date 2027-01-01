@@ -6,6 +6,7 @@ import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import io.ktor.server.sessions.*
+import io.ktor.util.AttributeKey
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.serialization.Serializable
@@ -204,6 +205,14 @@ fun Application.apiRoutes(
         return explicitAndroid || bearerAuth || mobileAuthFlow
     }
 
+    fun ApplicationCall.bearerToken(): String? {
+        val header = request.headers[HttpHeaders.Authorization] ?: return null
+        if (!header.startsWith("Bearer ", ignoreCase = true)) return null
+        return header.removePrefix("Bearer ").trim().takeIf { it.isNotBlank() }
+    }
+
+    val testerBearer = AttributeKey<Long>("closed-test-player")
+
     // Log only a method and a path label; never read request bodies, headers or query values for telemetry.
     intercept(ApplicationCallPipeline.Plugins) {
         val path = call.request.path()
@@ -213,12 +222,20 @@ fun Application.apiRoutes(
             !(adminPath && env.adminApiToken.isNotBlank())) {
             val paidShop = call.request.httpMethod == HttpMethod.Post &&
                 path.startsWith("/api/shop/") && !path.endsWith("/coins")
-            if (path.startsWith("/api/auth/") || path == "/api/create-invoice" || paidShop ||
-                call.sessions.get<AppSession>() == null
-            ) {
+            if (path.startsWith("/api/auth/") || path == "/api/create-invoice" || paidShop || adminPath) {
                 call.respond(HttpStatusCode.Forbidden)
                 finish()
                 return@intercept
+            }
+            if (call.sessions.get<AppSession>() == null) {
+                val token = call.bearerToken()
+                val uid = token?.let { onDb { auth.resolveAccessToken(it) } }
+                if (uid == null) {
+                    call.respond(if (token == null || token == env.adminApiToken) HttpStatusCode.Forbidden else HttpStatusCode.Unauthorized)
+                    finish()
+                    return@intercept
+                }
+                call.attributes.put(testerBearer, uid)
             }
         }
         val telemetryPath = authSafeTelemetryPath(path)
@@ -695,12 +712,6 @@ fun Application.apiRoutes(
     fun ApplicationCall.deviceInfo(): String? =
         request.headers[HttpHeaders.UserAgent]?.takeIf { it.isNotBlank() }
 
-    fun ApplicationCall.bearerToken(): String? {
-        val header = request.headers[HttpHeaders.Authorization] ?: return null
-        if (!header.startsWith("Bearer ", ignoreCase = true)) return null
-        return header.removePrefix("Bearer ").trim().takeIf { it.isNotBlank() }
-    }
-
     suspend fun currentUserSummary(userId: Long): AuthUserDTO {
         val (displayName, language) = onDb {
             fishing.displayName(userId) to fishing.userLanguage(userId)
@@ -841,7 +852,9 @@ fun Application.apiRoutes(
                 return AuthContext(onDb { fishing.touchAuthenticatedUserById(uid) }, AuthChannel.TELEGRAM_MINI_APP)
             }
         }
-        if (env.baitTesterIds != null) return null
+        if (env.baitTesterIds != null) {
+            return attributes.getOrNull(testerBearer)?.let { AuthContext(it, AuthChannel.BEARER) }
+        }
         resolveBrowserSession(env, browserSessions)?.let { resolved ->
             return AuthContext(onDb { fishing.touchAuthenticatedUserById(resolved.userId) }, AuthChannel.BROWSER)
         }
@@ -1068,6 +1081,26 @@ fun Application.apiRoutes(
         throw CraftingService.Rejected("invalid_request")
     }
 
+    suspend fun ApplicationCall.rotateSession() {
+        val req = try { receive<RefreshReq>() } catch (_: Exception) {
+            return respond(HttpStatusCode.BadRequest)
+        }
+        val result = try {
+            onDb { auth.refresh(req.refreshToken, deviceInfo()) }
+        } catch (e: AuthService.AuthException) {
+            return respond(HttpStatusCode.Unauthorized, mapOf("error" to e.message))
+        }
+        respond(buildAuthResponse(result))
+    }
+
+    suspend fun ApplicationCall.endSession() {
+        val req = try { receive<RefreshReq>() } catch (_: Exception) {
+            return respond(HttpStatusCode.BadRequest)
+        }
+        onDb { auth.logout(req.refreshToken) }
+        respond(HttpStatusCode.NoContent)
+    }
+
     routing {
         get("/api/fishing/book") {
             call.craftingCall { uid ->
@@ -1226,6 +1259,19 @@ fun Application.apiRoutes(
 
         // Telegram WebApp auth: client sends initData in a header
         post("/api/auth/telegram") {
+            // The closed test exposes only this Telegram endpoint through its tunnel.
+            val android = call.request.queryParameters["android"]
+            if (env.baitTesterIds != null && android != null) {
+                if (call.request.headers[AndroidUpdateService.HEADER_PLATFORM] != AndroidUpdateService.PLATFORM_ANDROID) {
+                    return@post call.respond(HttpStatusCode.Forbidden)
+                }
+                call.response.header(HttpHeaders.CacheControl, "no-store")
+                return@post when (android) {
+                    "session" -> call.rotateSession()
+                    "logout" -> call.endSession()
+                    else -> call.respond(HttpStatusCode.BadRequest)
+                }
+            }
             val initData = call.request.headers["Telegram-Init-Data"] ?: call.receiveText()
             if (initData.isBlank()) return@post call.respond(HttpStatusCode.BadRequest, "missing initData")
             val tgUser = try {
@@ -1370,25 +1416,8 @@ fun Application.apiRoutes(
             call.respond(buildAuthResponse(result))
         }
 
-        post("/api/auth/refresh") {
-            val req = try { call.receive<RefreshReq>() } catch (_: Exception) {
-                return@post call.respond(HttpStatusCode.BadRequest)
-            }
-            val result = try {
-                onDb { auth.refresh(req.refreshToken, call.deviceInfo()) }
-            } catch (e: AuthService.AuthException) {
-                return@post call.respond(HttpStatusCode.Unauthorized, mapOf("error" to e.message))
-            }
-            call.respond(buildAuthResponse(result))
-        }
-
-        post("/api/auth/logout") {
-            val req = try { call.receive<RefreshReq>() } catch (_: Exception) {
-                return@post call.respond(HttpStatusCode.BadRequest)
-            }
-            onDb { auth.logout(req.refreshToken) }
-            call.respond(HttpStatusCode.NoContent)
-        }
+        post("/api/auth/refresh") { call.rotateSession() }
+        post("/api/auth/logout") { call.endSession() }
 
         post("/api/account/delete") {
             val uid = call.requireUserId() ?: return@post call.respond(HttpStatusCode.Unauthorized)
