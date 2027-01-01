@@ -657,7 +657,8 @@ async function bookFlow(browser,mini,legacy=false){
     if(boards.includes(p)) return route.fulfill({status:204});
     if(p==='/api/stats/catch') return json({totalWeight:3,totalCount:4,byRarity:[{rarity:'common',weight:3,count:4}]});
     if(p==='/event-assets/bay.png') return route.fulfill({path:path.join(root,'assets/backgrounds/heron_island.png')});
-    if(p==='/api/guide') return json({locations:[{id:1,name:'Pond',fish:[],lures:[]}],fish:[],lures:[],rods:[]});
+    if(p==='/api/guide') return json({locations:[{id:1,name:'Pond',fish:[],lures:[]}],
+      fish:Array.from({length:10},(_,i)=>({id:i+1,name:'Species '+(i+1),locationIds:[1]})),lures:[],rods:[]});
     if(p==='/api/guide/event-locations') return json({locations:[
       {id:2,name:'Island',imageUrl:'/event-assets/bay.png',isEvent:true,isPastEvent:false,fish:[],lures:[]},
       {id:3,name:'Old Bay',isEvent:true,isPastEvent:true,fish:[],lures:[]}],hasMore:false});
@@ -870,6 +871,21 @@ async function bookFlow(browser,mini,legacy=false){
     for(const label of ['Tournaments','Ratings','Achievements']){
       await leaders.getByRole('button',{name:label,exact:true}).click();
       assert.equal(await page.getByRole('heading',{name:/^(Leaders|Tournaments|Ratings|Achievements)$/}).count(),0);
+      if(label==='Ratings'){
+        const filters=page.locator('.rk-rating-filter');
+        const picker=page.getByRole('dialog');
+        await filters.nth(0).click();
+        await picker.getByRole('button',{name:'Yesterday'}).click();
+        await filters.nth(1).click();
+        await picker.locator('.rk-rating-option').first().click();
+        const updated=page.waitForRequest(r=>r.url().includes('/ratings/global/species/7?period=yesterday'));
+        await filters.nth(2).click();
+        await picker.getByRole('searchbox').fill('cies 7');
+        await picker.getByRole('button',{name:'Species 7'}).click();
+        await updated;
+        assert.equal(await picker.count(),0);
+        assert.match(await filters.nth(2).innerText(),/Species 7/);
+      }
     }
     await page.locator('.rk-achievement').first().getByRole('button',{name:'Claim reward'}).click();
     await page.getByText('Freshwater refill x2',{exact:true}).waitFor();

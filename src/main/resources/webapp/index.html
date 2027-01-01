@@ -12,7 +12,7 @@
   </script>
   <!-- Asset URLs are expanded by the web build. -->
   <meta name="rk-fishing-audio" content="/app/bundles/fishing-70f2c83146188bcc.mp3" />
-  <link rel="stylesheet" href="/app/bundles/theme-9055f732cbf7a9e5.css" />
+  <link rel="stylesheet" href="/app/bundles/theme-873fa0c09f333be8.css" />
   <style>
     @font-face {
       font-family: Nunito;
@@ -411,6 +411,21 @@
       background:var(--float); box-shadow:0 2px 6px #122b2230; font-weight:650; }
     .rk-quest { top:92px; left:14px; font-size:15px; }
     .rk-auto { bottom:16px; right:14px; font-size:14px; font-weight:500; }
+    .rk-rating-filter, .rk-rating-option {
+      display:flex; align-items:center; gap:12px; width:100%; min-width:0;
+      text-align:left; padding:9px 14px; border-radius:18px;
+    }
+    .rk-rating-filter { min-height:56px; background:var(--muted); border:1px solid var(--line); }
+    .rk-rating-filter span, .rk-rating-option span { flex:1; min-width:0; overflow-wrap:anywhere; }
+    .rk-rating-filter small { display:block; font-size:13px; font-weight:650; color:var(--secondary); }
+    .rk-rating-filter strong { display:block; font-size:16px; color:var(--filter-accent); }
+    .rk-rating-option { min-height:48px; font-weight:700; background:var(--fog); }
+    .rk-rating-option[aria-pressed=true] { background:var(--lime); color:var(--on-accent); }
+    .rk-rating-option img { width:58px; height:36px; object-fit:contain; border-radius:8px; }
+    .rk-rating-option img.rk-water-thumb { object-fit:cover; }
+    .rk-rating-search { position:sticky; top:0; background:var(--paper); padding-bottom:6px; }
+    .rk-rating-search input { width:100%; min-height:44px; padding:8px 14px;
+      border:1px solid var(--line); border-radius:15px; background:var(--muted); }
     .rk-settings legend { font-weight:750; margin:0 0 9px; }
     .rk-settings fieldset { margin-bottom:18px; min-width:0; }
     .rk-settings .rk-segments button { min-height:42px; font-size:15px; }
@@ -494,7 +509,7 @@
   <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
   <script defer src="/app/bundles/vendor-43e9e21953855864.js"></script>
   <script defer src="/app/config.js"></script>
-  <script defer src="/app/bundles/game-7b71f8e6aed8f105.js"></script>
+  <script defer src="/app/bundles/game-bffdf2937ddd77ee.js"></script>
 </body>
 
 </html>
