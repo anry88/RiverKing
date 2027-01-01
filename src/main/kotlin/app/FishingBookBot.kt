@@ -214,7 +214,7 @@ internal class FishingBookBot(private val bot: TelegramBot, private val fishing:
         }
         synchronized(menus) { menus[token] = Menu(uid, chat, actions) }
         val markup = Json.encodeToString(InlineKeyboardMarkup(keyboard.filter { it.isNotEmpty() }))
-        if (edit != null) bot.editBook(chat, edit, text.toString(), markup)
+        if (edit != null) bot.editMessageText(chat, edit, text.toString(), markup)
         else bot.sendMessage(chat, text.toString(), markup, reply)
     }
 }
