@@ -217,6 +217,60 @@ class AuthRoutesTest {
     }
 
     @Test
+    fun `telegram fish catalog includes event species once and keeps the filter on back`() = testApplication {
+        val env = baitDatabase.configure(testEnv("event-fish-chat")).copy(baitFishingEnabled = true)
+        application { installAuthTestModule(env) }
+        var text = ""
+        var keys = emptyList<InlineKeyboardButton>()
+        externalServices {
+            hosts("https://api.telegram.org") {
+                routing {
+                    post("/botfake/{method}") {
+                        val params = call.receiveParameters()
+                        text = requireNotNull(params["text"])
+                        keys = json.decodeFromString<InlineKeyboardMarkup>(requireNotNull(params["reply_markup"]))
+                            .inline_keyboard.flatten()
+                        call.respondText("""{"ok":true}""")
+                    }
+                }
+            }
+        }
+        val uid = registerPasswordUser(client, "events.bot", "password123", "en").user.id
+        val fishing = FishingService()
+        val fish = fishing.guide("en").fish
+        val exclusive = fish.first { it.locationIds.isEmpty() }
+        val shared = fish.first { it.locationIds.isNotEmpty() }
+        val events = SpecialEventService()
+        val prizes = SpecialEventPrizeConfig(0, "[]")
+        val now = Instant.now()
+        fun event(name: String, start: Long) = events.createEvent(name, name, now.plusSeconds(start),
+            now.plusSeconds(start + 3600), null, null, listOf(exclusive, shared).map { SpecialEventFishSpec(it.id, 1.0) },
+            prizes, prizes, prizes)
+        event("Old Bay", -5400)
+        event("Blue Bay", -1800)
+        event("Next Bay", 1800)
+        val book = FishingBookBot(TelegramBot("fake", client), fishing)
+        suspend fun press(label: String) {
+            val key = keys.single { it.text == label }.callback_data.substringAfter(':')
+            book.show(uid, 15, "en", edit = 10, callback = key)
+        }
+        book.show(uid, 15, "en", "fish", exclusive.name)
+        assertEquals(1, keys.count { it.text == exclusive.name })
+        book.show(uid, 15, "en", "fish")
+        press("Event fish")
+        val filtered = text
+        assertEquals(1, keys.count { it.text == shared.name })
+        press(exclusive.name)
+        assertTrue("Old Bay" in text && "Blue Bay" in text && "Next Bay" !in text)
+        press("‹ Back")
+        assertEquals(filtered, text)
+        press(shared.name)
+        assertTrue(shared.locations.first() in text && "Old Bay" in text)
+        book.show(uid, 15, "en", "fish", "Blue Bay")
+        assertTrue(keys.any { it.text == exclusive.name })
+    }
+
+    @Test
     fun `crafting telegram buttons are scoped and retry the same batch`() = testApplication {
         val env = baitDatabase.configure(testEnv("crafting-chat")).copy(baitFishingEnabled = true)
         application { installAuthTestModule(env) }

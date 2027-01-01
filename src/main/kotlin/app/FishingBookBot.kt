@@ -13,6 +13,7 @@ internal class FishingBookBot(private val bot: TelegramBot, private val fishing:
     private data class View(
         val page: String, val offset: Int = 0, val count: Int = 1, val search: String = "", val group: String = "",
         val back: View? = null, val choosingRarity: Boolean = false,
+        val eventsOnly: Boolean = false,
     )
     private data class Action(val view: View, val craft: CraftingService.Request? = null, val select: Long? = null)
     private data class Menu(val owner: Long, val chat: Long, val actions: List<Action>)
@@ -98,8 +99,8 @@ internal class FishingBookBot(private val bot: TelegramBot, private val fishing:
             ))
         }
         val rows = if (v.page in listOf("fish", "baits", "waters", "work")) data.rows.filter { row ->
-            (v.group.isBlank() || row.group == v.group) &&
-                listOf(row.label, row.detail, row.group).any { it.contains(v.search, ignoreCase = true) }
+            (!v.eventsOnly || row.eventWaters.isNotEmpty()) && (v.group.isBlank() || row.group == v.group) &&
+                (listOf(row.label, row.detail, row.group) + row.eventWaters).any { it.contains(v.search, ignoreCase = true) }
         } else data.rows
         val pageSize = when {
             waterFish || v.page == "fish" || v.page == "baits" -> 10
@@ -158,8 +159,17 @@ internal class FishingBookBot(private val bot: TelegramBot, private val fishing:
             }
             v.page == "fish" -> {
                 val filter = data.filters.firstOrNull { it.group == v.group }?.label ?: all
-                keyboard.add(listOf(link(t("Редкость", "Rarity") + " · $filter ▾", v.copy(choosingRarity = true))))
-                visible.forEach { row -> text.appendLine("${row.label} · ${row.group}") }
+                keyboard.add(buildList {
+                    add(link(t("Редкость", "Rarity") + " · $filter ▾", v.copy(choosingRarity = true)))
+                    if (v.eventsOnly || data.rows.any { it.eventWaters.isNotEmpty() }) {
+                        val events = t("Событийные", "Event fish")
+                        add(link(if (v.eventsOnly) "✓ $events" else events, v.copy(offset = 0, eventsOnly = !v.eventsOnly)))
+                    }
+                })
+                visible.forEach { row ->
+                    val event = if (row.eventWaters.isEmpty()) "" else t(" · Событие", " · Event")
+                    text.appendLine("${row.label} · ${row.group}$event")
+                }
                 choices()
             }
             v.page == "rods" -> rows.forEach { row ->

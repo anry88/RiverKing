@@ -360,6 +360,35 @@ class BaitFishingTest {
         }
     }
 
+    @Test fun historicalFishWithoutDietStillHasACatalogCard() {
+        fishing.setLanguage(uid, "ru")
+        val events = SpecialEventService(clock)
+        val prizes = SpecialEventPrizeConfig(0, "[]")
+        val common = fishing.guide("ru").fish.first { it.locationIds.isNotEmpty() }
+        val event = events.createEvent("Залив", "Bay", clock.instant().minusSeconds(7200),
+            clock.instant().minusSeconds(3600), null, null, listOf(SpecialEventFishSpec(common.id, 1.0)),
+            prizes, prizes, prizes)
+        val old = transaction {
+            val species = Fish.insertAndGetId {
+                it[name] = "Архивная рыба"
+                it[rarity] = "rare"
+                it[meanKg] = 1.0
+                it[varKg] = 0.1
+            }
+            SpecialEventFish.insert {
+                it[eventId] = event
+                it[fishId] = species
+                it[weight] = 1.0
+            }
+            species.value
+        }
+        val book = FishingBook(fishing, CraftingService(clock))
+        val list = book.page(uid, "fish").rows
+        assertEquals(listOf("Залив"), list.single { it.target == "f.$old" }.eventWaters)
+        assertEquals("Залив", book.page(uid, "f.$old").rows.single().label)
+        assertEquals(1, list.count { it.target == "f.${common.id}" })
+    }
+
     @Test fun trophyEventCreditsCraftedCatchButNeverEmptyBasicCast() {
         val trophy = transaction {
             val club = Clubs.insertAndGetId {

@@ -19,6 +19,7 @@ internal class FishingBook(private val fishing: FishingService, private val craf
         val group: String = "", val image: String? = null, val lureId: Long? = null,
         val effectiveness: String? = null,
         val caughtHere: Boolean? = null,
+        @Transient val eventWaters: List<String> = emptyList(),
     )
 
     @Serializable
@@ -149,7 +150,10 @@ internal class FishingBook(private val fishing: FishingService, private val craf
                 }, currentBait = stock.values.flatten().firstOrNull { it.id == current }?.displayName)
             }
             key == "fish" -> {
-                val rows = guide.fish.sortedWith(compareBy(alphabet) { it.name }).map { species(it) }
+                val events = guide.locations.filter { it.isEvent }.associate { it.id to it.name }
+                val rows = guide.fish.sortedWith(compareBy(alphabet) { it.name }).map { entry ->
+                    species(entry).copy(eventWaters = entry.locationIds.mapNotNull(events::get))
+                }
                 val filters = listOf(
                     Filter(rarity("common"), t("Обычные", "Common")),
                     Filter(rarity("uncommon"), t("Необычные", "Uncommon")),
