@@ -38,7 +38,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -496,7 +495,9 @@ fun MainShell(
             )
         },
         bottomBar = {
-            Row(Modifier.fillMaxWidth().background(RiverCanvas).navigationBarsPadding()
+            // MainActivity hides navigation. A sheet temporarily shows it in its own
+            // window, so applying its inset here would resize the fishing viewport.
+            Row(Modifier.fillMaxWidth().background(RiverCanvas)
                 .padding(horizontal = 8.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterHorizontally)) {
                 MainTab.entries.forEach { tab ->
                     val selected = selectedTab == tab
@@ -3782,7 +3783,6 @@ private fun FishingStageScene(
                         text = proNotice.text,
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
-                            .navigationBarsPadding()
                             .padding(horizontal = 28.dp)
                             .padding(bottom = 74.dp)
                             .graphicsLayer(alpha = proNoticeAlpha),
