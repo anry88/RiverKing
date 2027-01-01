@@ -2,6 +2,14 @@ package com.riverking.mobile.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -39,7 +47,7 @@ class FishingBookActions(
 @Composable
 internal fun FishingBookSheet(me: MeResponseDto, book: FishingBookActions, initial: String,
                               dismiss: () -> Unit, select: ((Long) -> Unit)? = null) {
-    ModalBottomSheet(onDismissRequest = dismiss, containerColor = RiverPanelRaised.copy(alpha = 0.98f),
+    ModalBottomSheet(onDismissRequest = dismiss, containerColor = RiverPanelRaised,
         shape = RiverSheetShape, dragHandle = { RiverSheetDragHandle() },
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         FishingBookScreen(me, book, Modifier, initial, select)
@@ -123,13 +131,17 @@ internal fun FishingBookScreen(
         else -> modifier.fillMaxHeight(0.93f)
     }
     Column(bounds.fillMaxWidth()) {
-        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (key == "pick") OutlinedButton(enabled = !locked, onClick = { navigate(path + "work") }) {
-                Text(t("Мастерская", "Workshop"))
-            }
-            if (path.size > 1) TextButton(enabled = !locked, onClick = { navigate(path.dropLast(1)) }) { Text(t("Назад", "Back")) }
-            sections.forEach { (id, label) ->
-                FilterChip(selected = path.first() == id, enabled = !locked, onClick = { navigate(listOf(id)) }, label = { Text(label) })
+        if (sections.isNotEmpty()) {
+            Text(t("Каталог", "Catalog"), Modifier.padding(start = 15.dp, top = 16.dp, bottom = 12.dp),
+                style = MaterialTheme.typography.headlineMedium, letterSpacing = (-1).sp)
+            RiverTabs(sections, path.first(), enabled = !locked) { navigate(listOf(it)) }
+        }
+        if (key == "pick" || path.size > 1) {
+            Row(Modifier.padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (key == "pick") OutlinedButton(enabled = !locked, onClick = { navigate(path + "work") }) {
+                    Text(t("Мастерская", "Workshop"))
+                }
+                if (path.size > 1) TextButton(enabled = !locked, onClick = { navigate(path.dropLast(1)) }) { Text(t("Назад", "Back")) }
             }
         }
         if (key == "rods") {
@@ -148,11 +160,8 @@ internal fun FishingBookScreen(
                 } else null
                 item {
                     if (selectedWater != null) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            data.filters.forEach { filter ->
-                                FilterChip(selectedWater == filter, { waterGroup = filter.group },
-                                    { Text(filter.label) }, modifier = Modifier.weight(1f))
-                            }
+                        RiverTabs(data.filters.associate { it.group to it.label }, selectedWater.group, segmented = true) {
+                            waterGroup = it
                         }
                     }
                     if (key !in sections) Row(verticalAlignment = Alignment.CenterVertically) {
@@ -226,6 +235,8 @@ internal fun FishingBookScreen(
                         (group.isBlank() || group == r.group) &&
                         (!caught || r.target?.substringAfter('.')?.toLongOrNull() in me.caughtFishIds) &&
                         listOf(r.label, r.group, r.detail).any { it.contains(search.trim(), ignoreCase = true) }
+                }.let { visible ->
+                    if (key == "waters") visible.sortedByDescending { it.detail.isNotBlank() } else visible
                 }
                 if (rows.isEmpty() && data.quote == null) item {
                     Text(if (key == "pick") t("Нет приманок", "No baits left") else t("Ничего не найдено", "No matches"))
@@ -267,27 +278,64 @@ internal fun FishingBookScreen(
                         false -> t("Ещё не поймана здесь", "Not caught here yet")
                         null -> null
                     }
-                    Card(colors = CardDefaults.cardColors(containerColor = if (missing) Color(0xFF2D2D2D) else RiverPanelRaised)) {
-                        Row(Modifier.fillMaxWidth().semantics {
-                            if (catchStatus != null) stateDescription = catchStatus
-                        }.clickable(enabled = !locked && row.target != null) {
-                            row.target?.let { navigate(path + it) }
-                        }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            if (art != null) AsyncImage(art, contentDescription = null,
-                                colorFilter = if (missing) monochrome else null,
-                                modifier = Modifier.size(60.dp).padding(end = 8.dp))
-                            Column(Modifier.weight(1f)) {
-                                if (!fishCard && selectedWater == null && row.group.isNotBlank()) {
-                                    Text(row.group, color = color, style = MaterialTheme.typography.labelMedium)
-                                }
-                                Text(row.label, fontWeight = FontWeight.SemiBold)
-                                if (key != "baits" && row.detail.isNotBlank()) Text(row.detail, color = color, style = MaterialTheme.typography.bodySmall)
+                    val landscape = if (key == "waters") {
+                        me.locations.firstOrNull { it.name == row.label }?.imageUrl ?: locationBackgroundAsset(row.label)
+                    } else null
+                    if (index > 0) HorizontalDivider()
+                    Row(Modifier.fillMaxWidth().semantics {
+                        if (catchStatus != null) stateDescription = catchStatus
+                    }.clickable(enabled = !locked && row.target != null) {
+                        row.target?.let { navigate(path + it) }
+                    }.padding(top = 10.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(13.dp)) {
+                        if (landscape != null) AsyncImage(landscape, null,
+                            Modifier.fillMaxWidth(.4f).aspectRatio(1.93f).clip(RoundedCornerShape(13.dp)),
+                            contentScale = ContentScale.Crop)
+                        else if (art != null) AsyncImage(art, contentDescription = null,
+                            colorFilter = if (missing) monochrome else null, modifier = Modifier.size(72.dp))
+                        Column(Modifier.weight(1f)) {
+                            if (!fishCard && selectedWater == null && row.group.isNotBlank()) {
+                                Text(row.group, color = color, style = MaterialTheme.typography.labelMedium)
                             }
-                            if (row.caughtHere == true) Text("✓", color = RiverMoss, fontWeight = FontWeight.Bold)
-                            if (row.target != null) Text(" ›")
+                            Text(row.label, fontWeight = FontWeight.Bold, fontSize = 16.sp, lineHeight = 20.sp)
+                            if (key == "waters" && row.detail.isNotBlank()) {
+                                Row(Modifier.padding(top = 6.dp).background(Color(0xFFE1EFAB), RoundedCornerShape(14.dp))
+                                    .padding(horizontal = 9.dp, vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    RiverIcon(RiverGlyph.Calendar, 15.dp)
+                                    Text(row.detail, style = MaterialTheme.typography.labelMedium)
+                                }
+                            } else if (key != "baits" && row.detail.isNotBlank()) {
+                                Text(row.detail, color = color, style = MaterialTheme.typography.bodySmall)
+                            }
                         }
+                        if (row.caughtHere == true) Text("✓", color = RiverMoss, fontWeight = FontWeight.Bold)
+                        if (row.target != null) RiverIcon(RiverGlyph.Right, 17.dp)
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun <T> RiverTabs(
+    labels: Map<T, String>, selected: T, enabled: Boolean = true, segmented: Boolean = false,
+    badges: Set<T> = emptySet(), onSelect: (T) -> Unit,
+) {
+    val shape = RoundedCornerShape(24.dp)
+    val frame = if (segmented) Modifier.border(1.dp, Color(0xFF81C5B5), shape) else Modifier.padding(horizontal = 9.dp)
+    Row(Modifier.fillMaxWidth().then(frame), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        labels.forEach { (id, label) ->
+            val active = selected == id
+            val color = if (!active) Color.Transparent else if (segmented) RiverSea else RiverLime
+            val weight = if (segmented) 1f else (label.length + 5).toFloat()
+            Box(Modifier.weight(weight).heightIn(min = 38.dp).clip(shape).background(color)
+                .selectable(active, enabled, Role.Tab) { onSelect(id) }, contentAlignment = Alignment.Center) {
+                if (id in badges) Box(Modifier.align(Alignment.TopEnd).padding(top = 5.dp, end = 10.dp).size(6.dp)
+                    .background(RiverDanger, RoundedCornerShape(3.dp)))
+                Text(label, fontSize = if (segmented) 14.sp else 13.sp,
+                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium)
             }
         }
     }

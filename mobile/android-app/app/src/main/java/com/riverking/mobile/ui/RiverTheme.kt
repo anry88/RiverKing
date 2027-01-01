@@ -7,12 +7,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
-import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -22,90 +20,95 @@ import androidx.compose.ui.unit.sp
 
 val RiverDeepNight = Color(0xFF071319)
 val RiverAbyss = Color(0xFF0B1D24)
-val RiverCurrent = Color(0xFF11333B)
-val RiverLagoon = Color(0xFF18454D)
-val RiverPanel = Color(0xE6132A33)
-val RiverPanelRaised = Color(0xF0183440)
-val RiverPanelMuted = Color(0xCC1A3A43)
-val RiverPanelSoft = Color(0xB31A3941)
-val RiverMist = Color(0xFFF0F5F1)
-val RiverFog = Color(0xFFA8C0BF)
-val RiverFoam = Color(0xFF74D6C8)
-val RiverTide = Color(0xFF58B7C8)
-val RiverMoss = Color(0xFF8CC58E)
-val RiverAmber = Color(0xFFD8B16D)
-val RiverCoral = Color(0xFFDC8F67)
-val RiverSlate = Color(0xFF718A94)
-val RiverDanger = Color(0xFFE9766F)
-val RiverOutline = Color(0x405F7E85)
-
-val RiverBackdropBrush = Brush.verticalGradient(
-    colors = listOf(
-        RiverDeepNight,
-        RiverAbyss,
-        RiverCurrent,
-        RiverLagoon,
-        RiverDeepNight,
-    )
-)
+// Sanzo Wada #291 and the light surfaces derived from it.
+val RiverSky = Color(0xFF78CDD0)
+val RiverSea = Color(0xFF00B49B)
+val RiverLime = Color(0xFFC7D14F)
+val RiverSage = Color(0xFF96D1AA)
+val RiverCanvas = Color(0xFFE8F9F3)
+val RiverPanel = Color(0xFFF6FFFB)
+val RiverPanelRaised = RiverPanel
+val RiverPanelMuted = Color(0xFFD3F2E5)
+val RiverPanelSoft = Color(0xFFE2F9EC)
+val RiverMist = Color(0xFF103535)
+val RiverFog = Color(0xFF356760)
+val RiverFoam = Color(0xFF006957)
+val RiverTide = Color(0xFF126176)
+val RiverMoss = Color(0xFF236640)
+val RiverAmber = Color(0xFF805409)
+val RiverCoral = Color(0xFF9E4527)
+val RiverSlate = Color(0xFF526F72)
+val RiverDanger = Color(0xFFAD3037)
+val RiverOutline = Color(0xFFB0D8CB)
 
 val RiverSheetShape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
 val RiverDialogShape = RoundedCornerShape(30.dp)
 
-private val RiverDarkScheme = darkColorScheme(
+private val RiverLightScheme = lightColorScheme(
     primary = RiverFoam,
-    onPrimary = RiverDeepNight,
+    onPrimary = Color.White,
     secondary = RiverAmber,
-    onSecondary = RiverDeepNight,
+    onSecondary = Color.White,
     tertiary = RiverMoss,
-    onTertiary = RiverDeepNight,
-    background = RiverDeepNight,
+    onTertiary = Color.White,
+    background = RiverCanvas,
     onBackground = RiverMist,
     surface = RiverPanel,
     onSurface = RiverMist,
+    surfaceTint = RiverPanel,
+    surfaceContainer = RiverPanel,
+    surfaceContainerHigh = RiverPanel,
+    surfaceContainerHighest = RiverPanelMuted,
+    primaryContainer = RiverPanelMuted,
+    onPrimaryContainer = RiverMist,
+    secondaryContainer = RiverLime,
+    onSecondaryContainer = RiverMist,
+    tertiaryContainer = RiverSage,
+    onTertiaryContainer = RiverMist,
+    outlineVariant = RiverOutline,
     surfaceVariant = RiverPanelMuted,
     onSurfaceVariant = RiverFog,
     outline = RiverOutline,
     error = RiverDanger,
-    onError = RiverDeepNight,
+    onError = Color.White,
 )
 
 private val RiverTypography = Typography(
     displaySmall = TextStyle(
-        fontFamily = FontFamily.Serif,
+        fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.Bold,
         fontSize = 36.sp,
         lineHeight = 40.sp,
         letterSpacing = (-0.3).sp,
     ),
     headlineLarge = TextStyle(
-        fontFamily = FontFamily.Serif,
+        fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.Bold,
         fontSize = 34.sp,
         lineHeight = 38.sp,
         letterSpacing = (-0.2).sp,
     ),
     headlineMedium = TextStyle(
-        fontFamily = FontFamily.Serif,
+        fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.Bold,
         fontSize = 30.sp,
         lineHeight = 34.sp,
         letterSpacing = (-0.2).sp,
     ),
     headlineSmall = TextStyle(
-        fontFamily = FontFamily.Serif,
+        fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.SemiBold,
         fontSize = 26.sp,
         lineHeight = 30.sp,
     ),
     titleLarge = TextStyle(
-        fontFamily = FontFamily.Serif,
+        fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.SemiBold,
         fontSize = 22.sp,
         lineHeight = 28.sp,
     ),
     titleMedium = TextStyle(
-        fontFamily = FontFamily.Serif,
+        fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.SemiBold,
         fontSize = 18.sp,
         lineHeight = 24.sp,
@@ -159,34 +162,12 @@ private val RiverShapes = Shapes(
     extraLarge = RoundedCornerShape(36.dp),
 )
 
-fun Modifier.riverBackdrop(): Modifier = drawWithCache {
-    val coolGlow = Brush.radialGradient(
-        colors = listOf(RiverFoam.copy(alpha = 0.18f), Color.Transparent),
-        center = Offset(size.width * 0.18f, size.height * 0.10f),
-        radius = size.maxDimension * 0.92f,
-    )
-    val amberGlow = Brush.radialGradient(
-        colors = listOf(RiverAmber.copy(alpha = 0.12f), Color.Transparent),
-        center = Offset(size.width * 0.84f, size.height * 0.16f),
-        radius = size.maxDimension * 0.76f,
-    )
-    val mossGlow = Brush.radialGradient(
-        colors = listOf(RiverMoss.copy(alpha = 0.10f), Color.Transparent),
-        center = Offset(size.width * 0.52f, size.height * 1.02f),
-        radius = size.maxDimension * 0.84f,
-    )
-    onDrawBehind {
-        drawRect(brush = RiverBackdropBrush)
-        drawRect(brush = coolGlow)
-        drawRect(brush = amberGlow)
-        drawRect(brush = mossGlow)
-    }
-}
+fun Modifier.riverBackdrop(): Modifier = background(RiverCanvas)
 
 @Composable
 fun RiverTheme(content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = RiverDarkScheme,
+        colorScheme = RiverLightScheme,
         typography = RiverTypography,
         shapes = RiverShapes,
         content = content,
@@ -210,16 +191,16 @@ fun riverTextFieldColors() = OutlinedTextFieldDefaults.colors(
 
 @Composable
 fun riverPrimaryButtonColors() = ButtonDefaults.buttonColors(
-    containerColor = MaterialTheme.colorScheme.primary,
-    contentColor = MaterialTheme.colorScheme.onPrimary,
+    containerColor = RiverSea,
+    contentColor = RiverMist,
     disabledContainerColor = RiverSlate.copy(alpha = 0.42f),
     disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
 )
 
 @Composable
 fun riverSecondaryButtonColors() = ButtonDefaults.buttonColors(
-    containerColor = MaterialTheme.colorScheme.secondary,
-    contentColor = MaterialTheme.colorScheme.onSecondary,
+    containerColor = RiverLime,
+    contentColor = RiverMist,
     disabledContainerColor = RiverSlate.copy(alpha = 0.42f),
     disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
 )

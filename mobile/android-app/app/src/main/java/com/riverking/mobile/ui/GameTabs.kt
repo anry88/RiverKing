@@ -54,14 +54,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.MenuBook
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Groups
-import androidx.compose.material.icons.rounded.Leaderboard
 import androidx.compose.material.icons.automirrored.rounded.Send
-import androidx.compose.material.icons.rounded.ShoppingBag
-import androidx.compose.material.icons.rounded.SportsEsports
-import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
@@ -85,9 +78,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -119,7 +109,9 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.Fill
@@ -145,6 +137,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
@@ -203,12 +196,12 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
-enum class MainTab(val icon: ImageVector) {
-    FISHING(Icons.Rounded.SportsEsports),
-    LEADERS(Icons.Rounded.EmojiEvents),
-    CATALOG(Icons.AutoMirrored.Rounded.MenuBook),
-    CLUB(Icons.Rounded.Groups),
-    SHOP(Icons.Rounded.ShoppingBag),
+enum class MainTab(val icon: RiverGlyph) {
+    FISHING(RiverGlyph.Game),
+    LEADERS(RiverGlyph.Trophy),
+    CATALOG(RiverGlyph.Book),
+    CLUB(RiverGlyph.People),
+    SHOP(RiverGlyph.Bag),
 }
 
 private enum class LeaderSection {
@@ -218,9 +211,10 @@ private enum class LeaderSection {
 }
 
 private enum class CatalogSection {
-    LOCATIONS,
+    LURES,
     FISH,
-    GEAR,
+    LOCATIONS,
+    RODS,
 }
 
 private enum class LocationCatalogKind {
@@ -413,7 +407,8 @@ fun MainShell(
     val clipboard = LocalClipboardManager.current
     var selectedTab by rememberSaveable { mutableStateOf(MainTab.FISHING) }
     var showNicknameDialog by rememberSaveable { mutableStateOf(false) }
-    var showKeepnet by rememberSaveable(me.id) { mutableStateOf(false) }
+    var quickBook by rememberSaveable(me.id) { mutableStateOf<String?>(null) }
+    var menuExpanded by remember { mutableStateOf(false) }
     var showCatchStats by rememberSaveable { mutableStateOf(false) }
     var showDailyRewardSheet by rememberSaveable { mutableStateOf(false) }
     var showTelegramAccountSheet by rememberSaveable { mutableStateOf(false) }
@@ -490,7 +485,10 @@ fun MainShell(
                     showReferralSheet = true
                     onLoadReferrals(false)
                 },
-                onOpenKeepnet = if (me.capabilities.serverBites) ({ showKeepnet = true }) else null,
+                onOpenBook = if (selectedTab == MainTab.FISHING) ({ quickBook = it }) else null,
+                onOpenShop = { selectedTab = MainTab.SHOP },
+                menuExpanded = menuExpanded,
+                setMenuExpanded = { menuExpanded = it },
                 onOpenCatchStats = {
                     showCatchStats = true
                     onLoadCatchStats("all")
@@ -498,62 +496,28 @@ fun MainShell(
             )
         },
         bottomBar = {
-            Surface(
-                shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp),
-                color = RiverPanelRaised.copy(alpha = 0.97f),
-                border = BorderStroke(1.dp, RiverOutline.copy(alpha = 0.72f)),
-                shadowElevation = 16.dp,
-            ) {
-                NavigationBar(
-                    tonalElevation = 0.dp,
-                    containerColor = Color.Transparent,
-                    windowInsets = WindowInsets(0, 0, 0, 0),
-                ) {
-                    MainTab.entries.forEach { tab ->
-                        val showBadge = when (tab) {
-                            MainTab.LEADERS -> leadersBadge
-                            MainTab.CLUB -> clubBadge
-                            else -> false
+            Row(Modifier.fillMaxWidth().background(RiverCanvas).navigationBarsPadding()
+                .padding(horizontal = 8.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterHorizontally)) {
+                MainTab.entries.forEach { tab ->
+                    val selected = selectedTab == tab
+                    val showBadge = when (tab) {
+                        MainTab.LEADERS -> leadersBadge
+                        MainTab.CLUB -> clubBadge
+                        else -> false
+                    }
+                    Column(
+                        Modifier.weight(1f, fill = false).widthIn(max = 135.dp).fillMaxWidth().heightIn(min = 58.dp)
+                            .clip(RoundedCornerShape(21.dp))
+                            .background(if (selected) RiverLime else Color.Transparent)
+                            .selectable(selected, role = Role.Tab) { selectedTab = tab },
+                        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        BadgedBox(badge = { if (showBadge) Badge(containerColor = RiverDanger) }) {
+                            RiverIcon(tab.icon, 25.dp)
                         }
-                        NavigationBarItem(
-                            selected = selectedTab == tab,
-                            onClick = { selectedTab = tab },
-                            alwaysShowLabel = true,
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = MaterialTheme.colorScheme.onPrimary,
-                                selectedTextColor = MaterialTheme.colorScheme.onSurface,
-                                indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
-                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            ),
-                            icon = {
-                                BadgedBox(
-                                    badge = {
-                                        if (showBadge) {
-                                            Badge(
-                                                containerColor = RiverCoral,
-                                                contentColor = RiverMist,
-                                            )
-                                        }
-                                    }
-                                ) {
-                                    Icon(
-                                        imageVector = tab.icon,
-                                        contentDescription = tabLabels.getValue(tab),
-                                        modifier = Modifier.size(22.dp),
-                                    )
-                                }
-                            },
-                            label = {
-                                Text(
-                                    text = tabLabels.getValue(tab),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    textAlign = TextAlign.Center,
-                                    style = MaterialTheme.typography.labelSmall,
-                                )
-                            },
-                        )
+                        Text(tabLabels.getValue(tab), fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            fontSize = 12.sp, lineHeight = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -691,7 +655,10 @@ fun MainShell(
         )
     }
 
-    if (showKeepnet) FishingBookSheet(me, book, "keep", dismiss = { showKeepnet = false })
+    if (menuExpanded) {
+        Box(Modifier.fillMaxSize().statusBarsPadding().padding(top = 58.dp).background(Color(0x77082B30)))
+    }
+    quickBook?.let { FishingBookSheet(me, book, it, dismiss = { quickBook = null }) }
     if (showCatchStats) {
         CatchStatsSheet(
             state = state.catchStats,
@@ -805,36 +772,20 @@ private fun LeadersScreen(
     }
 
     Column(modifier = modifier.fillMaxSize()) {
-        Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp)) {
-            SectionCard(strings.leaders) {
-                SegmentedSelectionBar(
-                    items = LeaderSection.entries.toList(),
-                    selected = section,
-                    onSelect = { section = it },
-                    accentFor = {
-                        when (it) {
-                            LeaderSection.TOURNAMENTS -> RiverTide
-                            LeaderSection.RATINGS -> RiverMoss
-                            LeaderSection.ACHIEVEMENTS -> RiverAmber
-                        }
-                    },
-                    labelFor = {
-                        when (it) {
-                            LeaderSection.TOURNAMENTS -> strings.tournaments
-                            LeaderSection.RATINGS -> strings.ratings
-                            LeaderSection.ACHIEVEMENTS -> strings.achievements
-                        }
-                    },
-                    badgeFor = {
-                        when (it) {
-                            LeaderSection.TOURNAMENTS -> tournamentsBadge
-                            LeaderSection.RATINGS -> ratingsBadge
-                            LeaderSection.ACHIEVEMENTS -> achievementsBadge
-                        }
-                    },
-                )
-            }
-        }
+        Spacer(Modifier.height(12.dp))
+        RiverTabs(
+            labels = mapOf(
+                LeaderSection.TOURNAMENTS to strings.tournaments,
+                LeaderSection.RATINGS to strings.ratings,
+                LeaderSection.ACHIEVEMENTS to strings.achievements,
+            ),
+            selected = section,
+            badges = buildSet {
+                if (tournamentsBadge) add(LeaderSection.TOURNAMENTS)
+                if (ratingsBadge) add(LeaderSection.RATINGS)
+                if (achievementsBadge) add(LeaderSection.ACHIEVEMENTS)
+            },
+        ) { section = it }
         when (section) {
             LeaderSection.TOURNAMENTS -> TournamentsScreen(
                 state = state,
@@ -877,31 +828,19 @@ private fun AchievementsScreen(
 ) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, top = 0.dp, end = 16.dp, bottom = 16.dp),
+        contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item {
-            SectionCard(strings.achievements) {
-                when {
-                    state.guide.loading && state.guide.achievements.isEmpty() -> LoadingStatePanel(strings.loading)
-                    state.guide.achievements.isEmpty() -> {
-                        EmptyStatePanel(strings.noData)
-                        OutlinedButton(
-                            onClick = { onReloadGuide(true) },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(strings.refresh)
-                        }
-                    }
-                    else -> {
-                        state.guide.achievements.forEachIndexed { index, achievement ->
-                            if (index > 0) {
-                                HorizontalDivider(color = DividerDefaults.color.copy(alpha = 0.25f))
-                            }
-                            AchievementRow(strings, achievement, onClaimAchievement)
-                        }
-                    }
+        when {
+            state.guide.loading && state.guide.achievements.isEmpty() -> item { LoadingStatePanel(strings.loading) }
+            state.guide.achievements.isEmpty() -> item {
+                EmptyStatePanel(strings.noData)
+                OutlinedButton(onClick = { onReloadGuide(true) }, modifier = Modifier.fillMaxWidth()) {
+                    Text(strings.refresh)
                 }
+            }
+            else -> items(state.guide.achievements.sortedByDescending { it.claimable }, key = { it.code }) {
+                AchievementRow(strings, it, onClaimAchievement)
             }
         }
     }
@@ -1103,148 +1042,77 @@ private fun HeaderBar(
     onOpenTelegramAccount: () -> Unit,
     showReferralEntry: Boolean,
     onOpenReferrals: () -> Unit,
-    onOpenKeepnet: (() -> Unit)?,
+    onOpenBook: ((String) -> Unit)?,
+    onOpenShop: () -> Unit,
+    menuExpanded: Boolean,
+    setMenuExpanded: (Boolean) -> Unit,
     onOpenCatchStats: () -> Unit,
 ) {
-    var menuExpanded by remember { mutableStateOf(false) }
     var languagePickerOpen by remember { mutableStateOf(false) }
-    val languageFlag = if (me.language == "ru") "\uD83C\uDDF7\uD83C\uDDFA" else "\uD83C\uDDEC\uD83C\uDDE7"
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .statusBarsPadding()
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-    ) {
+    val ru = me.language == "ru"
+    Column(Modifier.fillMaxWidth().background(RiverSky).statusBarsPadding()) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // Clickable Nickname + Dropdown
-            Box {
+            Box(Modifier.weight(1f)) {
                 Row(
-                    modifier = Modifier.clickable { menuExpanded = true },
+                    modifier = Modifier.height(58.dp).clickable { setMenuExpanded(!menuExpanded) },
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
                 ) {
-                    Text(
-                        text = me.username ?: strings.appTitle,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = "▾",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    Text(me.username ?: strings.appTitle, Modifier.weight(1f, fill = false),
+                        style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    RiverIcon(RiverGlyph.Down, modifier = Modifier.graphicsLayer(rotationZ = if (menuExpanded) 180f else 0f))
                 }
-
                 DropdownMenu(
                     expanded = menuExpanded,
-                    onDismissRequest = { menuExpanded = false },
-                    shape = RoundedCornerShape(24.dp),
-                    containerColor = RiverPanelRaised.copy(alpha = 0.98f),
-                    border = BorderStroke(1.dp, RiverOutline.copy(alpha = 0.82f)),
-                    shadowElevation = 18.dp,
+                    onDismissRequest = { setMenuExpanded(false) },
+                    shape = RoundedCornerShape(18.dp),
+                    containerColor = RiverPanel,
+                    shadowElevation = 14.dp,
+                    modifier = Modifier.width(340.dp),
                 ) {
-                    DropdownMenuItem(
-                        text = { Text("✏\uFE0F  ${strings.changeNickname}") },
-                        colors = riverMenuItemColors(),
-                        onClick = {
-                            menuExpanded = false
-                            onOpenNicknameChange()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text("\uD83D\uDCCA  ${strings.statistics}") },
-                        colors = riverMenuItemColors(),
-                        onClick = {
-                            menuExpanded = false
-                            onOpenCatchStats()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text("\uD83D\uDCF1  ${strings.telegramAccount}") },
-                        colors = riverMenuItemColors(),
-                        onClick = {
-                            menuExpanded = false
-                            onOpenTelegramAccount()
-                        },
-                    )
-                    if (showReferralEntry) {
-                        DropdownMenuItem(
-                            text = { Text("\uD83D\uDC65  ${strings.inviteFriends}") },
-                            colors = riverMenuItemColors(),
-                            onClick = {
-                                menuExpanded = false
-                                onOpenReferrals()
-                            },
-                        )
+                    @Composable
+                    fun entry(icon: RiverGlyph, title: String, action: () -> Unit) {
+                        Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable {
+                            setMenuExpanded(false)
+                            action()
+                        }.padding(horizontal = 17.dp, vertical = 7.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            RiverIcon(icon)
+                            Text(title, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                        }
                     }
-                    DropdownMenuItem(
-                        text = { Text("$languageFlag  ${strings.language}") },
-                        colors = riverMenuItemColors(),
-                        onClick = {
-                            menuExpanded = false
-                            languagePickerOpen = true
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text("\uD83D\uDEE0\uFE0F  ${strings.support}") },
-                        colors = riverMenuItemColors(),
-                        onClick = {
-                            menuExpanded = false
-                            onOpenSupport()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text("\uD83D\uDD12  ${strings.privacyPolicy}") },
-                        colors = riverMenuItemColors(),
-                        onClick = {
-                            menuExpanded = false
-                            onOpenPrivacyPolicy()
-                        },
-                    )
-                    HorizontalDivider()
-                    DropdownMenuItem(
-                        text = { Text(text = strings.logout, fontWeight = FontWeight.SemiBold) },
-                        colors = riverMenuItemColors(destructive = true),
-                        onClick = {
-                            menuExpanded = false
-                            onLogout()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(text = strings.deleteAccount, fontWeight = FontWeight.SemiBold) },
-                        colors = riverMenuItemColors(destructive = true),
-                        onClick = {
-                            menuExpanded = false
-                            onDeleteAccount()
-                        },
-                    )
+                    entry(RiverGlyph.Edit, strings.changeNickname, onOpenNicknameChange)
+                    entry(RiverGlyph.Chart, strings.statistics, onOpenCatchStats)
+                    entry(RiverGlyph.Send, strings.telegramAccount, onOpenTelegramAccount)
+                    if (showReferralEntry) entry(RiverGlyph.Add, strings.inviteFriends, onOpenReferrals)
+                    HorizontalDivider(Modifier.padding(horizontal = 14.dp))
+                    entry(RiverGlyph.Globe, strings.language + if (ru) " (Русский)" else " (English)") { languagePickerOpen = true }
+                    entry(RiverGlyph.Chat, strings.support, onOpenSupport)
+                    entry(RiverGlyph.Lock, strings.privacyPolicy, onOpenPrivacyPolicy)
+                    HorizontalDivider(Modifier.padding(horizontal = 14.dp))
+                    entry(RiverGlyph.Exit, strings.logout, onLogout)
+                    entry(RiverGlyph.Trash, strings.deleteAccount, onDeleteAccount)
                 }
             }
-
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                DailyStreakChip(me = me, onClick = onOpenDaily)
-                HeaderCounterChip(icon = "\uD83E\uDE99", value = me.coins.toString())
+            BadgedBox(badge = { if (me.dailyAvailable) Badge(containerColor = RiverDanger) }) {
+                HeaderCounter(RiverGlyph.Fire, me.dailyStreak.toString(), onOpenDaily)
             }
+            Box(Modifier.padding(horizontal = 12.dp).size(1.dp, 19.dp).background(RiverFog.copy(alpha = .45f)))
+            HeaderCounter(RiverGlyph.Coin, formatCoins(me.coins), onOpenShop)
         }
-        if (onOpenKeepnet != null) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                val ru = me.language == "ru"
-                listOf((if (ru) "Всего" else "Total") to me.totalWeight,
-                    (if (ru) "Сегодня" else "Today") to me.todayWeight).forEach { (label, amount) ->
-                    TextButton(onClick = onOpenKeepnet, modifier = Modifier.weight(1f), contentPadding = PaddingValues(2.dp)) {
-                        Text("$label  ${amount.asKgCompact(strings)}", style = MaterialTheme.typography.labelMedium)
+        if (me.capabilities.serverBites && onOpenBook != null) {
+            Row(Modifier.fillMaxWidth().background(RiverPanelMuted), verticalAlignment = Alignment.CenterVertically) {
+                listOf("keep" to if (ru) "Садок" else "Keepnet", "work" to if (ru) "Мастерская" else "Workshop")
+                    .forEach { (target, title) ->
+                        if (target == "work") Box(Modifier.size(1.dp, 19.dp).background(RiverFog.copy(alpha = .45f)))
+                        Box(Modifier.weight(1f).height(42.dp).clickable { onOpenBook(target) }, contentAlignment = Alignment.Center) {
+                            Text(title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                        }
                     }
-                }
             }
         }
     }
@@ -1264,67 +1132,14 @@ private fun HeaderBar(
     }
 }
 
-@Composable
-private fun DailyStreakChip(
-    me: MeResponseDto,
-    onClick: () -> Unit,
-) {
-    BadgedBox(
-        badge = {
-            if (me.dailyAvailable) {
-                Badge(containerColor = Color(0xFFE04A4A), contentColor = Color.White) {
-                    Text("!")
-                }
-            }
-        }
-    ) {
-        Surface(
-            modifier = Modifier.clickable(onClick = onClick),
-            shape = RoundedCornerShape(18.dp),
-            color = RiverPanelMuted.copy(alpha = 0.92f),
-            border = BorderStroke(
-                1.dp,
-                if (me.dailyAvailable) RiverAmber.copy(alpha = 0.72f) else RiverOutline.copy(alpha = 0.72f),
-            ),
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(text = "\uD83D\uDD25", style = MaterialTheme.typography.bodyMedium)
-                Text(
-                    text = me.dailyStreak.toString(),
-                    fontWeight = FontWeight.Bold,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
-        }
-    }
-}
+private fun formatCoins(coins: Long) = "%,d".format(java.util.Locale.US, coins).replace(',', ' ')
 
 @Composable
-private fun HeaderCounterChip(
-    icon: String,
-    value: String,
-) {
-    Surface(
-        border = BorderStroke(1.dp, RiverOutline.copy(alpha = 0.72f)),
-        shape = RoundedCornerShape(18.dp),
-        color = RiverPanelMuted.copy(alpha = 0.92f),
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Text(text = icon, style = MaterialTheme.typography.bodyMedium)
-            Text(
-                text = value,
-                fontWeight = FontWeight.Bold,
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        }
+private fun HeaderCounter(icon: RiverGlyph, value: String, onClick: () -> Unit) {
+    Row(Modifier.height(44.dp).clickable(onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        RiverIcon(icon, fill = RiverLime)
+        Text(value, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
 
@@ -1527,7 +1342,6 @@ private fun TournamentsScreen(
                 items = listOf("regular", "special"),
                 selected = tournamentMode,
                 onSelect = { tournamentMode = it },
-                accentFor = { if (it == "special") RiverAmber else RiverTide },
                 labelFor = {
                     if (it == "special") specialTournamentsLabel(strings) else regularTournamentsLabel(strings)
                 },
@@ -1626,7 +1440,6 @@ private fun TournamentsScreen(
                     items = listOf("previous", "current"),
                     selected = eventPeriod,
                     onSelect = { eventPeriod = it },
-                    accentFor = { if (it == "current") RiverTide else RiverAmber },
                     labelFor = {
                         if (it == "current") currentTournamentPeriodLabel(strings) else previousLabel(strings)
                     },
@@ -2143,12 +1956,11 @@ private fun RatingsScreen(
             }
         }
         item {
-            SectionCard(strings.ratings) {
+            Column(Modifier.fillMaxWidth()) {
                 SegmentedSelectionBar(
                     items = RatingsMode.entries.toList(),
                     selected = ratings.mode,
                     onSelect = onSetMode,
-                    accentFor = { RiverTide },
                     labelFor = {
                         if (it == RatingsMode.PERSONAL) strings.personal else strings.global
                     },
@@ -2158,7 +1970,6 @@ private fun RatingsScreen(
                     items = RatingsOrder.entries.toList(),
                     selected = ratings.order,
                     onSelect = onSetOrder,
-                    accentFor = { RiverAmber },
                     labelFor = strings::orderLabel,
                 )
                 Spacer(modifier = Modifier.height(10.dp))
@@ -2199,7 +2010,7 @@ private fun RatingsScreen(
             }
         }
         item {
-            SectionCard(strings.ratings) {
+            Column(Modifier.fillMaxWidth()) {
                 if (ratings.entries.isEmpty()) {
                     EmptyStatePanel(strings.noData)
                 } else {
@@ -2254,7 +2065,6 @@ private fun CatalogScreen(
     }
     var section by rememberSaveable { mutableStateOf(CatalogSection.LOCATIONS) }
     var locationKind by rememberSaveable { mutableStateOf(LocationCatalogKind.CURRENT) }
-    var gearSection by rememberSaveable { mutableStateOf(GearSection.RODS) }
     var rarityFilter by rememberSaveable { mutableStateOf("all") }
     var showCaughtOnly by rememberSaveable { mutableStateOf(false) }
 
@@ -2263,91 +2073,33 @@ private fun CatalogScreen(
     }
 
     Column(modifier = modifier.fillMaxSize()) {
-        Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp)) {
-            SectionCard(strings.catalog) {
-                SegmentedSelectionBar(
-                    items = CatalogSection.entries.toList(),
-                    selected = section,
-                    onSelect = { section = it },
-                    accentFor = {
-                        when (it) {
-                            CatalogSection.LOCATIONS -> RiverTide
-                            CatalogSection.FISH -> RiverMoss
-                            CatalogSection.GEAR -> RiverAmber
-                        }
-                    },
-                    labelFor = {
-                        when (it) {
-                            CatalogSection.LOCATIONS -> strings.guideWaters
-                            CatalogSection.FISH -> strings.guideFish
-                            CatalogSection.GEAR -> strings.gear
-                        }
-                    },
-                )
-                if (section == CatalogSection.FISH) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RarityDropdown(
-                            strings = strings,
-                            selected = rarityFilter,
-                            onSelect = { rarityFilter = it },
-                            modifier = Modifier.weight(1f),
-                        )
-                        CaughtOnlyToggleCard(
-                            strings = strings,
-                            checked = showCaughtOnly,
-                            onCheckedChange = { showCaughtOnly = it },
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                }
-                if (section == CatalogSection.LOCATIONS) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    SegmentedSelectionBar(
-                        items = LocationCatalogKind.entries.toList(),
-                        selected = locationKind,
-                        onSelect = { locationKind = it },
-                        accentFor = {
-                            when (it) {
-                                LocationCatalogKind.CURRENT -> RiverTide
-                                LocationCatalogKind.PAST -> RiverAmber
-                            }
-                        },
-                        labelFor = {
-                            when (it) {
-                                LocationCatalogKind.CURRENT -> if (me.language == "ru") "Текущие" else "Current"
-                                LocationCatalogKind.PAST -> eventLocationsLabel(strings)
-                            }
-                        },
-                    )
-                }
-                if (section == CatalogSection.GEAR) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    SegmentedSelectionBar(
-                        items = GearSection.entries.toList(),
-                        selected = gearSection,
-                        onSelect = { gearSection = it },
-                        accentFor = {
-                            when (it) {
-                                GearSection.RODS -> RiverAmber
-                                GearSection.LURES -> RiverMoss
-                            }
-                        },
-                        labelFor = {
-                            when (it) {
-                                GearSection.RODS -> strings.guideRods
-                                GearSection.LURES -> strings.guideLures
-                            }
-                        },
-                    )
-                }
+        Text(strings.catalog, Modifier.padding(start = 15.dp, top = 16.dp, bottom = 12.dp),
+            style = MaterialTheme.typography.headlineMedium, letterSpacing = (-1).sp)
+        RiverTabs(mapOf(
+            CatalogSection.LURES to strings.guideLures,
+            CatalogSection.FISH to strings.guideFish,
+            CatalogSection.LOCATIONS to strings.guideWaters,
+            CatalogSection.RODS to strings.guideRods,
+        ), section) { section = it }
+        if (section == CatalogSection.FISH) {
+            Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                RarityDropdown(strings = strings, selected = rarityFilter, onSelect = { rarityFilter = it }, modifier = Modifier.weight(1f))
+                CaughtOnlyToggleCard(strings = strings, checked = showCaughtOnly, onCheckedChange = { showCaughtOnly = it }, modifier = Modifier.weight(1f))
             }
         }
-
+        if (section == CatalogSection.LOCATIONS) {
+            SegmentedSelectionBar(
+                modifier = Modifier.padding(14.dp),
+                items = LocationCatalogKind.entries.toList(), selected = locationKind, onSelect = { locationKind = it },
+                labelFor = {
+                    when (it) {
+                        LocationCatalogKind.CURRENT -> if (me.language == "ru") "Текущие" else "Current"
+                        LocationCatalogKind.PAST -> eventLocationsLabel(strings)
+                    }
+                },
+            )
+        }
         when (section) {
             CatalogSection.FISH -> CatalogFishScreen(
                 guide = guide,
@@ -2365,13 +2117,13 @@ private fun CatalogScreen(
                 onLoadMoreEventGuideLocations = { onLoadEventGuideLocations(false) },
                 modifier = Modifier.weight(1f),
             )
-            CatalogSection.GEAR -> CatalogGearScreen(
+            CatalogSection.LURES, CatalogSection.RODS -> CatalogGearScreen(
                 guide = guide,
                 me = me,
                 strings = strings,
                 isPlayFlavor = isPlayFlavor,
                 requestPlayPrice = requestPlayPrice,
-                section = gearSection,
+                section = if (section == CatalogSection.RODS) GearSection.RODS else GearSection.LURES,
                 modifier = Modifier.weight(1f),
             )
         }
@@ -2634,11 +2386,12 @@ private fun ClubScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            item { Text(strings.club, style = MaterialTheme.typography.headlineMedium, letterSpacing = (-1).sp) }
             if (club != null) {
                 item {
-                    SectionCard(strings.club) {
-                        ClubOverview(strings, club)
-                    }
+                    AsyncImage(locationBackgroundAsset("Pond"), null,
+                        Modifier.fillMaxWidth().height(152.dp).clip(RoundedCornerShape(16.dp)), contentScale = ContentScale.Crop)
+                    ClubOverview(strings, club)
                 }
                 if (clubPrizes.isNotEmpty()) {
                     item {
@@ -2712,7 +2465,6 @@ private fun ClubScreen(
                                 selectedSection = it
                                 onReloadClub(true)
                             },
-                            accentFor = { RiverMoss },
                             labelFor = {
                                 when (it) {
                                     "ratings" -> strings.ratings
@@ -2729,7 +2481,6 @@ private fun ClubScreen(
                                 selectedWeek = it
                                 onReloadClub(true)
                             },
-                            accentFor = { RiverMoss },
                             labelFor = {
                                 when (it) {
                                     "current" -> if (selectedSection == "tournament") currentTournamentPeriodLabel(strings) else if (strings.login == "Логин") "Текущая неделя" else "This week"
@@ -2818,7 +2569,7 @@ private fun ClubScreen(
                         modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = RiverDanger.copy(alpha = 0.92f),
-                            contentColor = RiverDeepNight,
+                            contentColor = Color.White,
                             disabledContainerColor = RiverDanger.copy(alpha = 0.44f),
                             disabledContentColor = RiverMist.copy(alpha = 0.7f),
                         ),
@@ -2945,7 +2696,7 @@ private fun ClubScreen(
                 shape = RoundedCornerShape(999.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = RiverFoam.copy(alpha = 0.96f),
-                    contentColor = RiverDeepNight,
+                    contentColor = Color.White,
                 ),
             ) {
                 Text(strings.chat, fontWeight = FontWeight.SemiBold)
@@ -2989,6 +2740,17 @@ private fun ShopScreen(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        item {
+            Text(strings.shop, style = MaterialTheme.typography.headlineMedium, letterSpacing = (-1).sp)
+        }
+        item {
+            Row(Modifier.fillMaxWidth().background(Color(0xFFCBEFDE), RoundedCornerShape(15.dp)).padding(15.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(if (state.me?.language == "ru") "Баланс" else "Balance", Modifier.weight(1f))
+                RiverIcon(RiverGlyph.Coin, fill = RiverLime)
+                Text(formatCoins(state.me?.coins ?: 0L), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            }
+        }
         items(state.shop.categories, key = { it.id }) { category ->
             SectionCard(category.name) {
                 category.packs.forEachIndexed { index, pack ->
@@ -3372,9 +3134,9 @@ private fun FishingStageScene(
                     .background(
                         Brush.verticalGradient(
                             listOf(
-                                RiverDeepNight.copy(alpha = 0.02f),
-                                RiverAbyss.copy(alpha = 0.12f),
-                                RiverDeepNight.copy(alpha = 0.46f),
+                                Color.Transparent,
+                                Color.Transparent,
+                                RiverDeepNight.copy(alpha = 0.08f),
                             )
                         )
                     )
@@ -4015,15 +3777,15 @@ private fun FishingStageScene(
                     onOpenRods = onOpenRods,
                     modifier = Modifier
                         .align(Alignment.TopCenter)
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    panelAlpha = 0.68f,
+                        .widthIn(max = 626.dp).padding(horizontal = 13.dp, vertical = 14.dp),
+                    panelAlpha = 0.94f,
                 )
                 FishingOverlayAction(
                     label = strings.quests,
                     onClick = onOpenQuests,
                     modifier = Modifier
                         .align(Alignment.TopStart)
-                        .padding(start = 12.dp, top = 86.dp),
+                        .padding(start = 14.dp, top = 92.dp),
                 )
                 if (proNotice != null && proNoticeAlpha > 0.01f) {
                     Text(
@@ -4052,8 +3814,7 @@ private fun FishingStageScene(
                     onClick = onToggleAutoCast,
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
-                        .then(if (proMode) Modifier.navigationBarsPadding() else Modifier)
-                        .padding(end = 12.dp, bottom = 12.dp),
+                        .padding(end = 14.dp, bottom = 16.dp),
                 )
             }
         }
@@ -4472,38 +4233,15 @@ private fun FishingOverlayToggle(
     modifier: Modifier = Modifier,
 ) {
     Surface(
-        modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick),
-        color = RiverPanelRaised.copy(alpha = 0.76f),
-        shape = RoundedCornerShape(14.dp),
-        border = BorderStroke(1.dp, RiverOutline.copy(alpha = 0.58f)),
+        modifier = modifier.clip(CircleShape).toggleable(value = checked, role = Role.Switch) { onClick() },
+        color = RiverPanelSoft.copy(alpha = .94f), shape = CircleShape, shadowElevation = 3.dp,
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(15.dp)
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(if (checked) RiverMoss else Color.Transparent)
-                    .then(
-                        Modifier.background(
-                            if (checked) RiverMoss else RiverPanelMuted.copy(alpha = 0.72f),
-                            RoundedCornerShape(4.dp),
-                        )
-                    ),
-            )
-            Text(
-                text = label,
-                color = Color.White,
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+        Row(Modifier.padding(horizontal = 13.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(label, style = MaterialTheme.typography.bodyMedium)
+            Box(Modifier.size(36.dp, 21.dp).background(if (checked) RiverSea else Color(0xFFA1BAB2), CircleShape).padding(3.dp)) {
+                Box(Modifier.align(if (checked) Alignment.CenterEnd else Alignment.CenterStart).size(15.dp).background(Color.White, CircleShape))
+            }
         }
     }
 }
@@ -4515,22 +4253,14 @@ private fun FishingOverlayAction(
     modifier: Modifier = Modifier,
 ) {
     Surface(
-        modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick),
-        color = RiverPanelRaised.copy(alpha = 0.76f),
-        shape = RoundedCornerShape(14.dp),
-        border = BorderStroke(1.dp, RiverOutline.copy(alpha = 0.58f)),
+        modifier = modifier.clip(CircleShape).clickable(onClick = onClick),
+        color = RiverPanelSoft.copy(alpha = .94f), shape = CircleShape, shadowElevation = 3.dp,
     ) {
-        Text(
-            text = label,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-            color = Color.White,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Row(Modifier.padding(horizontal = 13.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            RiverIcon(RiverGlyph.Flag)
+            Text(label, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+        }
     }
 }
 
@@ -4547,7 +4277,7 @@ private fun SceneBadge(
         Text(
             text = text,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-            color = Color.White,
+            color = RiverMist,
             style = MaterialTheme.typography.labelLarge,
         )
     }
@@ -4587,7 +4317,7 @@ private fun FishingActionCard(
                     .height(56.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = phaseAccentColor(phase),
-                    contentColor = RiverDeepNight,
+                    contentColor = Color.White,
                 ),
             ) {
                 Text(
@@ -4702,7 +4432,7 @@ private fun FishingOutcomeCard(
                 if (cast.coins > 0) {
                     Text(
                         strings.coinsEarnedLine(cast.coins),
-                        color = Color(0xFFFFD76A),
+                        color = RiverAmber,
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.SemiBold,
                     )
@@ -4710,14 +4440,14 @@ private fun FishingOutcomeCard(
                 cast.unlockedLocations.forEach { location ->
                     Text(
                         strings.locationUnlockedLine(location),
-                        color = Color(0xFF7CE38B),
+                        color = RiverMoss,
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
                 cast.unlockedRods.forEach { rod ->
                     Text(
                         strings.rodUnlockedLine(rod),
-                        color = Color(0xFF7CE38B),
+                        color = RiverMoss,
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
@@ -4727,7 +4457,7 @@ private fun FishingOutcomeCard(
                             name = achievementNameForCatch(strings, achievements, unlock.code),
                             level = strings.achievementLevelLabel(unlock.newLevelIndex),
                         ),
-                        color = Color(0xFFFFD76A),
+                        color = RiverAmber,
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
@@ -4737,7 +4467,7 @@ private fun FishingOutcomeCard(
                             name = quest.name.ifBlank { quest.code },
                             coins = quest.rewardCoins,
                         ),
-                        color = Color(0xFF8EF0BE),
+                        color = RiverFoam,
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
@@ -4802,20 +4532,20 @@ private fun FishingSetupBar(
 
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
-        color = RiverPanelMuted.copy(alpha = panelAlpha),
-        border = BorderStroke(1.dp, RiverOutline.copy(alpha = 0.72f)),
+        shape = RoundedCornerShape(17.dp),
+        color = Color(0xFFEFFFF8).copy(alpha = panelAlpha),
+        shadowElevation = 4.dp,
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 6.dp, vertical = 6.dp),
+                .padding(horizontal = 3.dp, vertical = 0.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             FishingSetupCell(
                 label = strings.water,
                 value = currentLocation,
-                accent = RiverTide,
+                cellWeight = 1.6f,
                 enabled = enabled,
                 onClick = onOpenLocations,
             )
@@ -4823,7 +4553,6 @@ private fun FishingSetupBar(
             FishingSetupCell(
                 label = strings.bait,
                 value = currentLure,
-                accent = RiverMoss,
                 enabled = enabled,
                 onClick = onOpenLures,
             )
@@ -4831,7 +4560,6 @@ private fun FishingSetupBar(
             FishingSetupCell(
                 label = strings.rod,
                 value = currentRod,
-                accent = RiverAmber,
                 enabled = enabled,
                 onClick = onOpenRods,
             )
@@ -4843,35 +4571,32 @@ private fun FishingSetupBar(
 private fun RowScope.FishingSetupCell(
     label: String,
     value: String,
-    accent: Color,
+    cellWeight: Float = 1f,
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
     Column(
         modifier = Modifier
-            .weight(1f)
+            .weight(cellWeight)
             .clip(RoundedCornerShape(16.dp))
             .clickable(enabled = enabled, onClick = onClick)
-            .graphicsLayer(alpha = if (enabled) 1f else 0.48f)
-            .padding(horizontal = 8.dp, vertical = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+            .graphicsLayer(alpha = if (enabled) 1f else 0.72f)
+            .padding(horizontal = 9.dp, vertical = 11.dp),
+        horizontalAlignment = Alignment.Start,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium,
-            color = accent,
+            color = RiverMist,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(value, Modifier.weight(1f), fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Bold,
+                letterSpacing = (-0.35).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            RiverIcon(RiverGlyph.Down, 14.dp)
+        }
     }
 }
 
@@ -4891,77 +4616,15 @@ private fun <T> SegmentedSelectionBar(
     items: List<T>,
     selected: T,
     onSelect: (T) -> Unit,
-    accentFor: (T) -> Color,
     labelFor: (T) -> String,
     badgeFor: ((T) -> Boolean)? = null,
 ) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
-        color = RiverPanelMuted.copy(alpha = 0.94f),
-        border = BorderStroke(1.dp, RiverOutline.copy(alpha = 0.72f)),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 6.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            items.forEachIndexed { index, item ->
-                SegmentedSelectionCell(
-                    label = labelFor(item),
-                    accent = accentFor(item),
-                    selected = selected == item,
-                    showBadge = badgeFor?.invoke(item) == true,
-                    onClick = { onSelect(item) },
-                )
-                if (index < items.lastIndex) {
-                    FishingSetupDivider()
-                }
-            }
-        }
+    Box(modifier) {
+        RiverTabs(items.associateWith(labelFor), selected, segmented = true,
+            badges = items.filter { badgeFor?.invoke(it) == true }.toSet(), onSelect = onSelect)
     }
 }
 
-@Composable
-private fun RowScope.SegmentedSelectionCell(
-    label: String,
-    accent: Color,
-    selected: Boolean,
-    showBadge: Boolean,
-    onClick: () -> Unit,
-) {
-    Box(
-        modifier = Modifier
-            .weight(1f)
-            .clip(RoundedCornerShape(16.dp))
-            .background(if (selected) accent.copy(alpha = 0.18f) else Color.Transparent)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 12.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        BadgedBox(
-            badge = {
-                if (showBadge) {
-                    Badge(
-                        containerColor = RiverCoral,
-                        contentColor = RiverMist,
-                    )
-                }
-            }
-        ) {
-            Text(
-                text = label,
-                color = if (selected) accent else MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
-}
 
 @Composable
 private fun RarityDropdown(
@@ -5189,7 +4852,7 @@ private fun CaughtOnlyToggleCard(
                 colors = CheckboxDefaults.colors(
                     checkedColor = RiverMoss,
                     uncheckedColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    checkmarkColor = RiverDeepNight,
+                    checkmarkColor = Color.White,
                 ),
             )
         }
@@ -5349,7 +5012,7 @@ private fun QuestSummaryRow(
                 modifier = Modifier
                     .fillMaxWidth(ratio)
                     .fillMaxSize()
-                    .background(if (quest.completed) Color(0xFF7CE38B) else Color(0xFF4EA8DE)),
+                    .background(if (quest.completed) RiverMoss else Color(0xFF4EA8DE)),
             )
         }
     }
@@ -5460,7 +5123,7 @@ private fun DailyRewardDayCard(
         border = BorderStroke(
             1.dp,
             when {
-                isCurrent -> Color(0xFFFFD76A)
+                isCurrent -> RiverAmber
                 isCompleted -> Color.White.copy(alpha = 0.10f)
                 else -> Color.White.copy(alpha = 0.06f)
             },
@@ -5481,7 +5144,7 @@ private fun DailyRewardDayCard(
             if (isCurrent) {
                 Text(
                     strings.dailyRewardReady,
-                    color = Color(0xFFFFD76A),
+                    color = RiverAmber,
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -5611,6 +5274,7 @@ private fun LocationPickerSheet(
                 enabled = location.unlocked,
                 selected = me.locationId == location.id,
                 special = location.isEvent,
+                landscape = location.imageUrl ?: locationBackgroundAsset(location.name),
                 onClick = { onSelect(location.id) },
             )
         }
@@ -5703,6 +5367,7 @@ internal fun PickerRow(
     selected: Boolean,
     special: Boolean = false,
     image: String? = null,
+    landscape: String? = null,
     onClick: () -> Unit,
 ) {
     Surface(
@@ -5730,6 +5395,9 @@ internal fun PickerRow(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            if (landscape != null) AsyncImage(landscape, null,
+                Modifier.padding(end = 10.dp).width(100.dp).height(56.dp).clip(RoundedCornerShape(12.dp)),
+                contentScale = ContentScale.Crop)
             if (image != null) AsyncImage(
                 model = "file:///android_asset/$image.webp",
                 contentDescription = null,
@@ -5934,7 +5602,7 @@ private fun GuideFishRow(
                     }
                     GuideBadge(
                         label = if (discovered) discoveredLabel(strings) else hiddenLabel(strings),
-                        accent = if (discovered) Color(0xFF7CE38B) else Color(0xFF7A7F87),
+                        accent = if (discovered) RiverMoss else Color(0xFF7A7F87),
                     )
                 }
                 if (discovered) {
@@ -5943,7 +5611,7 @@ private fun GuideFishRow(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         fish.locations.forEach { place ->
-                            GuideBadge(label = place, accent = Color(0xFF68D4FF))
+                            GuideBadge(label = place, accent = RiverTide)
                         }
                     }
                     FlowRow(
@@ -6211,7 +5879,7 @@ private fun GuideRodRow(
                             }
                         else -> requiresKgLabel(strings, rod.unlockKg)
                     },
-                    accent = if (ownedRod?.unlocked == true) Color(0xFF7CE38B) else Color(0xFFC9A46E),
+                    accent = if (ownedRod?.unlocked == true) RiverMoss else Color(0xFFC9A46E),
                 )
                 Text(
                     strings.rodBonusLabel(rod.bonusWater, rod.bonusPredator),
@@ -6225,7 +5893,7 @@ private fun GuideRodRow(
 @Composable
 private fun AchievementRow(strings: RiverStrings, achievement: AchievementDto, onClaimAchievement: (String) -> Unit) {
     val ratio = (achievement.progress / achievement.target.coerceAtLeast(1)).toFloat().coerceIn(0f, 1f)
-    val accent = if (achievement.claimable) Color(0xFFFFD76A) else Color(0xFF7EA8FF)
+    val accent = if (achievement.claimable) RiverSea else RiverSage
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
@@ -6279,7 +5947,7 @@ private fun AchievementRow(strings: RiverStrings, achievement: AchievementDto, o
                     )
                 }
                 if (achievement.claimable) {
-                    Button(onClick = { onClaimAchievement(achievement.code) }, modifier = Modifier.fillMaxWidth()) {
+                    Button(onClick = { onClaimAchievement(achievement.code) }, colors = riverPrimaryButtonColors(), modifier = Modifier.fillMaxWidth()) {
                         Text(strings.claim)
                     }
                 }
@@ -6839,7 +6507,7 @@ private fun ClubChatWindow(
                             Icon(
                                 imageVector = Icons.AutoMirrored.Rounded.Send,
                                 contentDescription = if (strings.login == "Логин") "Отправить" else "Send",
-                                tint = if (canSend) RiverDeepNight else RiverFog,
+                                tint = if (canSend) Color.White else RiverFog,
                             )
                         }
                     }
@@ -6887,7 +6555,6 @@ private fun ClubQuestSelectorRow(
         items = quests,
         selected = selectedQuest,
         onSelect = { onSelect(it.code) },
-        accentFor = { if (it.completed) RiverMoss else RiverTide },
         labelFor = { it.name },
         badgeFor = { it.completed },
     )
@@ -7022,7 +6689,7 @@ private fun TournamentCard(
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.26f),
         border = BorderStroke(
             1.dp,
-            if (mine != null) Color(0xFF6FE7B7).copy(alpha = 0.45f) else Color.White.copy(alpha = 0.08f),
+            if (mine != null) RiverFoam.copy(alpha = 0.45f) else Color.White.copy(alpha = 0.08f),
         ),
     ) {
         Column(
@@ -7045,7 +6712,7 @@ private fun TournamentCard(
                 mine?.let {
                     SceneBadge(
                         text = "${it.rank} • ${tournamentMetricValueLabel(strings, tournament, it.value)}",
-                        accent = Color(0xFF6FE7B7),
+                        accent = RiverFoam,
                     )
                 }
             }
@@ -7181,7 +6848,7 @@ private fun RatingsEntryCard(
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.22f),
         border = BorderStroke(
             1.dp,
-            if (showPrizePreview && (catch.prizeCoins ?: 0) > 0) Color(0xFFFFD76A).copy(alpha = 0.42f)
+            if (showPrizePreview && (catch.prizeCoins ?: 0) > 0) RiverAmber.copy(alpha = 0.42f)
             else Color.White.copy(alpha = 0.08f),
         ),
     ) {
@@ -7227,7 +6894,7 @@ private fun RatingsEntryCard(
                 if (showPrizePreview && (catch.prizeCoins ?: 0) > 0) {
                     Text(
                         "🪙 +${catch.prizeCoins}",
-                        color = Color(0xFFFFD76A),
+                        color = RiverAmber,
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
                     )
@@ -7392,7 +7059,7 @@ private fun PrizeChip(
             } ?: Text("🪙")
             Text(
                 tournamentPrizeLabel(strings, prize, shopPacks),
-                color = Color(0xFFFFD76A),
+                color = RiverAmber,
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
@@ -7644,7 +7311,7 @@ private fun AchievementRewardDialog(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Text(
-                    text = strings.achievements,
+                    text = if (strings.login == "Логин") "Награда получена" else "Reward claimed",
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold,
                 )
@@ -8569,12 +8236,12 @@ private fun achievementRewardQuantityLabel(strings: RiverStrings, qty: Int): Str
     }
 
 private fun rarityColor(rarity: String?): Color = when (rarity) {
-    "common" -> Color(0xFFE8EEF2)
-    "uncommon" -> Color(0xFF74D77C)
-    "rare" -> Color(0xFF58A9FF)
-    "epic" -> Color(0xFFC576FF)
-    "mythic" -> Color(0xFFFF6B76)
-    "legendary" -> Color(0xFFFFD54F)
+    "common" -> RiverFog
+    "uncommon" -> RiverMoss
+    "rare" -> RiverTide
+    "epic" -> Color(0xFF7835A7)
+    "mythic" -> RiverDanger
+    "legendary" -> RiverAmber
     else -> Color.White
 }
 
@@ -8763,10 +8430,10 @@ private fun AnnotatedString.Builder.appendHighlighted(value: String, color: Colo
 }
 
 private fun clubRoleColor(role: String?): Color = when (role) {
-    "president" -> Color(0xFFFFD76A)
-    "heir" -> Color(0xFFFF6B76)
-    "veteran" -> Color(0xFF58A9FF)
-    "novice" -> Color(0xFF74D77C)
+    "president" -> RiverAmber
+    "heir" -> RiverDanger
+    "veteran" -> RiverTide
+    "novice" -> RiverMoss
     else -> RiverFoam
 }
 
@@ -8837,7 +8504,7 @@ private val fishingRodLinePoints = listOf(
     fishingRodTipAnchor,
 )
 
-private fun locationBackgroundAsset(location: String?): String? {
+internal fun locationBackgroundAsset(location: String?): String? {
     val path = when (location) {
         "Пруд", "Pond" -> "backgrounds/pond.webp"
         "Болото", "Swamp" -> "backgrounds/swamp.webp"

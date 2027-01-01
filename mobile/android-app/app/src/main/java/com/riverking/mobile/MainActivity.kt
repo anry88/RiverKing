@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.os.Build
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
@@ -41,7 +42,10 @@ class MainActivity : ComponentActivity() {
         hydrateInstallReferrerToken()
         viewModel = RiverKingViewModel(repository, fishingSounds)
         fishingSounds.prepare(applicationContext, lifecycleScope)
-        enableEdgeToEdge()
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.light(0, 0),
+            navigationBarStyle = SystemBarStyle.light(0, 0),
+        )
         enterImmersiveMode()
         setContent {
             CompositionLocalProvider(LocalFishingSounds provides fishingSounds) {
