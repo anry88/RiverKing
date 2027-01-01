@@ -1,14 +1,14 @@
 {
-  "latestVersionCode": 22,
-  "latestVersionName": "0.4.18",
+  "latestVersionCode": 23,
+  "latestVersionName": "0.4.19",
   "minSupportedVersionCode": 21,
   "requireVersionHeaders": true,
   "releaseNotes": {
     "ru": [
-      "Обновите RiverKing для рыбалки с новым временем поклёвки. Если рыба не клюнет, автоловля сделает следующий заброс."
+      "В справочнике постоянные водоёмы и локация текущего события теперь собраны вместе. Водоёмы прошедших событий можно посмотреть в разделе «Архив событий»."
     ],
     "en": [
-      "Update RiverKing for server-timed fishing. If nothing bites, auto fishing casts again."
+      "The guide now lists permanent waters alongside the current event location. Open Past events to explore waters from earlier events."
     ]
   },
   "internalMinSupportedVersionCode": 4,
