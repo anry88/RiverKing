@@ -207,7 +207,7 @@ function TournamentsTab({
   };
 
   return (
-    <div className="mt-6 pb-safe">
+    <div className="mt-4 pb-safe">
       <SegmentedControl
         className="mb-3"
         value={tournamentKind}

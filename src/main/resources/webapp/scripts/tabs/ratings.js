@@ -78,11 +78,11 @@ function Ratings({me, setMe, onCatchClick, prizePanel}){
   return (
     <div className="mt-4 space-y-4">
       {prizePanel}
-      <div className="flex flex-wrap gap-2 text-sm">
-        <select value={mode} onChange={e=>setMode(e.target.value)} className="flex-1 p-2 rounded-lg bg-black/20 border border-white/10">
-          <option value="personal">{t('personal')}</option>
-          <option value="global">{t('global')}</option>
-        </select>
+      <SegmentedControl value={mode} onChange={setMode}
+        items={['personal','global'].map(value=>({value,label:t(value)}))}/>
+      <SegmentedControl value={order} onChange={setOrder}
+        items={[{value:'desc',label:t('largest')},{value:'asc',label:t('smallest')}]}/>
+      <div className="grid gap-2 text-sm">
         <select value={period} onChange={e=>setPeriod(e.target.value)} className="flex-1 p-2 rounded-lg bg-black/20 border border-white/10">
           <option value="today">{t('today')}</option>
           <option value="yesterday">{t('yesterday')}</option>
@@ -91,13 +91,6 @@ function Ratings({me, setMe, onCatchClick, prizePanel}){
           <option value="year">{t('lastYear')}</option>
           <option value="all">{t('allTime')}</option>
         </select>
-        <select value={order} onChange={e=>setOrder(e.target.value)} className="flex-1 p-2 rounded-lg bg-black/20 border border-white/10">
-          <option value="desc">{t('largest')}</option>
-          <option value="asc">{t('smallest')}</option>
-        </select>
-      </div>
-
-      <div className="flex flex-wrap gap-2 text-sm">
         <select value={locId} onChange={e=>setLocId(e.target.value)} className="flex-1 min-w-[150px] p-2 rounded-lg bg-black/20 border border-white/10">
           <option value="all">{t('allLocations')}</option>
           {(me.locations||[]).map(l=> <option key={l.id} value={String(l.id)}>{l.name}</option>)}

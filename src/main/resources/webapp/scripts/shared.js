@@ -465,8 +465,8 @@
   window.addEventListener('resize', applyInsets);
   window.visualViewport?.addEventListener('resize', applyInsets);
   window.visualViewport?.addEventListener('scroll', applyInsets);
-  tg?.setHeaderColor?.('secondary_bg_color');
-  tg?.setBottomBarColor?.('bg_color');
+  try { tg?.setHeaderColor?.('#78CDD0'); } catch { /* Older Telegram versions accept theme keys only. */ }
+  try { tg?.setBottomBarColor?.('#E8F9F3'); } catch { /* Optional on older clients. */ }
 
   const rarityColors = {
     uncommon: 'text-green-400',
@@ -1531,8 +1531,8 @@
       global: 'Глобальные',
       species: 'Рыбы',
       allFish: 'Все рыбы',
-      smallest: 'Самая маленькая рыба',
-      largest: 'Самая большая рыба',
+      smallest: 'Мельчайшие',
+      largest: 'Крупнейшие',
       count: 'Количество рыбы',
       total_weight: 'Суммарный вес рыбы',
       fishLabel: 'Рыба:',
@@ -1551,7 +1551,10 @@
       hintTapPrize: 'Тапни на карточку в турнирной таблице, чтобы увидеть возможный приз',
       hintAutoCatch: 'С подпиской робот позаботится о вашем улове, если вы не успеете вовремя выловить рыбу',
       hintNoCloseRod: 'Не закрывай игру с заброшенной удочкой чтобы не потерять приманку',
-      quests: 'Задания',
+      quests: 'Квесты',
+      catalog: 'Каталог',
+      leaders: 'Лидеры',
+      statistics: 'Статистика',
       dailyQuests: 'Ежедневные задания',
       weeklyQuests: 'Еженедельные задания',
       clubQuests: 'Клубные задания',
@@ -1882,6 +1885,9 @@
       hintAutoCatch: 'With a subscription, the robot will secure your catch if you fail to reel in the fish in time',
       hintNoCloseRod: "Don't close the game with your rod cast or you'll lose the bait",
       quests: 'Quests',
+      catalog: 'Catalog',
+      leaders: 'Leaders',
+      statistics: 'Statistics',
       dailyQuests: 'Daily quests',
       weeklyQuests: 'Weekly quests',
       clubQuests: 'Club quests',

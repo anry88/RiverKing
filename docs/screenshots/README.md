@@ -1,6 +1,6 @@
 # Screenshot Notes
 
-This directory contains showcase images used by the repository README.
+This directory contains showcase images used by the repository README. The light theme screenshots use local sample profiles and game data.
 
 The current set is intentionally stored as stable repository assets. If you have access to the live Telegram product and want literal product captures instead, replace the files in place and keep the same names.
 

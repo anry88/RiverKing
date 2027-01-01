@@ -1,136 +1,131 @@
 const AssetImage = window.AssetImage;
 const useAssetSrc = window.useAssetSrc;
 
-const BOTTOM_NAV_ITEMS = Object.freeze([
-  {id:'fish', label:() => t('fishing'), icon:'/app/assets/menu/fishing.png'},
-  {id:'tournaments', label:() => t('tournaments'), icon:'/app/assets/menu/tournaments.png'},
-  {id:'ratings', label:() => t('ratings'), icon:'/app/assets/menu/ratings.png'},
-  {id:'guide', label:() => t('guide'), icon:'/app/assets/menu/guide.png'},
-  {id:'shop', label:() => t('shop'), icon:'/app/assets/menu/shop.png'},
-]);
-window.BOTTOM_NAV_ITEMS = BOTTOM_NAV_ITEMS.map(item => ({...item}));
+const riverPaths = {
+down:'M5 9l7 7 7-7',right:'M9 5l7 7-7 7',x:'M5 5l14 14M19 5L5 19',
+game:'M8 5h8q4 0 5 6l1 6q0 5-4 2l-3-3H9l-3 3q-4 3-4-2l1-6q1-6 5-6zM6 11h4M8 9v4M15 12h.3M18 9h.3',
+trophy:'M6 3h12v6a6 6 0 0 1-12 0ZM6 5H2q0 7 5 7M18 5h4q0 7-5 7M12 15v6m-5 0h10',
+book:'M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15',
+people:'M2 20v-1a7 5 0 0 1 14 0v1M13 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M16 4a3.5 3.5 0 0 1 0 7m1 4q5 0 5 5',
+bag:'M4 8h16l1 13H3ZM8 10V6a4 4 0 0 1 8 0v4',fire:'M12 22C2 22 2 12 6 8q0 4 3 4Q13 8 10 2q7 2 6 10l3-5q6 14-7 15Z',
+coin:'M3 6a9 3.5 0 1 1 18 0 9 3.5 0 1 1-18 0M3 6v12a9 3.5 0 0 0 18 0V6M3 12a9 3.5 0 0 0 18 0',
+flag:'M4 22V3q4-2 8 0t8 0v11q-4 2-8 0t-8 0',edit:'M3 21l5-1L21 7q1-2-4-5L4 15zM14 5l5 5',
+chart:'M3 21V11h4v10m3 0V6h4v15m3 0V2h4v19H2',send:'M2 11L22 3l-4 18-7-6-3 4v-6l11-8-9 10z',add:'M2 21a7 6 0 0 1 14 0M13 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M16 12h6m-3-3v6',
+globe:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2q-8 10 0 20 8-10 0-20',chat:'M4 17a10 9 0 1 1 5 3l-6 2zM8 12h.2M12 12h.2M16 12h.2',
+lock:'M12 2l8 4v6q0 6-8 10-8-4-8-10V6zM8.5 12l2.5 2.5 4.5-5',exit:'M10 3H3v18h7m-1-9h13l-5-5m5 5-5 5',trash:'M3 6h18m-16 0 1 15h12l1-15M9 6V3h6v3m-5 4v7m4-7v7',calendar:'M3 5h18v16H3zM3 10h18M8 3v4m8-4v4'};
 
-function StatChip({icon,label,value,active=false,onClick}){
-  const iconContent = typeof icon === 'string'
-    ? <span className="text-base" aria-hidden="true">{icon}</span>
-    : icon
-      ? <span className="w-6 h-6 flex items-center justify-center" aria-hidden="true">{icon}</span>
-      : null;
-  return (
-    <button type="button" onClick={onClick}
-      className={`rk-stat-chip h-10 min-w-[92px] px-3 rounded-xl flex items-center justify-center gap-2 shrink-0 glass ${onClick?'hover:bg-white/10':'pointer-events-none'} ${active?'ring-1 ring-emerald-500':''}`}>
-      {iconContent}
-      <div className="rk-stat-copy leading-tight">
-        <div className="text-[10px] uppercase opacity-70">{label}</div>
-        <div className="rk-stat-value text-sm font-semibold whitespace-nowrap">{value}</div>
-      </div>
-    </button>
-  );
+function RiverIcon({name}){
+  return <svg className="rk-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
+    strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={riverPaths[name]}/></svg>;
 }
 
-function Header({me,castLureId,lang,onEditNickname,onOpenLocations,onOpenBaits,onOpenRods,onOpenKeepnet,onToggleLanguage,onOpenAccount}){
-  const currentLoc = (me.locations.find(x=>x.id===me.locationId)||{}).name||'—';
-  const curLure = me.lures.find(l=>l.id===(castLureId ?? me.currentLureId));
-  const lureName = curLure?.displayName || (curLure ? translateLure(curLure.name) : null);
-  const lureVal = curLure? `${lureName} (${curLure.qty})` : '—';
-  const lureIconPath = curLure ? getLureIcon(curLure) : null;
-  const currentRod = (me.rods||[]).find(r=>r.id===me.currentRodId);
-  const rodVal = currentRod ? currentRod.name : '—';
-  const languages = [
-    {code:'ru', label:'🇷🇺 RU'},
-    {code:'en', label:'🇺🇸 EN'},
-  ];
-  const telegramLinked = me.telegramLinked === true ||
-    me.capabilities?.telegramNotifications === true || me.capabilities?.shareCatchToTelegram === true;
-  const showTelegram = telegramLinked || me.capabilities?.linkTelegram === true;
-  const accountLabel = showTelegram ? 'Telegram' : t('accountProfile');
-  return (
-      <div className="-mx-4 shrink-0">
-      <div className="app-header backdrop-blur bg-black/30 border-b border-white/10 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1 rounded-xl bg-black/40 border border-white/15 px-1 py-1 text-[13px] font-semibold shadow-lg shrink-0">
-          {languages.map(option=>(
-            <button
-              key={option.code}
-              type="button"
-              onClick={()=>{ if(lang!==option.code) onToggleLanguage?.(); }}
-              className={`px-3 py-1.5 rounded-lg transition-colors ${lang===option.code ? 'bg-emerald-500/40 text-white ring-1 ring-emerald-300/70' : 'text-white/75 hover:bg-white/10 hover:text-white'}`}
-              aria-pressed={lang===option.code}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
-        <button
-          onClick={onEditNickname}
-          className="min-w-0 flex-1 truncate text-sm font-medium hover:underline leading-tight text-center px-1"
-          title={me.username || '—'}
-        >
-          {me.username || '—'}
-        </button>
-        {onOpenAccount && (
-          <button
-            type="button"
-            onClick={onOpenAccount}
-            className={`flex items-center gap-1.5 shrink-0 rounded-xl border px-2.5 py-2 text-[13px] font-semibold shadow-lg transition-colors ${telegramLinked ? 'bg-emerald-500/25 border-emerald-300/50 text-white' : 'bg-black/40 border-white/15 text-white/80 hover:text-white hover:bg-white/10'}`}
-            aria-label={accountLabel}
-            title={accountLabel}
-          >
-            {showTelegram ? (
-              <>
-                <svg viewBox="0 0 24 24" className="w-4 h-4" aria-hidden="true" fill="currentColor">
-                  <path d="M21.9 4.3 18.9 19c-.2 1-.8 1.2-1.7.8l-4.6-3.4-2.2 2.1c-.24.24-.44.44-.9.44l.32-4.6 8.4-7.6c.36-.32-.08-.5-.56-.18L7.3 12.9l-4.4-1.4c-.96-.3-.98-.96.2-1.4l17-6.6c.8-.3 1.5.2 1.8 1.4z"/>
-                </svg>
-                <span className="hidden sm:inline">{accountLabel}</span>
-                <span className="sm:hidden">TG</span>
-                <span className={`w-2 h-2 rounded-full ${telegramLinked ? 'bg-emerald-400' : 'bg-white/35'}`} aria-hidden="true"></span>
-              </>
-            ) : accountLabel}
-          </button>
-        )}
-      </div>
-      <div className="px-4 py-2 bg-black/20 border-b border-white/10">
-        <div className="rk-player-stats flex items-stretch gap-2 overflow-x-auto no-scrollbar">
-          <StatChip icon={'📍'} label={t('location')} value={currentLoc} onClick={onOpenLocations} />
-          <StatChip icon={'🎣'} label={t('rod')} value={rodVal} onClick={onOpenRods} />
-          <StatChip icon={lureIconPath ? <AssetImage src={lureIconPath} alt="" className="w-5 h-5 object-contain" /> : '🪱'} label={t('baits')} value={lureVal} onClick={onOpenBaits} />
-          <StatChip icon={'🐟'} label={t('total')} onClick={onOpenKeepnet} value={`${Number(me.totalWeight||0).toFixed(1)} ${t('kg')}`} />
-          <StatChip icon={'📅'} label={t('today')} onClick={onOpenKeepnet} value={`${Number(me.todayWeight||0).toFixed(1)} ${t('kg')}`} />
-          <StatChip icon={'🪙'} label={t('coins')} value={Number(me.coins||0).toLocaleString(lang==='ru'?'ru-RU':'en-US')} />
-        </div>
-      </div>
+const LEADER_TABS = ['tournaments','ratings','achievements'];
+const BOTTOM_NAV_ITEMS = [
+  ['fish','fishing','game'], ['tournaments','leaders','trophy'], ['guide','catalog','book'],
+  ['club','clubShort','people'], ['shop','shop','bag']
+];
+
+function Header({me,onEditNickname,onOpenBook,onToggleLanguage,onOpenAccount,onOpenShop,onOpenDaily,onInvite,onLogout}){
+  const [panel,setPanel] = React.useState(null);
+  const menu = panel==='menu';
+  const close = ()=>setPanel(null);
+  const trigger = React.useRef(null);
+  const ru = me.language==='ru';
+  React.useEffect(()=>{
+    if(!menu) return;
+    function handleKey(e){
+      if(e.key==='Escape'){ setPanel(null); trigger.current?.focus(); }
+    }
+    document.addEventListener('keydown',handleKey);
+    return ()=>document.removeEventListener('keydown',handleKey);
+  },[menu]);
+  function entry(icon,label,action){
+    return <button type="button" onClick={()=>{ close(); action(); }}><RiverIcon name={icon}/>{label}</button>;
+  }
+  function openPage(path){
+    const url = new URL(path,location.origin).href;
+    if(!window.RK_BROWSER_MODE && window.Telegram?.WebApp?.openLink) window.Telegram.WebApp.openLink(url);
+    else window.open(url,'_blank','noopener,noreferrer');
+  }
+  return <header className="rk-header">
+    <div className="app-header">
+      <button type="button" ref={trigger} className="rk-nickname" onClick={()=>setPanel(menu?null:'menu')} aria-expanded={menu}>
+        <span className="truncate">{me.username||'RiverKing'}</span><RiverIcon name="down"/>
+      </button>
+      <button type="button" className="rk-balance" onClick={onOpenDaily} aria-label={t('gift')+' '+(me.dailyStreak||0)}>
+        <RiverIcon name="fire"/>{me.dailyStreak||0}{me.dailyAvailable && <i className="rk-dot"/>}
+      </button>
+      <span className="rk-sep"/>
+      <button type="button" className="rk-balance" onClick={onOpenShop} aria-label={t('coins')+' '+me.coins+' · '+t('shop')}>
+        <RiverIcon name="coin"/>{Number(me.coins||0).toLocaleString('ru-RU')}
+      </button>
     </div>
-  );
+    {onOpenBook && me.capabilities?.serverBites && <div className="rk-shortcuts">
+      <button type="button" onClick={()=>onOpenBook('keep')}>{ru?'Садок':'Keepnet'}</button>
+      <span className="rk-sep"/>
+      <button type="button" onClick={()=>onOpenBook('work')}>{ru?'Мастерская':'Workshop'}</button>
+    </div>}
+    {menu && <div className="rk-shade" onClick={close}>
+      <div className="rk-menu" onClick={e=>e.stopPropagation()}>
+        {entry('edit',ru?'Изменить никнейм':'Change nickname',onEditNickname)}
+        {entry('chart',t('statistics'),()=>setPanel('stats'))}
+        {entry('send',ru?'Telegram-аккаунт':'Telegram account',onOpenAccount)}
+        {entry('add',t('invite'),onInvite)}
+        <hr/>
+        {entry('globe',ru?'Язык (Русский)':'Language (English)',()=>setPanel('language'))}
+        {entry('chat',ru?'Поддержка':'Support',()=>openPage('/support'))}
+        {entry('lock',ru?'Политика конфиденциальности':'Privacy policy',()=>openPage('/privacy'))}
+        <hr/>
+        {onLogout && entry('exit',t('accountLogout'),onLogout)}
+        {entry('trash',ru?'Удалить аккаунт':'Delete account',()=>openPage('/account/delete'))}
+      </div>
+    </div>}
+    {panel==='language' && <GameDrawer title={ru?'Язык':'Language'} onClose={close}>
+      {['ru','en'].map(code=><button key={code} className="rk-choice" aria-pressed={me.language===code}
+        onClick={()=>{close(); if(code!==me.language) onToggleLanguage();}}>{code==='ru'?'Русский':'English'}</button>)}
+    </GameDrawer>}
+    {panel==='stats' && <CatchStats me={me} onClose={close}/>}
+  </header>;
 }
 
-function BottomNav({tab,setTab,dailyAvailable,achievementsAvailable,ratingPrizesAvailable,tournamentPrizesAvailable}){
-  const badges = {shop:dailyAvailable,guide:achievementsAvailable,ratings:ratingPrizesAvailable,tournaments:tournamentPrizesAvailable};
-  const items = BOTTOM_NAV_ITEMS.map(item => ({
-    ...item,
-    label: typeof item.label === 'function' ? item.label() : item.label,
-  }));
-  return (
-    <nav className="app-footer backdrop-blur bg-black/30 border-t border-white/10 w-full flex gap-2 max-w-5xl xl:max-w-6xl mx-auto" aria-label={t('menu')}>
-      {items.map(item=>(
-        <button
-          key={item.id}
-          type="button"
-          onClick={()=>setTab(item.id)}
-          className={`flex-1 flex flex-col items-center justify-center gap-1 rounded-xl py-2 text-[11px] font-medium transition-colors ${tab===item.id ? 'bg-white/10 text-emerald-400' : 'text-white/70 hover:bg-white/5 hover:text-white'}`}
-          aria-current={tab===item.id ? 'page' : undefined}
-        >
-          <div className="relative">
-            <AssetImage src={item.icon} alt="" className={`w-6 h-6 ${tab===item.id ? '' : 'opacity-80'}`} />
-            {badges[item.id] && (
-              <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">
-                !
-              </span>
-            )}
-          </div>
-          <span className="leading-tight text-center">{item.label}</span>
-        </button>
-      ))}
-    </nav>
-  );
+function CatchStats({me,onClose}){
+  const [period,setPeriod] = React.useState('all');
+  const [data,setData] = React.useState(null);
+  const ru = me.language==='ru';
+  const kg = value=>Number(value||0).toFixed(1)+' '+t('kg');
+  React.useEffect(()=>{
+    const controller = new AbortController();
+    setData(null);
+    fetch('/api/stats/catch?period='+period,{credentials:'include',signal:controller.signal})
+      .then(r=>r.ok?r.json():Promise.reject())
+      .then(stats=>{ if(!controller.signal.aborted) setData(stats); })
+      .catch(()=>{ if(!controller.signal.aborted) setData(false); });
+    return ()=>controller.abort();
+  },[period]);
+  return <GameDrawer title={t('statistics')} onClose={onClose}>
+    <div className="rk-info">{t('total')}<b>{kg(me.totalWeight)}</b></div>
+    <div className="rk-info">{t('today')}<b>{kg(me.todayWeight)}</b></div>
+    <SegmentedControl value={period} onChange={setPeriod} items={[
+      {value:'all',label:ru?'Всё':'All'},{value:'day',label:ru?'День':'Day'},
+      {value:'week',label:ru?'Неделя':'Week'},{value:'month',label:ru?'Месяц':'Month'}]}/>
+    {!data?.byRarity ? <p>{data===null?t('loading'):t('loadFailed')}</p> : <>
+      <div className="rk-info"><b>{data.totalCount} {ru?'шт.':'fish'}</b><b>{kg(data.totalWeight)}</b></div>
+      {data.byRarity.map(r=><div key={r.rarity} className="rk-info">
+        {rarityNames[me.language]?.[r.rarity]||r.rarity}<span>{r.count} · {kg(r.weight)}</span>
+      </div>)}
+    </>}
+  </GameDrawer>;
+}
+
+function BottomNav({tab,setTab,badges}){
+  const active = LEADER_TABS.includes(tab)?'tournaments':tab;
+  return <nav className="app-footer" aria-label={t('menu')}>
+    {BOTTOM_NAV_ITEMS.map(([id,label,icon])=><button key={id} type="button" onClick={()=>setTab(id)}
+      aria-current={active===id?'page':undefined}>
+      <RiverIcon name={icon}/>{t(label)}
+      {(id==='tournaments'?LEADER_TABS.some(key=>badges[key]):badges[id]) && <i className="rk-dot"/>}
+    </button>)}
+  </nav>;
 }
 
 function GameDrawer({title, onClose, children}){
@@ -147,15 +142,14 @@ function GameDrawer({title, onClose, children}){
     };
   },[]);
   return <dialog ref={dialog} aria-label={title} onCancel={onClose}
-    className="fixed inset-0 m-0 w-full h-full max-h-none max-w-none p-0 border-0 overflow-hidden overscroll-none bg-transparent text-white backdrop:bg-black/60">
+    className="fixed inset-0 m-0 w-full h-full max-h-none max-w-none p-0 border-0 overflow-hidden overscroll-none bg-transparent backdrop:bg-black/60">
     <div className="absolute inset-0 touch-none" aria-hidden="true" onClick={onClose}/>
-    <div data-game-drawer="" className="absolute right-0 inset-y-0 w-[88%] sm:w-[380px] glass px-4 pb-safe flex flex-col"
-      style={{paddingTop:'calc(1rem + var(--safe-top-ui) + var(--overlay-shift) + 8px)'}}>
+    <div data-game-drawer="" className="rk-sheet glass px-4 pb-safe flex flex-col">
       <div className="flex items-center justify-between mb-3 shrink-0">
         <h2 className="text-lg font-semibold">{title}</h2>
         <button type="button" onClick={onClose} className="w-11 h-11 rounded-xl hover:bg-white/10 leading-none" aria-label={t('close')}>✕</button>
       </div>
-      <div data-drawer-scroll="" className="space-y-2 min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1">
+      <div data-drawer-scroll="" className="space-y-2 min-h-0 overflow-y-auto overscroll-contain pr-1">
         {children}
       </div>
     </div>
@@ -164,13 +158,15 @@ function GameDrawer({title, onClose, children}){
 
 function LocationsDrawer({open, onClose, me, onSelect}){
   if(!open) return null;
-  return <GameDrawer title={t('locations')} onClose={onClose}>
+  return <GameDrawer title={me.language==='ru'?'Водоёмы':'Waters'} onClose={onClose}>
     {me.locations.map(l=> (
       <button key={l.id} disabled={!l.unlocked}
               onClick={()=>{ if(l.unlocked){ onSelect(l.id); onClose(); } }}
               className={`w-full text-left p-3 rounded-xl border ${l.isEvent ? 'border-amber-400/80 bg-amber-400/10' : ''} ${me.locationId===l.id? 'border-emerald-500 bg-emerald-500/10':(l.isEvent ? '' : 'border-white/10 hover:bg-white/5')} ${!l.unlocked?'opacity-60 cursor-not-allowed':''}`}>
-        <div className="flex items-center justify-between">
-          <div>
+        <div className="flex gap-3 items-center">
+          <AssetImage src={l.imageUrl || window.getLocationBackground(l.id,l.name)} alt="" artSize="thumb" loading="lazy"
+            className="w-24 h-14 rounded-xl object-cover"/>
+          <div className="flex-1">
             <div className="font-semibold">{l.name}</div>
             {l.isEvent && <div className="text-xs text-amber-300">{t('specialEvent')}</div>}
             {l.unlocked
@@ -217,16 +213,9 @@ function QuestsDrawer({open, onClose, quests, loading, error, onReload}){
   const weekly = quests?.weekly || [];
   const club = quests?.club || { available:false, message:null, quests:[] };
   const clubQuests = club?.quests || [];
+  if(!open) return null;
   return (
-    <div className={`fixed inset-0 z-50 ${open?'' :'pointer-events-none'}`}>
-      <div onClick={onClose} className={`absolute inset-0 transition-opacity ${open? 'opacity-100':'opacity-0'} bg-black/60`}></div>
-      <div
-          className={`absolute right-0 inset-y-0 w-[88%] sm:w-[420px] glass transition-transform ${open? 'translate-x-0':'translate-x-full'} px-4 pb-safe flex flex-col`}
-          style={{paddingTop:'calc(1rem + var(--safe-top-ui) + var(--overlay-shift) + 8px)'}}>
-        <div className="flex items-center justify-between mb-3">
-          <div className="text-lg font-semibold">{t('quests')}</div>
-          <button onClick={onClose} className="px-3 py-1 rounded-xl hover:bg-white/10 leading-none">✕</button>
-        </div>
+    <GameDrawer title={t('quests')} onClose={onClose}>
         {loading ? (
           <div className="text-sm opacity-70">{t('loading')}</div>
         ) : error ? (
@@ -276,8 +265,7 @@ function QuestsDrawer({open, onClose, quests, loading, error, onReload}){
             </div>
           </div>
         )}
-      </div>
-    </div>
+    </GameDrawer>
   );
 }
 
@@ -298,16 +286,9 @@ function usePickerScroll(open){
 function LegacyBaitsDrawer({open,onClose,me,onSelect}){
   const listRef = usePickerScroll(open);
   const lures = reorderWithCurrentFirst(me.lures,me.currentLureId);
+  if(!open) return null;
   return (
-    <div className={`fixed inset-0 z-50 ${open?'' :'pointer-events-none'}`}>
-      <div onClick={onClose} className={`absolute inset-0 transition-opacity ${open? 'opacity-100':'opacity-0'} bg-black/60`}></div>
-      <div
-          className={`absolute right-0 inset-y-0 w-[88%] sm:w-[380px] glass transition-transform ${open? 'translate-x-0':'translate-x-full'} px-4 pb-safe flex flex-col`}
-          style={{paddingTop:'calc(1rem + var(--safe-top-ui) + var(--overlay-shift) + 8px)'}}>
-        <div className="flex items-center justify-between mb-3">
-          <div className="text-lg font-semibold">{t('baits')}</div>
-          <button onClick={onClose} className="px-3 py-1 rounded-xl hover:bg-white/10 leading-none">✕</button>
-        </div>
+    <GameDrawer title={t('baits')} onClose={onClose}>
         <div ref={listRef} data-tackle-picker="bait" className="space-y-2 overflow-y-auto pr-1">
           {lures.map(l=> {
             const displayName = l.displayName || translateLure(l.name);
@@ -327,8 +308,7 @@ function LegacyBaitsDrawer({open,onClose,me,onSelect}){
             </button>
           )})}
         </div>
-      </div>
-    </div>
+    </GameDrawer>
   );
 }
 
@@ -345,16 +325,9 @@ function rodBonusText(rod){
 function RodsDrawer({open,onClose,me,onSelect,onUnlock,canBuyStars=true}){
   const listRef = usePickerScroll(open);
   const rods = reorderWithCurrentFirst(me.rods || [],me.currentRodId);
+  if(!open) return null;
   return (
-    <div className={`fixed inset-0 z-50 ${open?'' :'pointer-events-none'}`}>
-      <div onClick={onClose} className={`absolute inset-0 transition-opacity ${open? 'opacity-100':'opacity-0'} bg-black/60`}></div>
-      <div
-          className={`absolute right-0 inset-y-0 w-[88%] sm:w-[380px] glass transition-transform ${open? 'translate-x-0':'translate-x-full'} px-4 pb-safe flex flex-col`}
-          style={{paddingTop:'calc(1rem + var(--safe-top-ui) + var(--overlay-shift) + 8px)'}}>
-        <div className="flex items-center justify-between mb-3">
-          <div className="text-lg font-semibold">{t('rods')}</div>
-          <button onClick={onClose} className="px-3 py-1 rounded-xl hover:bg-white/10 leading-none">✕</button>
-        </div>
+    <GameDrawer title={t('rods')} onClose={onClose}>
         <div ref={listRef} data-tackle-picker="rod" className="space-y-2 overflow-y-auto pr-1">
           {rods.map(rod=>{
             const locked = !rod.unlocked;
@@ -386,7 +359,7 @@ function RodsDrawer({open,onClose,me,onSelect,onUnlock,canBuyStars=true}){
                   {rod.unlocked ? (
                     <button
                       onClick={()=>{ onSelect(rod.id); onClose(); }}
-                      className={`flex-1 min-w-[120px] py-2 rounded-xl ${isCurrent? 'glass border border-emerald-400 text-emerald-100':'bg-emerald-600 hover:bg-emerald-500'}`}
+                      className={`flex-1 min-w-[120px] py-2 rounded-xl ${isCurrent? 'glass border border-emerald-400 text-emerald-400':'bg-emerald-600 hover:bg-emerald-500'}`}
                       disabled={isCurrent}
                     >
                       {isCurrent ? t('current') : t('useRod')}
@@ -414,8 +387,7 @@ function RodsDrawer({open,onClose,me,onSelect,onUnlock,canBuyStars=true}){
             );
           })}
         </div>
-      </div>
-    </div>
+    </GameDrawer>
   );
 }
 
@@ -522,7 +494,7 @@ function CatchDetailsModal({catchData, me, onClose}){
                   onError={e=>{ if(e?.currentTarget) e.currentTarget.style.display='none'; }}
                 />
               )}
-              <div className="absolute inset-0 bg-black/60 pointer-events-none"></div>
+              <div className="absolute inset-0 bg-white/80 pointer-events-none"></div>
             </>
           )}
           <div className="relative">
@@ -602,7 +574,7 @@ function DailyModal({streak,available,rewards,onClose,onClaim}){
       <div onClick={onClose} className="absolute inset-0 bg-black/60"></div>
       <div className="relative w-[90%] max-w-sm rounded-xl overflow-hidden">
         <AssetImage src="/app/assets/backgrounds/pond.png" alt="" className="absolute inset-0 w-full h-full object-cover"/>
-        <div className="absolute inset-0 bg-black/50"></div>
+        <div className="absolute inset-0 bg-white/80"></div>
         <div className="relative p-4">
           <div className="text-lg font-semibold mb-3 text-center">{t('gift')}</div>
           <div className="grid grid-cols-2 gap-2 mb-3 text-sm">
@@ -627,7 +599,7 @@ function DailyModal({streak,available,rewards,onClose,onClaim}){
 
 function SegmentedControl({items, value, onChange, className = ''}){
   return (
-    <div className={`flex gap-1 rounded-xl glass p-1 text-sm ${className}`}>
+    <div className={`rk-segments ${className}`}>
       {items.map(item => {
         const selected = item.value === value;
         return (
@@ -635,9 +607,7 @@ function SegmentedControl({items, value, onChange, className = ''}){
             key={item.value}
             type="button"
             onClick={()=>onChange?.(item.value)}
-            className={`flex-1 min-w-0 rounded-lg px-2 py-2 font-semibold transition whitespace-nowrap overflow-hidden text-ellipsis ${
-              selected ? (item.activeClass || 'bg-emerald-600 text-white') : 'text-white/70 hover:bg-white/10'
-            }`}
+            aria-pressed={selected}
           >
             {item.label}
           </button>
@@ -1323,7 +1293,8 @@ function ClubScreen({active,onClose,me,onReloadProfile,shop=[],prizePanel}){
 
   return (
     <div className="flex-1 flex flex-col pb-safe">
-      <div className="flex items-center justify-between gap-2 mb-3">
+      <div className="flex items-center gap-2 mb-3">
+        <h1 className="rk-title flex-1">{t('clubShort')}</h1>
         <button onClick={onClose} className="px-4 py-2 rounded-xl glass flex items-center gap-2 font-semibold">
           <span>←</span>
           <span>{t('back')}</span>
@@ -1410,6 +1381,7 @@ function ClubScreen({active,onClose,me,onReloadProfile,shop=[],prizePanel}){
         <div className="text-sm opacity-70">{error}</div>
       ) : mode === 'club' && club ? (
         <div className="space-y-4 pb-2">
+          <AssetImage src="/app/assets/backgrounds/pond.png" alt="" artSize="thumb" className="w-full h-40 object-cover rounded-2xl"/>
           <div className="flex items-start justify-between gap-3">
             <div>
               <div className="text-base font-semibold">{club.name}</div>

@@ -108,7 +108,7 @@ flowchart LR
 
 ![RiverKing fishing home](docs/screenshots/01-fishing-home.png)
 
-### Guide / achievements
+### Leaders / achievements
 
 ![RiverKing achievements](docs/screenshots/02-guide-achievements.png)
 

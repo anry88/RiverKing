@@ -101,6 +101,10 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
         tgAnalytics:layoutCheck?{token:'fixture-analytics'}:undefined})+';'});
     if(p==='/api/browser/session') return json({authenticated:true,csrfToken:'fixture-only',profile});
     if(p==='/api/auth/telegram'||p==='/api/me') return json(profile);
+    if(p==='/api/fishing/book'){
+      const keep=url.searchParams.get('page')==='keep';
+      return json({title:keep?'Keepnet':'Workshop',rows:keep?[{label:'Medium 1',group:'Predator'}]:[{label:'Recipe',target:'r.1'}]});
+    }
     if(p==='/api/prizes') return json(prizes);
     if(p.startsWith('/api/prizes/') && p.endsWith('/claim')){
       assert.equal(url.searchParams.get('source'),'tournament');
@@ -153,22 +157,16 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
       assert.equal(await page.evaluate(()=>window.fixtureAnalyticsStarted),undefined);
       releaseAnalytics();
       await page.waitForFunction(()=>window.fixtureAnalyticsStarted);
-      const statsScroll = await page.locator('.rk-player-stats').evaluate(panel=>{
-        const chips = [...panel.querySelectorAll('.rk-stat-chip')];
-        const oneRow = chips.every(chip => chip.offsetTop === chips[0].offsetTop);
-        panel.scrollLeft = panel.scrollWidth;
-        const canReachLast = panel.scrollLeft > 0 && chips.at(-1).getBoundingClientRect().right <= panel.getBoundingClientRect().right + 1;
-        panel.scrollLeft = 0;
-        return chips.length === 6 && oneRow && canReachLast;
-      });
-      assert.ok(statsScroll,'all six cards are reachable in a single scrollable row');
+      assert.deepEqual(await page.locator('.app-footer button').allTextContents(),['Fishing','Leaders','Catalog','Club','Shop']);
+      assert.equal(await page.locator('.rk-setup button').count(),3);
+      assert.ok(await page.locator('.rk-setup').evaluate(el=>el.scrollWidth===el.clientWidth),'setup fits without scrolling');
       for(const [picker, chip, expected] of [
-        ['bait',/Baits.*Fixture Worm/i,['Fixture Worm','Fixture Maggot','Empty bait']],
+        ['bait',/Bait.*Fixture Worm/i,['Fixture Worm','Fixture Maggot','Empty bait']],
         ['rod',/Rod.*Test rod/i,['Test rod','Locked rod','Reserve rod']]
       ]){
         const opener = page.getByRole('button',{name:chip});
         const list = page.locator(`[data-tackle-picker="${picker}"]`);
-        const close = list.locator('..').getByRole('button',{name:'✕'});
+        const close = page.locator('dialog[open] [aria-label]').first();
         await opener.click();
         const cards = await list.locator(':scope > *').allTextContents();
         assert.equal(cards.length,expected.length);
@@ -179,7 +177,7 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
         await opener.click();
         assert.equal(await list.evaluate(node=>node.scrollTop),0,'reopening shows the current tackle at the top');
         await close.click();
-        await list.evaluate(node=>{node.style.maxHeight='';});
+        await list.waitFor({state:'detached'});
       }
       if(mini){
         const bobber=page.locator(stage).locator('img[alt="bobber"]');
@@ -254,27 +252,27 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
         assert.ok(upper[1]>size*0.28 && upper[1]<size*0.46 && lower[1]>size*0.54 && lower[1]<size*0.72,'both line segments overlap the visible body');
       };
       assertCentered(measure);
-      const ru=page.getByRole('button',{name:/RU$/});
-      const ruBefore=(await ru.boundingBox()).y;
+      const nickname=page.locator('.rk-nickname');
+      const nameTop=(await nickname.boundingBox()).y;
       if(mini){
         const toggle=page.getByRole('button',{name:/Auto cast/i});
         const toggleBox=await toggle.boundingBox();
         const navBox=await page.locator('nav.app-footer').boundingBox();
         const stageBox=await page.locator(stage).boundingBox();
         assert.ok(toggleBox.y+toggleBox.height<navBox.y,'auto-cast is above the footer on a narrow Mini App');
-        assert.ok(Math.abs(stageBox.height+stageBox.y-(toggleBox.height+toggleBox.y)-12)<2,'auto-cast remains at the bottom');
-        assert.ok(Math.abs(stageBox.width+stageBox.x-(toggleBox.width+toggleBox.x)-12)<2,'auto-cast remains at the right');
-        assert.ok(ruBefore>=81,'language is below native Telegram controls and device safe area');
+        assert.ok(Math.abs(stageBox.height+stageBox.y-(toggleBox.height+toggleBox.y)-16)<2,'auto-cast remains at the bottom');
+        assert.ok(Math.abs(stageBox.width+stageBox.x-(toggleBox.width+toggleBox.x)-14)<2,'auto-cast remains at the right');
+        assert.ok(nameTop>=81,'nickname is below native Telegram controls and device safe area');
         await page.evaluate(()=>{
           window.Telegram.WebApp.contentSafeAreaInset.top+=10;
           window.fixtureTgHandlers.contentSafeAreaChanged();
         });
-        assert.ok((await ru.boundingBox()).y>=ruBefore+9,'safe-area changes reposition the header');
+        assert.ok((await nickname.boundingBox()).y>=nameTop+9,'safe-area changes reposition the header');
         const after=await toggle.boundingBox();
         assert.ok(after.y+after.height<navBox.y,'a changing safe area must not hide the bottom control');
         assert.equal(await page.evaluate(()=>window.fixtureFullscreenCalls),1,'do not request fullscreen during resize');
       }else{
-        assert.ok(ruBefore<25,'browser must not reserve Telegram toolbar space');
+        assert.ok(nameTop<25,'browser must not reserve Telegram toolbar space');
       }
       console.log((mini?'Mini App safe area and toggle':'Browser header and fishing geometry')+': RIV layout regression passed');
     }
@@ -302,6 +300,13 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
     if(empty){
       const started=Date.now();
       assert.ok(!('autoCast' in (await startSeen).postDataJSON()),'the toggle stays local');
+      for(const [name,label] of [['Keepnet','Medium 1'],['Workshop','Recipe']]){
+        await page.getByRole('button',{name,exact:true}).click();
+        await page.locator('dialog[open]').getByText(label,{exact:true}).waitFor();
+        await page.keyboard.press('Escape');
+        assert.ok(await page.locator('.rk-setup button').first().isDisabled(),'the cast is still running');
+        assert.equal(startBodies.length,1);
+      }
       const message=page.getByText('No bites this time',{exact:true});
       await message.waitFor({timeout:35000});
       assert.ok(Date.now()-started>=29950,'no early message');
@@ -321,7 +326,7 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
     }
     assert.equal(count('schuka'),0,'must not preload before start-cast response');
     if(switchBait) {
-      await page.getByRole('button',{name:/Baits.*Fixture Worm.*\(0\)/i}).waitFor();
+      await page.getByRole('button',{name:/Bait.*Fixture Worm.*\(0\)/i}).waitFor();
       if(autoCastToggle){
         await page.waitForFunction(()=>{
           const button = [...document.querySelectorAll('button[aria-pressed]')]
@@ -395,7 +400,7 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
     }
     await page.waitForFunction(()=>document.body.innerText.includes('104'));
     assert.equal(await ripple.count(),0,'the rings disappear after reeling');
-    if(switchBait) await page.getByRole('button',{name:/Baits.*Fixture Maggot/i}).waitFor();
+    if(switchBait) await page.getByRole('button',{name:/Bait.*Fixture Maggot/i}).waitFor();
     assert.equal(cast?.success,true,'fixture confirmed the catch after a successful tap');
     if(layoutCheck){
       const cues = await page.evaluate(()=>window.cueStarts);
@@ -427,7 +432,7 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
       const startsBefore = requests.filter(r=>['/api/start-cast','/api/fishing/v2/start'].includes(r.path)).length;
       if(!switchBait){
         assert.equal(await autoCastToggle.getAttribute('aria-pressed'),'true','same active lure leaves auto-cast on');
-        await page.getByRole('button',{name:/Baits.*Fixture Worm/i}).click();
+        await page.getByRole('button',{name:/Bait.*Fixture Worm/i}).click();
         await page.getByRole('button',{name:/Fixture Maggot/i}).click();
         await page.locator('button[aria-pressed="false"]').filter({hasText:'Auto cast'}).waitFor();
       }
@@ -435,7 +440,7 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
       const startsAfter = requests.filter(r=>['/api/start-cast','/api/fishing/v2/start'].includes(r.path)).length;
       assert.equal(startsAfter,startsBefore,'no automatic cast after lure replacement or while changing it');
       releaseBait();
-      await page.getByRole('button',{name:/Baits.*Fixture Maggot/i}).waitFor();
+      await page.getByRole('button',{name:/Bait.*Fixture Maggot/i}).waitFor();
       await autoCastToggle.dispatchEvent('click');
       await page.waitForFunction(()=>{
         const button = [...document.querySelectorAll('button[aria-pressed]')]
@@ -447,7 +452,7 @@ async function scenario(browser, mini, switchBait, recoveryMode=0, hookLoss=0, s
       return;
     }
     const onOpen=boards.map(p=>page.waitForResponse(r=>new URL(r.url()).pathname===p));
-    await page.getByRole('button',{name:/^Tournaments$/}).click();
+    await page.getByRole('button',{name:/^Leaders$/}).click();
     await Promise.all(onOpen);
     assert.equal(requests.filter(r=>boards.includes(r.path)).length,2,'load each board once on entry');
     if(layoutCheck){
@@ -531,7 +536,7 @@ async function resetInterruptedCast(browser, reload, planned=false) {
     await page.mouse.move(box.x+box.width*0.56,box.y+box.height*0.36,{steps:7});
     await page.mouse.up();
     await started;
-    await page.getByRole('button',{name:/Baits.*\(29\)/i}).waitFor();
+    await page.getByRole('button',{name:/Bait.*\(29\)/i}).waitFor();
   };
   try{
     let page = await openPage();
@@ -550,10 +555,10 @@ async function resetInterruptedCast(browser, reload, planned=false) {
       console.log('Reload: recovered the remaining wait once without a refund or a second cast');
       return;
     }
-    await page.getByRole('button',{name:/Baits.*Fixture Worm.*\(30\)/i}).click();
+    await page.getByRole('button',{name:/Bait.*Fixture Worm.*\(30\)/i}).click();
     assert.equal(await page.getByRole('button',{name:'Reset cast'}).count(),0);
     await page.getByRole('button',{name:/Fixture Maggot/i}).click();
-    await page.getByRole('button',{name:/Baits.*Fixture Maggot/i}).waitFor();
+    await page.getByRole('button',{name:/Bait.*Fixture Maggot/i}).waitFor();
     await page.keyboard.press('Escape');
     await cast(page);
     assert.equal(resets,1);
@@ -643,10 +648,14 @@ async function bookFlow(browser,mini,legacy=false){
     if(p==='/app/config.js') return route.fulfill({contentType:'application/javascript',body:'window.APP_CONFIG={devMode:false};'});
     if(p==='/api/browser/session') return json({authenticated:true,csrfToken:'fixture-only',profile});
     if(p==='/api/auth/telegram'||p==='/api/me') return json(profile);
-    if(p==='/api/achievements') return json([{code:'simple_fisher',name:'Simple Fisher',levelIndex:1,progress:5,target:5,claimable:true}]);
+    if(p==='/api/achievements') return json([
+      {code:'epic_fisher',name:'In progress',levelIndex:1,progress:1,target:5,claimable:false},
+      {code:'simple_fisher',name:'Simple Fisher',levelIndex:1,progress:5,target:5,claimable:true}]);
     if(p==='/api/achievements/simple_fisher/claim') return json({code:'simple_fisher',rewards:[
       {pack:'fresh_topup_s',qty:2,displayName:'Freshwater refill'},
       {pack:'hidden_reward',qty:1}]});
+    if(boards.includes(p)) return route.fulfill({status:204});
+    if(p==='/api/stats/catch') return json({totalWeight:3,totalCount:4,byRarity:[{rarity:'common',weight:3,count:4}]});
     if(p==='/api/guide') return json({locations:[{id:1,name:'Pond',fish:[],lures:[]}],fish:[],lures:[],rods:[]});
     if(p==='/api/guide/event-locations') return json({locations:[
       {id:2,name:'Island',isEvent:true,isPastEvent:false,fish:[],lures:[]},
@@ -691,11 +700,19 @@ async function bookFlow(browser,mini,legacy=false){
     return full.startsWith(root+path.sep)&&existsSync(full)?route.fulfill({path:full}):route.fulfill({status:404});
   });
   try{
+    page.on('pageerror',err=>console.error(err.message));
     page.setDefaultTimeout(6500);
     await page.goto(origin+'/app');
     assert.equal(await page.evaluate(()=>window.RK_BROWSER_MODE),!mini);
+    await page.locator('.rk-nickname').click();
+    await page.getByRole('button',{name:'Statistics'}).click();
+    await page.locator('dialog[open]').getByText('4 fish').waitFor();
+    await page.keyboard.press('Escape');
+    await page.locator('.app-header .rk-balance').last().click();
+    await page.getByRole('heading',{name:'Shop'}).waitFor();
+    await page.locator('.app-footer button').first().click();
     if(legacy){
-      await page.locator('.app-footer button').nth(3).click();
+      await page.getByRole('button',{name:'Catalog',exact:true}).click();
       await page.getByText('Island',{exact:true}).waitFor();
       assert.equal(await page.getByText('Old Bay',{exact:true}).count(),0);
       await page.getByRole('button',{name:'Past events'}).click();
@@ -706,33 +723,38 @@ async function bookFlow(browser,mini,legacy=false){
       console.log(mini?'Mini App':'Browser','legacy guide waters OK');
       return;
     }
-    await page.getByRole('button',{name:/Baits.*Fixture Worm/i}).click();
+    await page.getByRole('button',{name:/Bait.*Fixture Worm/i}).click();
     const el=page.locator('dialog[open]');
     await el.getByText('🔴 Worm ×30 ✓').waitFor();
     assert.deepEqual(pages,['pick']);
     assert.equal(await el.locator('[aria-pressed] img').count(),2);
     const drawer = el.locator('[data-game-drawer]');
     const bounds=await drawer.boundingBox();
-    assert.ok(Math.abs(bounds.width-360*0.88)<1 && Math.abs(bounds.x+bounds.width-360)<1);
+    assert.ok(Math.abs(bounds.width-360)<1 && Math.abs(bounds.y+bounds.height-740)<1);
+    const assertSheet=async ()=>{
+      const rect=await drawer.boundingBox();
+      assert.ok(rect.width===bounds.width && Math.abs(rect.y+rect.height-740)<1);
+    };
     assert.equal(await page.locator('.app-content').evaluate(n=>getComputedStyle(n).overflow),'hidden');
     assert.equal(await el.getByRole('button').count(),4);
     assert.match(await drawer.locator('[data-fishing-book] button').first().innerText(),/^Workshop/);
     await el.getByText('🟢 Maggot ×30').click();
-    await page.getByRole('button',{name:/Baits.*Fixture Maggot/i}).waitFor();
-    for(const stat of ['Total','Today']){
-      await page.locator('.rk-stat-chip').filter({hasText:stat}).click();
-      await el.getByText('Medium 1').waitFor();
-      assert.deepEqual(await drawer.boundingBox(),bounds);
-      assert.equal(await el.locator('[data-drawer-scroll]').evaluate(n=>getComputedStyle(n).overscrollBehaviorY),'contain');
-      assert.equal(await el.getByText('Freshwater · Predator').count(),1);
-      assert.equal(await el.getByRole('searchbox').count(),0);
-      await page.keyboard.press('Escape');
-    }
-    await page.getByRole('button',{name:/Location.*Pond/i}).first().click();
-    assert.deepEqual(await drawer.boundingBox(),bounds);
+    await page.getByRole('button',{name:/Bait.*Fixture Maggot/i}).waitFor();
+    await page.getByRole('button',{name:'Workshop',exact:true}).click();
+    await el.getByText('Maggot',{exact:true}).waitFor();
     await page.keyboard.press('Escape');
-    assert.equal(await page.getByRole('button',{name:'Workshop'}).count(),0);
-    await page.getByRole('button',{name:/Baits.*Fixture Maggot/i}).click();
+    await page.getByRole('button',{name:'Keepnet',exact:true}).click();
+    await el.getByText('Medium 1').waitFor();
+    await assertSheet();
+    assert.equal(await el.locator('[data-drawer-scroll]').evaluate(n=>getComputedStyle(n).overscrollBehaviorY),'contain');
+    assert.equal(await el.getByText('Freshwater · Predator').count(),1);
+    assert.equal(await el.getByRole('searchbox').count(),0);
+    await page.keyboard.press('Escape');
+    await page.getByRole('button',{name:/Water.*Pond/i}).first().click();
+    await assertSheet();
+    await page.keyboard.press('Escape');
+    assert.equal(await page.getByRole('button',{name:'Workshop'}).count(),1);
+    await page.getByRole('button',{name:/Bait.*Fixture Maggot/i}).click();
     await el.getByText('No baits left').waitFor();
     const sameDrawer=await drawer.elementHandle();
     await el.getByRole('button',{name:'Workshop'}).click();
@@ -754,18 +776,18 @@ async function bookFlow(browser,mini,legacy=false){
     assert.equal(await el.getAttribute('aria-label'),'Baits');
     assert.ok(await sameDrawer.evaluate(node=>node.isConnected));
     await page.keyboard.press('Escape');
-    await page.locator('.app-footer button').nth(3).click();
+    await page.getByRole('button',{name:'Catalog',exact:true}).click();
     const guide=page.locator('[data-fishing-book]');
     await guide.getByText('Corn',{exact:true}).waitFor();
     assert.equal(await guide.getByRole('heading',{name:'Baits'}).count(),0);
-    assert.equal(await guide.locator('.glass').getByText(/Basic|Crafted/).count(),2);
+    assert.equal(await guide.locator('.rk-line').getByText(/Basic|Crafted/).count(),2);
     assert.equal(await guide.getByText('Carp in still water').count(),0);
     await guide.getByText('Corn',{exact:true}).click();
     await guide.getByText('🔴 Ocean').waitFor();
     const waitForBaitArt=()=>page.waitForFunction(()=>document.querySelector('[data-fishing-book] section.glass img')?.naturalWidth>1);
     await waitForBaitArt();
-    assert.deepEqual(await guide.locator('.glass button').filter({hasText:/🟢|🟡|🔴/}).allTextContents(),
-      ['🟢 Pond›','🟡 Lake›','🔴 Ocean›']);
+    assert.deepEqual(await guide.locator('.rk-line button').filter({hasText:/🟢|🟡|🔴/}).allTextContents(),
+      ['🟢 Pond','🟡 Lake','🔴 Ocean']);
     assert.equal(await guide.getByRole('searchbox').count(),0);
     await guide.getByRole('button',{name:'Rods',exact:true}).click();
     await guide.getByText('Test rod').waitFor();
@@ -803,7 +825,7 @@ async function bookFlow(browser,mini,legacy=false){
       await page.locator('.app-footer button').first().click();
       await page.reload();
       await page.locator(stage).waitFor();
-      await page.locator('.app-footer button').nth(3).click();
+      await page.getByRole('button',{name:'Catalog',exact:true}).click();
       await guide.getByText('Corn',{exact:true}).waitFor();
     }
     await guide.getByRole('button',{name:'Waters',exact:true}).click();
@@ -817,17 +839,23 @@ async function bookFlow(browser,mini,legacy=false){
     await guide.getByRole('button',{name:/Back/}).click();
     await guide.getByText('Old Bay',{exact:true}).waitFor();
     await guide.getByRole('button',{name:'Current',exact:true}).click();
-    await guide.locator('.glass').getByText('Pond',{exact:true}).click();
-    await guide.locator('.glass').getByText('🟡 Corn').waitFor();
-    assert.equal(await guide.locator('.glass img').count(),1);
+    await guide.locator('.rk-line').getByText('Pond',{exact:true}).click();
+    await guide.locator('.rk-line').getByText('🟡 Corn').waitFor();
+    assert.equal(await guide.locator('.rk-line img').count(),1);
     assert.equal(await guide.getByRole('heading',{name:'Pond'}).count(),1);
     assert.equal(await guide.getByRole('searchbox').count(),0);
     await guide.getByText('🟡 Corn').click();
-    await guide.locator('.glass').getByText('🟢 Pond').waitFor();
+    await guide.locator('.rk-line').getByText('🟢 Pond').waitFor();
     await waitForBaitArt();
     assert.equal(await guide.getByText(/Workshop|Keepnet/).count(),0);
-    await guide.getByRole('button',{name:/Achievements/}).click();
-    await guide.getByRole('button',{name:'Claim reward'}).click();
+    await page.getByRole('button',{name:'Leaders',exact:true}).click();
+    const leaders=page.locator('.rk-leader-tabs');
+    assert.deepEqual(await leaders.locator('button').allTextContents(),['Tournaments','Ratings','Achievements']);
+    for(const label of ['Tournaments','Ratings','Achievements']){
+      await leaders.getByRole('button',{name:label,exact:true}).click();
+      assert.equal(await page.getByRole('heading',{name:/^(Leaders|Tournaments|Ratings|Achievements)$/}).count(),0);
+    }
+    await page.locator('.rk-achievement').first().getByRole('button',{name:'Claim reward'}).click();
     await page.getByText('Freshwater refill x2',{exact:true}).waitFor();
     await page.getByText('Reward pack',{exact:true}).waitFor();
     assert.equal(await page.getByText(/fresh_topup_s|hidden_reward/).count(),0);
@@ -840,6 +868,15 @@ async function bookFlow(browser,mini,legacy=false){
   const executablePath=process.env.RIV_CHROME;
   const browser=await chromium.launch({headless:true,executablePath});
   try {
+    if(process.env.RIV_CAST_UI_ONLY){
+      await Promise.all([
+        scenario(browser,true,false,0,0,0,true,0,true),
+        scenario(browser,false,true,0,0,0,true,0,true),
+        scenario(browser,false,false),
+        scenario(browser,true,true,0,0,0,false,9/19),
+      ]);
+      return;
+    }
     if(process.env.RIV_SOUNDS_ONLY){
       await scenario(browser,false,false);
       await scenario(browser,true,true,0,0,0,false,9/19);
