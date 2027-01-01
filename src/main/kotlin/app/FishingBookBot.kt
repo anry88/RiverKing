@@ -98,6 +98,13 @@ internal class FishingBookBot(private val bot: TelegramBot, private val fishing:
                 link(if (waterFish) "✓ $fish" else fish, v.copy(page = "$base.fish", offset = 0)),
             ))
         }
+        if (v.page == "waters") {
+            val selected = data.filters.firstOrNull { it.group == v.group } ?: data.filters.first()
+            v = v.copy(group = selected.group)
+            keyboard.add(data.filters.map { filter ->
+                link(if (filter == selected) "✓ ${filter.label}" else filter.label, v.copy(group = filter.group))
+            })
+        }
         val rows = if (v.page in listOf("fish", "baits", "waters", "work")) data.rows.filter { row ->
             (!v.eventsOnly || row.eventWaters.isNotEmpty()) && (v.group.isBlank() || row.group == v.group) &&
                 (listOf(row.label, row.detail, row.group) + row.eventWaters).any { it.contains(v.search, ignoreCase = true) }
@@ -141,7 +148,10 @@ internal class FishingBookBot(private val bot: TelegramBot, private val fishing:
             v.page == "waters" -> {
                 if (rows.isNotEmpty()) text.appendLine(t("Выберите водоём, чтобы посмотреть приманки и рыб.",
                     "Choose a fishing spot to see its baits and fish."))
-                choices()
+                keyboard.addAll(visible.map { row ->
+                    val label = if (row.detail.isBlank()) row.label else "⭐ ${row.label}"
+                    link(label, View(requireNotNull(row.target), back = v))
+                }.chunked(2))
             }
             v.page == "baits" -> {
                 visible.forEachIndexed { i, row ->

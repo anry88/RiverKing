@@ -9,6 +9,19 @@ import org.junit.Test
 class FishingBookContractTest {
     private val json = Json { ignoreUnknownKeys = true }
 
+    @Test fun watersUseServerStatusAndStillReadOlderResponses() {
+        val page = json.decodeFromString<BookPage>("""{"title":"Водоёмы","intro":"",
+            "filters":[{"group":"Текущие","label":"Текущие"},{"group":"Архив событий","label":"Архив событий"}],
+            "rows":[{"label":"Пруд","group":"Текущие"},{"label":"Залив","group":"Текущие","detail":"Событие"},
+                {"label":"Остров","group":"Архив событий"}]}""")
+        assertEquals(listOf("Пруд", "Залив"), page.rows.filter { it.group == page.filters.first().group }.map { it.label })
+        val event = json.decodeFromString<GuideLocationDto>("""{"id":1,"name":"Bay","fish":[],"lures":[],
+            "isEvent":true,"endTime":1,"isPastEvent":false}""")
+        assertFalse(event.inArchive())
+        assertTrue(event.copy(isPastEvent = true).inArchive())
+        assertTrue(event.copy(isPastEvent = null).inArchive())
+    }
+
     @Test fun legacyProfilesAndCastsKeepTheirOriginalContract() {
         assertFalse(json.decodeFromString<MeCapabilitiesDto>("{}").serverBites)
         val start = DurableStartRequestDto("test", 1L)

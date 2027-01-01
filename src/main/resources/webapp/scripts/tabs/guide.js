@@ -60,13 +60,13 @@ function LegacyGuide({
       .finally(()=> setEventLocationsLoading(false));
   },[eventLocationOffset, eventLocationsHasMore, eventLocationsLoading, me.language]);
   React.useEffect(()=>{
-    if(section==='locations' && locationKind==='special' && eventLocations.length===0 && eventLocationsHasMore && !eventLocationsLoading){
+    if(data && section==='locations' && eventLocations.length===0 && eventLocationsHasMore && !eventLocationsLoading && !eventLocationsError){
       loadEventLocations(true);
     }
-  },[section, locationKind, eventLocations.length, eventLocationsHasMore, eventLocationsLoading, loadEventLocations]);
+  },[data, section, eventLocations.length, eventLocationsHasMore, eventLocationsLoading, eventLocationsError, loadEventLocations]);
   React.useEffect(()=>{
     if(section!=='locations' || locationKind!=='special') return undefined;
-    if(!eventLocationsHasMore || eventLocationsLoading) return undefined;
+    if(!eventLocationsHasMore || eventLocationsLoading || eventLocationsError || !eventLocations.length) return undefined;
     const node = eventLocationsSentinelRef.current;
     if(!node) return undefined;
     if(typeof IntersectionObserver === 'undefined') return undefined;
@@ -75,7 +75,7 @@ function LegacyGuide({
     },{rootMargin:'180px'});
     observer.observe(node);
     return ()=>observer.disconnect();
-  },[section, locationKind, eventLocationsHasMore, eventLocationsLoading, loadEventLocations, eventLocations.length]);
+  },[section, locationKind, eventLocationsHasMore, eventLocationsLoading, eventLocationsError, loadEventLocations, eventLocations.length]);
   React.useEffect(()=>{
     setFishRarityFilter('all');
   },[data?.fish, me.language]);
@@ -113,6 +113,10 @@ function LegacyGuide({
   },[data?.fish, fishRarityFilter]);
   if(error) return <div className="mt-6 text-center opacity-70">{error}</div>;
   if(!data) return <div className="mt-6 text-center opacity-70">{t('loading')}</div>;
+  const isPast=loc=>loc.isPastEvent ?? (loc.endTime*1000<=Date.now());
+  const locations=locationKind==='regular'
+    ? [...data.locations, ...eventLocations.filter(loc=>!isPast(loc))]
+    : eventLocations.filter(isPast);
   return (
     <div className="mt-4 pb-safe">
       <div className="glass rounded-2xl p-3 shadow-lg mb-4">
@@ -135,11 +139,11 @@ function LegacyGuide({
             value={locationKind}
             onChange={setLocationKind}
             items={[
-              {value:'regular', label:t('regular')},
-              {value:'special', label:t('special')},
+              {value:'regular', label:me.language==='ru'?'Текущие':'Current'},
+              {value:'special', label:me.language==='ru'?'Архив событий':'Past events'},
             ]}
           />
-          {(locationKind==='regular' ? data.locations : eventLocations).map(loc=>{
+          {locations.map(loc=>{
             const myLoc = me.locations.find(l=>l.id===loc.id) || {};
             const isEvent = loc.isEvent === true || locationKind==='special';
             const unlocked = isEvent || myLoc.unlocked;
@@ -201,10 +205,12 @@ function LegacyGuide({
           {locationKind==='special' && eventLocationsLoading && (
             <div className="text-center opacity-70 py-3">{t('loading')}</div>
           )}
-          {locationKind==='special' && eventLocationsError && !eventLocationsLoading && (
-            <div className="text-center text-red-300 py-3">{eventLocationsError}</div>
+          {eventLocationsError && !eventLocationsLoading && (
+            <button className="w-full text-red-300 py-3" onClick={()=>loadEventLocations(false)}>
+              {eventLocationsError} · {me.language==='ru'?'Повторить':'Retry'}
+            </button>
           )}
-          {locationKind==='special' && !eventLocationsLoading && !eventLocationsError && eventLocations.length===0 && (
+          {locationKind==='special' && !eventLocationsLoading && !eventLocationsError && !eventLocationsHasMore && locations.length===0 && (
             <div className="text-center opacity-70 py-3">{t('eventsEmpty')}</div>
           )}
           {locationKind==='special' && eventLocationsHasMore && (

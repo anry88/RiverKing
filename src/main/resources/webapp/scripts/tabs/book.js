@@ -125,7 +125,8 @@ function FishingBook({me, initial='baits', onSelect, onClose, onRefresh, achieve
   const groups=[...new Set((page?.rows||[]).map(row=>row.group).filter(Boolean))];
   const filters=page?.filters?.length ? page.filters : groups.map(group=>({group,label:group}));
   const rows=page?.rows||[];
-  const matches=!searchable ? rows : rows.filter(r=>(!group || group===r.group) &&
+  const waterGroup=key==='waters' && filters.length ? (filters.find(f=>f.group===group) || filters[0]).group : null;
+  const matches=waterGroup ? rows.filter(r=>r.group===waterGroup) : !searchable ? rows : rows.filter(r=>(!group || group===r.group) &&
     (!caughtOnly || (me.caughtFishIds||[]).includes(Number(r.target?.slice(2)))) &&
     [r.label,r.detail,r.group].join(' ').toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
   const pending=operation.current!=null;
@@ -171,6 +172,8 @@ function FishingBook({me, initial='baits', onSelect, onClose, onRefresh, achieve
           </section>
           <h3 className="font-semibold">{tr('Водоёмы','Waters')}</h3>
         </>}
+        {waterGroup && <SegmentedControl value={waterGroup} onChange={setGroup}
+          items={filters.map(f=>({value:f.group,label:f.label}))}/>}
         {waterKey && <>
           <h2 className="text-lg font-semibold">{page.title}</h2>
           <div className="grid grid-cols-2 gap-1 bg-black/20 rounded-2xl p-1" role="group" aria-label={page.title}>
@@ -228,7 +231,7 @@ function FishingBook({me, initial='baits', onSelect, onClose, onRefresh, achieve
                   onClick={r.target?()=>navigate([...stack,r.target]):undefined}>
                   {art && <AssetImage src={art} artSize="thumb" alt="" loading="lazy" className="w-14 h-14 shrink-0 object-contain"/>}
                   <span className="flex-1 min-w-0 break-words">
-                    {!fishCard && r.group && <span className={'block text-xs '+tone}>{r.group}</span>}
+                    {!fishCard && !waterGroup && r.group && <span className={'block text-xs '+tone}>{r.group}</span>}
                     <strong className="block my-1">{r.label}</strong>
                     {key!=='baits' && r.detail && <span className={'block whitespace-pre-line '+tone}>{r.detail}</span>}
                   </span>

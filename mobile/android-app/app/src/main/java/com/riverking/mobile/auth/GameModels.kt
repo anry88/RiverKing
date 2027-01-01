@@ -346,6 +346,7 @@ data class GuideLocationDto(
     val isEvent: Boolean = false,
     val startTime: Long? = null,
     val endTime: Long? = null,
+    val isPastEvent: Boolean? = null,
 )
 
 @Serializable

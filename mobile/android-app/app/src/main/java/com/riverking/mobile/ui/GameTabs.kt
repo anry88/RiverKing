@@ -224,8 +224,8 @@ private enum class CatalogSection {
 }
 
 private enum class LocationCatalogKind {
-    REGULAR,
-    EVENT,
+    CURRENT,
+    PAST,
 }
 
 private enum class GearSection {
@@ -2253,21 +2253,13 @@ private fun CatalogScreen(
         return
     }
     var section by rememberSaveable { mutableStateOf(CatalogSection.LOCATIONS) }
-    var locationKind by rememberSaveable { mutableStateOf(LocationCatalogKind.REGULAR) }
+    var locationKind by rememberSaveable { mutableStateOf(LocationCatalogKind.CURRENT) }
     var gearSection by rememberSaveable { mutableStateOf(GearSection.RODS) }
     var rarityFilter by rememberSaveable { mutableStateOf("all") }
     var showCaughtOnly by rememberSaveable { mutableStateOf(false) }
 
-    LaunchedEffect(section, locationKind, guide.eventLocations.size, guide.eventLocationsHasMore, guide.eventLocationsLoading) {
-        if (
-            section == CatalogSection.LOCATIONS &&
-            locationKind == LocationCatalogKind.EVENT &&
-            guide.eventLocations.isEmpty() &&
-            guide.eventLocationsHasMore &&
-            !guide.eventLocationsLoading
-        ) {
-            onLoadEventGuideLocations(true)
-        }
+    LaunchedEffect(section, guide.loaded, me.language) {
+        if (section == CatalogSection.LOCATIONS && guide.loaded) onLoadEventGuideLocations(true)
     }
 
     Column(modifier = modifier.fillMaxSize()) {
@@ -2321,14 +2313,14 @@ private fun CatalogScreen(
                         onSelect = { locationKind = it },
                         accentFor = {
                             when (it) {
-                                LocationCatalogKind.REGULAR -> RiverTide
-                                LocationCatalogKind.EVENT -> RiverAmber
+                                LocationCatalogKind.CURRENT -> RiverTide
+                                LocationCatalogKind.PAST -> RiverAmber
                             }
                         },
                         labelFor = {
                             when (it) {
-                                LocationCatalogKind.REGULAR -> regularTournamentsLabel(strings)
-                                LocationCatalogKind.EVENT -> eventLocationsLabel(strings)
+                                LocationCatalogKind.CURRENT -> if (me.language == "ru") "Текущие" else "Current"
+                                LocationCatalogKind.PAST -> eventLocationsLabel(strings)
                             }
                         },
                     )
@@ -2402,12 +2394,12 @@ private fun CatalogLocationsScreen(
     ) {
         item {
             val locations = when (locationKind) {
-                LocationCatalogKind.REGULAR -> guide.guide?.locations.orEmpty()
-                LocationCatalogKind.EVENT -> guide.eventLocations
+                LocationCatalogKind.CURRENT -> guide.guide?.locations.orEmpty() + guide.eventLocations.filterNot { it.inArchive() }
+                LocationCatalogKind.PAST -> guide.eventLocations.filter { it.inArchive() }
             }
-            SectionCard(if (locationKind == LocationCatalogKind.EVENT) eventLocationsLabel(strings) else strings.guideWaters) {
+            SectionCard(if (locationKind == LocationCatalogKind.PAST) eventLocationsLabel(strings) else strings.guideWaters) {
                 if (locations.isEmpty()) {
-                    if (locationKind == LocationCatalogKind.EVENT && guide.eventLocationsLoading) {
+                    if (locationKind == LocationCatalogKind.PAST && guide.eventLocationsLoading) {
                         LoadingStatePanel(strings.loading)
                     } else {
                         EmptyStatePanel(strings.noData)
@@ -2423,7 +2415,7 @@ private fun CatalogLocationsScreen(
                 }
             }
         }
-        if (locationKind == LocationCatalogKind.EVENT && guide.eventLocationsHasMore && guide.eventLocations.isNotEmpty()) {
+        if (locationKind == LocationCatalogKind.PAST && guide.eventLocationsHasMore && guide.eventLocations.isNotEmpty()) {
             item(key = "event-location-loader") {
                 LaunchedEffect(guide.eventLocations.size, guide.eventLocationsLoading) {
                     if (!guide.eventLocationsLoading) onLoadMoreEventGuideLocations()
@@ -8331,8 +8323,11 @@ private fun clubMemberTotalCountLabel(strings: RiverStrings): String =
 private fun clubMemberTopFishLabel(strings: RiverStrings): String =
     if (strings.login == "Логин") "Топ рыбы" else "Top fish"
 
+internal fun GuideLocationDto.inArchive(): Boolean =
+    isPastEvent ?: (endTime != null && endTime <= System.currentTimeMillis() / 1000)
+
 private fun eventLocationsLabel(strings: RiverStrings): String =
-    if (strings.login == "Логин") "Ивентовые" else "Events"
+    if (strings.login == "Логин") "Архив событий" else "Past events"
 
 private fun specialEventLocationLabel(strings: RiverStrings): String =
     if (strings.login == "Логин") "Событие" else "Event"

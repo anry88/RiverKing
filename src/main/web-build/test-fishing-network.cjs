@@ -630,9 +630,9 @@ async function reloadPendingFinish(browser, phase, reopen = false) {
   } finally { await ctx.close(); }
 }
 
-async function bookFlow(browser,mini){
+async function bookFlow(browser,mini,legacy=false){
   const page=await browser.newPage({viewport:{width:360,height:740}});
-  const profile={...profileBase,capabilities:{...profileBase.capabilities,serverBites:true}};
+  const profile={...profileBase,capabilities:{...profileBase.capabilities,serverBites:!legacy}};
   const purchases=[], pages=[];
   await page.route('**/*',async route=>{
     const url=new URL(route.request().url()), p=url.pathname;
@@ -647,6 +647,10 @@ async function bookFlow(browser,mini){
     if(p==='/api/achievements/simple_fisher/claim') return json({code:'simple_fisher',rewards:[
       {pack:'fresh_topup_s',qty:2,displayName:'Freshwater refill'},
       {pack:'hidden_reward',qty:1}]});
+    if(p==='/api/guide') return json({locations:[{id:1,name:'Pond',fish:[],lures:[]}],fish:[],lures:[],rods:[]});
+    if(p==='/api/guide/event-locations') return json({locations:[
+      {id:2,name:'Island',isEvent:true,isPastEvent:false,fish:[],lures:[]},
+      {id:3,name:'Old Bay',isEvent:true,isPastEvent:true,fish:[],lures:[]}],hasMore:false});
     if(p==='/api/fishing/book'){
       const key=url.searchParams.get('page'), batches=Number(url.searchParams.get('batches'));
       pages.push(key);
@@ -669,7 +673,10 @@ async function bookFlow(browser,mini){
         {label:'Live bait',target:'b.live',group:'Best baits'},
         {label:'Eel strips',target:'b.eel',group:'Best baits'},
         {label:'Pond',target:'w.1',group:'Waters'}]});
-      if(key==='waters') return json({title:'Waters',rows:[{label:'Pond',target:'w.1'}]});
+      if(key==='waters') return json({title:'Waters',filters:['Current','Past events'].map(group=>({group,label:group})),
+        rows:[{label:'Pond',target:'w.1',group:'Current'},{label:'Island',target:'w.2',group:'Current',detail:'Event'},
+          {label:'Old Bay',target:'w.3',group:'Past events'}]});
+      if(key==='w.3') return json({title:'Old Bay',rows:[]});
       if(key==='w.1') return json({title:'Pond',rows:[{label:'🟡 Corn',target:'b.sweet_corn',image:'baits/sweet_corn'}]});
       if(key==='work') return json({title:'Workshop',rows:[{label:'Maggot',target:'r.2',group:'Ready'}]});
       if(key==='r.2') return json({title:'Maggot',rows:[],quote:{version:1,lureId:2,batches,quantity:batches*5,availableBatches:3}});
@@ -687,6 +694,18 @@ async function bookFlow(browser,mini){
     page.setDefaultTimeout(6500);
     await page.goto(origin+'/app');
     assert.equal(await page.evaluate(()=>window.RK_BROWSER_MODE),!mini);
+    if(legacy){
+      await page.locator('.app-footer button').nth(3).click();
+      await page.getByText('Island',{exact:true}).waitFor();
+      assert.equal(await page.getByText('Old Bay',{exact:true}).count(),0);
+      await page.getByRole('button',{name:'Past events'}).click();
+      await page.getByText('Old Bay',{exact:true}).waitFor();
+      assert.equal(await page.getByText('Island',{exact:true}).count(),0);
+      await page.getByRole('button',{name:'Current',exact:true,disabled:false}).click();
+      await page.getByText('Island',{exact:true}).waitFor();
+      console.log(mini?'Mini App':'Browser','legacy guide waters OK');
+      return;
+    }
     await page.getByRole('button',{name:/Baits.*Fixture Worm/i}).click();
     const el=page.locator('dialog[open]');
     await el.getByText('🔴 Worm ×30 ✓').waitFor();
@@ -788,6 +807,16 @@ async function bookFlow(browser,mini){
       await guide.getByText('Corn',{exact:true}).waitFor();
     }
     await guide.getByRole('button',{name:'Waters',exact:true}).click();
+    await guide.getByText('Island',{exact:true}).waitFor();
+    assert.equal(await guide.getByText('Old Bay',{exact:true}).count(),0);
+    await guide.getByRole('button',{name:'Past events'}).click();
+    assert.equal(await guide.getByText('Island',{exact:true}).count(),0);
+    assert.equal(await guide.getByText('Pond',{exact:true}).count(),0);
+    await guide.getByText('Old Bay',{exact:true}).click();
+    await guide.getByRole('heading',{name:'Old Bay'}).waitFor();
+    await guide.getByRole('button',{name:/Back/}).click();
+    await guide.getByText('Old Bay',{exact:true}).waitFor();
+    await guide.getByRole('button',{name:'Current',exact:true}).click();
     await guide.locator('.glass').getByText('Pond',{exact:true}).click();
     await guide.locator('.glass').getByText('🟡 Corn').waitFor();
     assert.equal(await guide.locator('.glass img').count(),1);
@@ -818,6 +847,8 @@ async function bookFlow(browser,mini){
     }
     await bookFlow(browser,true);
     await bookFlow(browser,false);
+    await bookFlow(browser,true,true);
+    await bookFlow(browser,false,true);
     if(process.env.RIV_BOOK_ONLY) return;
     await resetInterruptedCast(browser,true,true);
     await Promise.all([

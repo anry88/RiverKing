@@ -72,6 +72,7 @@ internal fun FishingBookScreen(
     var failed by remember(key, count, revision, me.language) { mutableStateOf(false) }
     var search by remember(key) { mutableStateOf("") }
     var group by remember(key) { mutableStateOf("") }
+    var waterGroup by rememberSaveable(me.id, me.language, path.first()) { mutableStateOf("") }
     var caught by remember(key) { mutableStateOf(false) }
     var notice by remember(key) { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
@@ -142,7 +143,18 @@ internal fun FishingBookScreen(
             else -> LazyColumn(Modifier.weight(1f, fill = false), state = list, contentPadding = PaddingValues(
                 horizontal = if (key == "pick" || key == "keep") 20.dp else 14.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                val selectedWater = if (key == "waters") {
+                    data.filters.firstOrNull { it.group == waterGroup } ?: data.filters.firstOrNull()
+                } else null
                 item {
+                    if (selectedWater != null) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            data.filters.forEach { filter ->
+                                FilterChip(selectedWater == filter, { waterGroup = filter.group },
+                                    { Text(filter.label) }, modifier = Modifier.weight(1f))
+                            }
+                        }
+                    }
                     if (key !in sections) Row(verticalAlignment = Alignment.CenterVertically) {
                         if (baitCard) {
                             val code = key.substringAfter('.').substringBefore('.')
@@ -210,7 +222,8 @@ internal fun FishingBookScreen(
                     }
                 }
                 val rows = data.rows.filter { r ->
-                    (group.isBlank() || group == r.group) &&
+                    (selectedWater == null || r.group == selectedWater.group) &&
+                        (group.isBlank() || group == r.group) &&
                         (!caught || r.target?.substringAfter('.')?.toLongOrNull() in me.caughtFishIds) &&
                         listOf(r.label, r.group, r.detail).any { it.contains(search.trim(), ignoreCase = true) }
                 }
@@ -264,7 +277,7 @@ internal fun FishingBookScreen(
                                 colorFilter = if (missing) monochrome else null,
                                 modifier = Modifier.size(60.dp).padding(end = 8.dp))
                             Column(Modifier.weight(1f)) {
-                                if (!fishCard && row.group.isNotBlank()) {
+                                if (!fishCard && selectedWater == null && row.group.isNotBlank()) {
                                     Text(row.group, color = color, style = MaterialTheme.typography.labelMedium)
                                 }
                                 Text(row.label, fontWeight = FontWeight.SemiBold)

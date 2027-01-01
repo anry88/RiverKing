@@ -346,6 +346,14 @@ class AuthRoutesTest {
         assertTrue(shared.locations.first() in text && "Old Bay" in text)
         book.show(uid, 15, "en", "fish", "Blue Bay")
         assertTrue(keys.any { it.text == exclusive.name })
+        book.show(uid, 15, "en", "waters")
+        assertTrue(keys.any { it.text == "⭐ Blue Bay" } && keys.any { it.text == "Pond" })
+        assertTrue(keys.none { it.text == "Old Bay" || it.text == "Next Bay" })
+        press("Past events")
+        assertTrue(keys.none { "Blue Bay" in it.text || it.text == "Pond" || it.text == "Next Bay" })
+        press("Old Bay")
+        press("‹ Back")
+        assertTrue(keys.any { it.text == "✓ Past events" } && keys.any { it.text == "Old Bay" })
     }
 
     @Test
@@ -1451,12 +1459,17 @@ class AuthRoutesTest {
         }
 
         assertEquals(decemberId, eventId("/api/events/current"))
+        suspend fun eventArchiveFlags() = json.parseToJsonElement(
+            getPlayer("/api/guide/event-locations").bodyAsText()
+        ).jsonObject.getValue("locations").jsonArray.map { it.jsonObject.getValue("isPastEvent").jsonPrimitive.boolean }
+        assertEquals(listOf(false), eventArchiveFlags())
         val fishing = FishingService(clock)
         fishing.addCoins(player.user.id, ClubService.CREATE_COST_COINS.toInt())
         addProgressWeight(player.user.id, ClubService.MIN_CREATE_WEIGHT_KG + 25.0)
         ClubService().createClub(player.user.id, "Heron Test Club")
 
         clock.now = start
+        assertEquals(listOf(false, true), eventArchiveFlags())
         assertEquals(januaryId, eventId("/api/events/current"))
         assertEquals(decemberId, eventId("/api/events/previous"))
         val decemberLocation = assertNotNull(SpecialEventService().eventLocationId(decemberId))
@@ -1491,6 +1504,7 @@ class AuthRoutesTest {
         assertEquals(catchId, SpecialEventService().leaderboard(januaryId, player.user.id)?.mineFish?.catchId)
 
         clock.now = end
+        assertEquals(listOf(true, true), eventArchiveFlags())
         assertEquals(HttpStatusCode.NoContent, getPlayer("/api/events/current").status)
         assertEquals(januaryId, eventId("/api/events/previous"))
         assertEquals(HttpStatusCode.Forbidden, postPlayer("/api/location/$locationId").status)

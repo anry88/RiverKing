@@ -164,7 +164,18 @@ internal class FishingBook(private val fishing: FishingService, private val craf
                 )
                 Page(fish, "", rows, filters = filters)
             }
-            key == "waters" -> Page(waters, "", guide.locations.map { site(it) })
+            key == "waters" -> {
+                val current = t("Текущие", "Current")
+                val past = t("Архив событий", "Past events")
+                val rows = guide.locations.map { location ->
+                    val archived = location.isPastEvent == true
+                    site(location).copy(
+                        group = if (archived) past else current,
+                        detail = if (location.isEvent && !archived) t("Событие", "Event") else "",
+                    )
+                }
+                Page(waters, "", rows, filters = listOf(Filter(current, current), Filter(past, past)))
+            }
             key == "baits" -> Page(baits, "", guide.lures.map(::bait))
             key == "rods" -> Page(t("Удочки", "Rods"), "", guide.rods.map { rod ->
                 val specs = listOfNotNull("${rod.unlockKg} ${t("кг", "kg")}", rod.bonusWater?.let(::water),

@@ -1012,6 +1012,7 @@ class FishingService(
         val endTime: Long? = null,
         val biome: String? = null,
         val baitForecasts: List<BaitForecast> = emptyList(),
+        val isPastEvent: Boolean? = null,
     )
 
     @Serializable
@@ -1109,17 +1110,23 @@ class FishingService(
 
         if (DB.baitFishingEnabled) {
             val sites = locations.associate { it.id to it.name }.toMutableMap()
+            val past = mutableSetOf<Long>()
             if (includeEvents) {
-                val started = SpecialEvents.selectAll().where { SpecialEvents.startTime lessEq clock.instant() }
+                val now = clock.instant()
+                val started = SpecialEvents.selectAll().where { SpecialEvents.startTime lessEq now }
                     .orderBy(SpecialEvents.startTime to SortOrder.DESC)
                 val byEvent = Locations.selectAll().where { Locations.specialEventId.isNotNull() }
                     .associate { it[Locations.specialEventId] to it[Locations.id].value }
                 for (e in started) {
                     val location = byEvent[e[SpecialEvents.id].value] ?: continue
                     sites[location] = e[if (lang == "en") SpecialEvents.nameEn else SpecialEvents.nameRu]
+                    if (e[SpecialEvents.endTime] <= now) past.add(location)
                 }
             }
-            return@transaction BaitGuide(sites, lang == "en", allSpecies = true).build(rodDtos)
+            val guide = BaitGuide(sites, lang == "en", allSpecies = true).build(rodDtos)
+            return@transaction if (!includeEvents) guide else guide.copy(locations = guide.locations.map {
+                if (it.isEvent) it.copy(isPastEvent = it.id in past) else it
+            })
         }
         val locationNameById = locations.associate { it.id to it.name }
 
@@ -1245,6 +1252,7 @@ class FishingService(
             val guide = BaitGuide(sites, lang == "en")
             val page = selected.map { (id, e) ->
                 guide.location(id).copy(imageUrl = eventImageUrl(e[SpecialEvents.imagePath]), isEvent = true,
+                    isPastEvent = e[SpecialEvents.endTime] <= now,
                     startTime = e[SpecialEvents.startTime].epochSecond, endTime = e[SpecialEvents.endTime].epochSecond)
             }
             val next = if (events.size > pageLimit) offset.coerceAtLeast(0L) + pageLimit else null
@@ -1280,6 +1288,7 @@ class FishingService(
                 isEvent = true,
                 startTime = eventRow[SpecialEvents.startTime].epochSecond,
                 endTime = eventRow[SpecialEvents.endTime].epochSecond,
+                isPastEvent = eventRow[SpecialEvents.endTime] <= now,
             )
         }
         val nextOffset = if (events.size > pageLimit) offset.coerceAtLeast(0L) + pageLimit else null
