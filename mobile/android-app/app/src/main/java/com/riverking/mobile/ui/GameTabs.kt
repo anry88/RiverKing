@@ -3785,7 +3785,9 @@ private fun FishingStageScene(
                             .align(Alignment.BottomCenter)
                             .padding(horizontal = 28.dp)
                             .padding(bottom = 74.dp)
-                            .graphicsLayer(alpha = proNoticeAlpha),
+                            .graphicsLayer(alpha = proNoticeAlpha)
+                            .background(Color(0xE6082B30), RoundedCornerShape(15.dp))
+                            .padding(horizontal = 14.dp, vertical = 9.dp),
                         color = if (proNotice.tone == ProFishingNoticeTone.ERROR) {
                             Color(0xFFFFD7D0)
                         } else {
@@ -4570,7 +4572,7 @@ private fun RowScope.FishingSetupCell(
             .weight(cellWeight)
             .clip(RoundedCornerShape(16.dp))
             .clickable(enabled = enabled, onClick = onClick)
-            .graphicsLayer(alpha = if (enabled) 1f else 0.72f)
+            .graphicsLayer(alpha = if (enabled) 1f else 0.88f)
             .padding(horizontal = 9.dp, vertical = 11.dp),
         horizontalAlignment = Alignment.Start,
         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -5472,8 +5474,10 @@ private fun GuideLocationRow(
                 ) {
                     Text(
                         location.name,
-                        color = Color.White,
-                        style = MaterialTheme.typography.headlineSmall,
+                        modifier = Modifier.background(RiverPanel, RoundedCornerShape(14.dp))
+                            .padding(horizontal = 12.dp, vertical = 5.dp),
+                        color = RiverMist,
+                        style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                     )
                     FlowRow(
@@ -5772,8 +5776,10 @@ private fun GuideLureRow(
                                 ) {
                                     Text(
                                         location.name,
+                                        modifier = Modifier.background(RiverPanel, RoundedCornerShape(12.dp))
+                                            .padding(horizontal = 10.dp, vertical = 4.dp),
                                         fontWeight = FontWeight.Bold,
-                                        color = Color.White,
+                                        color = RiverMist,
                                         maxLines = 2,
                                         overflow = TextOverflow.Ellipsis,
                                     )
@@ -7073,7 +7079,7 @@ private fun CatchDetailsDialog(
     onShare: () -> Unit,
 ) {
     val rarityKey = resolvedRarity?.takeIf { it.isNotBlank() }
-    val accent = rarityColor(rarityKey)
+    val accent = if (rarityKey == null) RiverMist else rarityColor(rarityKey)
     val backgroundModel = remember(me.locations, catch.location, catch.locationImageUrl) {
         val normalized = catch.location.trim().lowercase()
         val owned = me.locations.firstOrNull { it.name.trim().lowercase() == normalized }
@@ -7091,121 +7097,62 @@ private fun CatchDetailsDialog(
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState()),
             ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(250.dp),
-                ) {
-                    backgroundModel?.let { background ->
-                        AsyncImage(
-                            model = background,
-                            contentDescription = catch.location,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize(),
-                        )
+                Box(Modifier.fillMaxWidth()) {
+                    backgroundModel?.let {
+                        AsyncImage(it, catch.location, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
                     }
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(
-                                Brush.verticalGradient(
-                                    listOf(
-                                        Color.Transparent,
-                                        Color.Transparent,
-                                        RiverDeepNight.copy(alpha = 0.34f),
-                                        RiverDeepNight.copy(alpha = 0.84f),
-                                    )
-                                )
-                            )
-                    )
-                    val fishAsset = fishAssetModel(catch.fish)
-                    if (fishAsset != null) {
-                        AsyncImage(
-                            model = fishAsset,
-                            contentDescription = if (fishDiscovered) fishDisplayName(catch.fish) else null,
-                            contentScale = ContentScale.Fit,
-                            modifier = Modifier
-                                .padding(bottom = 50.dp)
-                                .size(160.dp)
-                                .align(Alignment.Center),
-                            alpha = if (fishDiscovered) 1f else 0.86f,
-                            colorFilter = if (fishDiscovered) {
-                                null
-                            } else {
-                                ColorFilter.tint(
-                                    Color.White.copy(alpha = 0.82f),
-                                    BlendMode.SrcIn,
-                                )
-                            },
-                        )
-                    } else if (loading) {
-                        CircularProgressIndicator(
-                            color = Color.White,
-                            modifier = Modifier.align(Alignment.Center)
-                        )
-                    }
-                    if (!fishDiscovered) {
-                        Box(
-                            modifier = Modifier.align(Alignment.Center),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Surface(
-                                modifier = Modifier.size(42.dp),
-                                shape = CircleShape,
-                                color = RiverDeepNight.copy(alpha = 0.82f),
-                                border = BorderStroke(1.dp, RiverOutline.copy(alpha = 0.82f)),
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Text(
-                                        text = "?",
-                                        color = Color.White,
-                                        fontWeight = FontWeight.Bold,
-                                        style = MaterialTheme.typography.headlineSmall,
-                                    )
-                                }
-                            }
-                        }
-                    }
-                    rarityKey?.let {
+                    Column(Modifier.fillMaxWidth().padding(14.dp)) {
                         Surface(
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .padding(16.dp),
-                            color = RiverDeepNight.copy(alpha = 0.68f),
-                            shape = RoundedCornerShape(999.dp),
-                            border = BorderStroke(1.dp, accent.copy(alpha = 0.55f)),
+                            modifier = Modifier.fillMaxWidth(),
+                            color = RiverPanel,
+                            shape = RoundedCornerShape(15.dp),
                         ) {
                             Text(
-                                strings.rarityLabel(it),
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                                color = Color.White,
-                                fontWeight = FontWeight.SemiBold,
+                                if (fishDiscovered) fishDisplayName(catch.fish) else "???",
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = accent,
+                                fontWeight = FontWeight.Bold,
                             )
                         }
-                    }
-                    Column(
-                        modifier = Modifier
-                            .align(Alignment.BottomStart)
-                            .padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Text(
-                            if (fishDiscovered) fishDisplayName(catch.fish) else "???",
-                            color = Color.White,
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold,
-                        )
-                        Text(
-                            catch.weight.asKgCompact(strings),
-                            color = RiverLime,
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.ExtraBold,
-                        )
-                        Text(
-                            catch.location,
-                            color = Color.White.copy(alpha = 0.9f),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
+                        Box(Modifier.fillMaxWidth().height(150.dp), contentAlignment = Alignment.Center) {
+                            val fishAsset = fishAssetModel(catch.fish)
+                            if (fishAsset != null) {
+                                AsyncImage(
+                                    model = fishAsset,
+                                    contentDescription = if (fishDiscovered) fishDisplayName(catch.fish) else null,
+                                    contentScale = ContentScale.Fit,
+                                    modifier = Modifier.size(150.dp),
+                                    colorFilter = if (fishDiscovered) null else ColorFilter.tint(
+                                        Color.White.copy(alpha = 0.82f), BlendMode.SrcIn,
+                                    ),
+                                )
+                            } else if (loading) {
+                                CircularProgressIndicator(color = Color.White)
+                            }
+                            if (!fishDiscovered) {
+                                Text("?", color = Color.White, style = MaterialTheme.typography.headlineSmall,
+                                    modifier = Modifier.background(RiverDeepNight.copy(alpha = 0.82f), CircleShape)
+                                        .padding(horizontal = 13.dp, vertical = 5.dp))
+                            }
+                        }
+                        Surface(
+                            modifier = Modifier.align(Alignment.End),
+                            color = RiverPanel,
+                            shape = RoundedCornerShape(15.dp),
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+                                horizontalAlignment = Alignment.End,
+                            ) {
+                                Text(catch.location, color = RiverMist, style = MaterialTheme.typography.bodyMedium)
+                                rarityKey?.let {
+                                    Text(strings.rarityLabel(it), color = accent, style = MaterialTheme.typography.labelLarge)
+                                }
+                                Text(catch.weight.asKgCompact(strings), color = accent,
+                                    style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
+                            }
+                        }
                     }
                 }
                 Column(
@@ -7216,7 +7163,6 @@ private fun CatchDetailsDialog(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        CatchDetailChip(catch.location)
                         catch.user?.takeIf { it.isNotBlank() }?.let { user ->
                             CatchDetailChip(user)
                         }
@@ -7224,14 +7170,6 @@ private fun CatchDetailsDialog(
                         catch.rank?.let { CatchDetailChip("$it") }
                         catch.prizeCoins?.let { CatchDetailChip("$it coins") }
                     }
-                    Text(
-                        listOfNotNull(
-                            rarityKey?.let(strings::rarityLabel),
-                            catch.weight.asKgCompact(strings),
-                            catch.location,
-                        ).joinToString(" • "),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp),

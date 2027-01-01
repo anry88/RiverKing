@@ -83,10 +83,15 @@ private fun riverScheme(dark: Boolean) = (if (dark) darkColorScheme() else light
     onError = if (dark) RiverInk else Color.White,
 )
 
+// Nunito's regular strokes are very light at phone sizes. Keep a distinct
+// weight for each semantic style, including labels that override typography.
 @OptIn(ExperimentalTextApi::class)
-private val Nunito = FontFamily(listOf(400, 500, 600, 700, 800, 900).map { weight ->
-    Font(R.font.nunito, weight = FontWeight(weight), variationSettings = FontVariation.Settings(FontVariation.weight(weight)))
-})
+private val Nunito = FontFamily(
+    listOf(400 to 600, 500 to 650, 600 to 720, 700 to 800, 800 to 870, 900 to 950).map { (style, weight) ->
+        Font(R.font.nunito, weight = FontWeight(style),
+            variationSettings = FontVariation.Settings(FontVariation.weight(weight)))
+    }
+)
 
 private val RiverTypography = Typography(
     displayLarge = Typography().displayLarge.copy(fontFamily = Nunito),
@@ -146,8 +151,8 @@ private val RiverTypography = Typography(
     bodySmall = TextStyle(
         fontFamily = Nunito,
         fontWeight = FontWeight.Normal,
-        fontSize = 12.sp,
-        lineHeight = 17.sp,
+        fontSize = 13.sp,
+        lineHeight = 18.sp,
     ),
     labelLarge = TextStyle(
         fontFamily = Nunito,
@@ -159,15 +164,15 @@ private val RiverTypography = Typography(
     labelMedium = TextStyle(
         fontFamily = Nunito,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 12.sp,
-        lineHeight = 16.sp,
+        fontSize = 13.sp,
+        lineHeight = 17.sp,
         letterSpacing = 0.2.sp,
     ),
     labelSmall = TextStyle(
         fontFamily = Nunito,
         fontWeight = FontWeight.Medium,
-        fontSize = 11.sp,
-        lineHeight = 14.sp,
+        fontSize = 12.sp,
+        lineHeight = 16.sp,
         letterSpacing = 0.2.sp,
     ),
 )
