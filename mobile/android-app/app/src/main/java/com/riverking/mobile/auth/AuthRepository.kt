@@ -131,6 +131,13 @@ class AuthRepository(
         return api.me(response.accessToken)
     }
 
+    suspend fun signInTester(code: String): MeResponseDto {
+        check(BuildConfig.HDC_TEST)
+        val response = api.refresh(code.trim())
+        persist(response, AUTH_PROVIDER_TELEGRAM)
+        return api.me(response.accessToken)
+    }
+
     suspend fun startTelegramLogin(): TelegramLinkStartDto =
         api.startTelegramLogin()
 

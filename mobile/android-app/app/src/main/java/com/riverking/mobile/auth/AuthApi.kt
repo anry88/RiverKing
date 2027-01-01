@@ -54,14 +54,18 @@ class AuthApi(
             bearerAuth(accessToken)
         }.body()
 
+    private fun sessionUrl(route: String, testerAction: String): String =
+        if (BuildConfig.HDC_TEST) "$baseUrl/api/auth/telegram?android=$testerAction"
+        else "$baseUrl/api/auth/$route"
+
     suspend fun refresh(refreshToken: String): AuthResponseDto =
-        client.post("$baseUrl/api/auth/refresh") {
+        client.post(sessionUrl("refresh", "session")) {
             header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
             setBody(RefreshRequest(refreshToken))
         }.body()
 
     suspend fun logout(refreshToken: String) {
-        client.post("$baseUrl/api/auth/logout") {
+        client.post(sessionUrl("logout", "logout")) {
             header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
             setBody(RefreshRequest(refreshToken))
         }

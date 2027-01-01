@@ -25,6 +25,8 @@ val useCanonicalApplicationId = (findProperty("RIVERKING_CANONICAL_APPLICATION_I
     ?: false
 val apiBaseUrl = (findProperty("RIVERKING_API_BASE_URL") as String?)
     ?: "https://riverking.tg-games.com"
+val hdcTest = apiBaseUrl.trimEnd('/') == "https://riverking-test.tg-games.com"
+check(!hdcTest || !useCanonicalApplicationId) { "The HDC test must use a separate app ID" }
 val durableFishingDebug = (findProperty("RIVERKING_DURABLE_FISHING_V2") as String?)?.toBooleanStrictOrNull() ?: false
 if (durableFishingDebug) {
     val host = URI(apiBaseUrl).host.orEmpty()
@@ -78,6 +80,10 @@ android {
 
     defaultConfig {
         applicationId = canonicalApplicationId
+        if (hdcTest) applicationIdSuffix = ".hdc"
+        manifestPlaceholders["riverScheme"] = if (hdcTest) "riverking-hdc" else "riverking"
+        manifestPlaceholders["riverLabel"] = if (hdcTest) "RiverKing HDC" else "@string/app_name"
+        buildConfigField("boolean", "HDC_TEST", hdcTest.toString())
         minSdk = 28
         targetSdk = 35
         versionCode = versionCodeValue
