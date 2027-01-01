@@ -5,12 +5,12 @@
   "requireVersionHeaders": true,
   "releaseNotes": {
     "ru": [
-      "Новая светлая палитра и единое меню. Нажмите на ник, чтобы открыть статистику и настройки, или на монеты, чтобы перейти в магазин.",
+      "Нажмите на ник и откройте «Настройки», чтобы выбрать светлую или тёмную тему, сменить язык и настроить звуки. Нажмите на монеты, чтобы открыть магазин.",
       "Садок и мастерскую можно открыть прямо во время заброса. В разделе «Лидеры» первыми показаны достижения с доступной наградой.",
       "В справочнике постоянные водоёмы и локация текущего события теперь собраны вместе. Водоёмы прошедших событий можно посмотреть в разделе «Архив событий»."
     ],
     "en": [
-      "New light theme and unified navigation. Tap your nickname for statistics and settings, or your coins to open the shop.",
+      "Tap your nickname and open Settings to choose a light or dark theme, change language and toggle game sounds. Tap your coins to open the shop.",
       "Open the keepnet and workshop during a cast. Under Leaders, achievements with rewards ready to claim appear first.",
       "The guide now lists permanent waters alongside the current event location. Open Past events to explore waters from earlier events."
     ]
