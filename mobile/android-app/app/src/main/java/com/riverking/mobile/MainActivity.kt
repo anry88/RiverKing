@@ -20,6 +20,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import com.riverking.mobile.ui.FishingSounds
 import com.riverking.mobile.ui.LocalFishingSounds
 import com.riverking.mobile.ui.RiverKingApp
+import com.riverking.mobile.ui.RiverSettings
+import androidx.compose.runtime.SideEffect
 import com.riverking.mobile.ui.RiverKingViewModel
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
@@ -42,12 +44,18 @@ class MainActivity : ComponentActivity() {
         hydrateInstallReferrerToken()
         viewModel = RiverKingViewModel(repository, fishingSounds)
         fishingSounds.prepare(applicationContext, lifecycleScope)
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.light(0, 0),
-            navigationBarStyle = SystemBarStyle.light(0, 0),
-        )
+        RiverSettings.load(this)
+        val bars = if (RiverSettings.dark) SystemBarStyle.dark(0) else SystemBarStyle.light(0, 0)
+        enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
         enterImmersiveMode()
         setContent {
+            val light = !RiverSettings.dark
+            SideEffect {
+                WindowCompat.getInsetsController(window, window.decorView).apply {
+                    isAppearanceLightStatusBars = light
+                    isAppearanceLightNavigationBars = light
+                }
+            }
             CompositionLocalProvider(LocalFishingSounds provides fishingSounds) {
                 RiverKingApp(
                     viewModel = viewModel,

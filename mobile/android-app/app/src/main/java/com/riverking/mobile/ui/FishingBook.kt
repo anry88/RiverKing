@@ -301,7 +301,7 @@ internal fun FishingBookScreen(
                             }
                             Text(row.label, fontWeight = FontWeight.Bold, fontSize = 16.sp, lineHeight = 20.sp)
                             if (key == "waters" && row.detail.isNotBlank()) {
-                                Row(Modifier.padding(top = 6.dp).background(Color(0xFFE1EFAB), RoundedCornerShape(14.dp))
+                                Row(Modifier.padding(top = 6.dp).background(RiverEvent, RoundedCornerShape(14.dp))
                                     .padding(horizontal = 9.dp, vertical = 4.dp),
                                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                     RiverIcon(RiverGlyph.Calendar, 15.dp)
@@ -326,7 +326,7 @@ internal fun <T> RiverTabs(
     badges: Set<T> = emptySet(), onSelect: (T) -> Unit,
 ) {
     val shape = RoundedCornerShape(24.dp)
-    val frame = if (segmented) Modifier.border(1.dp, Color(0xFF81C5B5), shape) else Modifier.padding(horizontal = 9.dp)
+    val frame = if (segmented) Modifier.border(1.dp, RiverOutline, shape) else Modifier.padding(horizontal = 9.dp)
     Row(Modifier.fillMaxWidth().then(frame), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         labels.forEach { (id, label) ->
             val active = selected == id
@@ -336,7 +336,7 @@ internal fun <T> RiverTabs(
                 .selectable(active, enabled, Role.Tab) { onSelect(id) }, contentAlignment = Alignment.Center) {
                 if (id in badges) Box(Modifier.align(Alignment.TopEnd).padding(top = 5.dp, end = 10.dp).size(6.dp)
                     .background(RiverDanger, RoundedCornerShape(3.dp)))
-                Text(label, fontSize = if (segmented) 14.sp else 13.sp,
+                Text(label, color = if (active) RiverInk else RiverMist, fontSize = if (segmented) 14.sp else 13.sp,
                     fontWeight = if (active) FontWeight.Bold else FontWeight.Medium)
             }
         }

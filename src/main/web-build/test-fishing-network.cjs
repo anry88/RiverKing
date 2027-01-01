@@ -656,9 +656,10 @@ async function bookFlow(browser,mini,legacy=false){
       {pack:'hidden_reward',qty:1}]});
     if(boards.includes(p)) return route.fulfill({status:204});
     if(p==='/api/stats/catch') return json({totalWeight:3,totalCount:4,byRarity:[{rarity:'common',weight:3,count:4}]});
+    if(p==='/event-assets/bay.png') return route.fulfill({path:path.join(root,'assets/backgrounds/heron_island.png')});
     if(p==='/api/guide') return json({locations:[{id:1,name:'Pond',fish:[],lures:[]}],fish:[],lures:[],rods:[]});
     if(p==='/api/guide/event-locations') return json({locations:[
-      {id:2,name:'Island',isEvent:true,isPastEvent:false,fish:[],lures:[]},
+      {id:2,name:'Island',imageUrl:'/event-assets/bay.png',isEvent:true,isPastEvent:false,fish:[],lures:[]},
       {id:3,name:'Old Bay',isEvent:true,isPastEvent:true,fish:[],lures:[]}],hasMore:false});
     if(p==='/api/fishing/book'){
       const key=url.searchParams.get('page'), batches=Number(url.searchParams.get('batches'));
@@ -683,7 +684,7 @@ async function bookFlow(browser,mini,legacy=false){
         {label:'Eel strips',target:'b.eel',group:'Best baits'},
         {label:'Pond',target:'w.1',group:'Waters'}]});
       if(key==='waters') return json({title:'Waters',filters:['Current','Past events'].map(group=>({group,label:group})),
-        rows:[{label:'Pond',target:'w.1',group:'Current'},{label:'Island',target:'w.2',group:'Current',detail:'Event'},
+        rows:[{label:'Pond',target:'w.1',group:'Current'},{label:'Island',locationImageUrl:'/event-assets/bay.png',target:'w.2',group:'Current',detail:'Event'},
           {label:'Old Bay',target:'w.3',group:'Past events'}]});
       if(key==='w.3') return json({title:'Old Bay',rows:[]});
       if(key==='w.1') return json({title:'Pond',rows:[{label:'🟡 Corn',target:'b.sweet_corn',image:'baits/sweet_corn'}]});
@@ -704,6 +705,19 @@ async function bookFlow(browser,mini,legacy=false){
     page.setDefaultTimeout(6500);
     await page.goto(origin+'/app');
     assert.equal(await page.evaluate(()=>window.RK_BROWSER_MODE),!mini);
+    if(!legacy){
+      await page.locator('.rk-nickname').click();
+      await page.getByRole('button',{name:'Settings'}).click();
+      const settings=page.getByRole('dialog',{name:'Settings'});
+      await settings.getByRole('button',{name:'Dark'}).click();
+      await settings.getByRole('switch').click();
+      assert.equal(await settings.getByRole('switch').getAttribute('aria-checked'),'false');
+      await page.reload();
+      await page.locator('.rk-nickname').waitFor();
+      assert.equal(await page.evaluate(()=>document.documentElement.dataset.theme),'dark');
+      assert.equal(await page.evaluate(()=>window.fishingAudio.enabled),false);
+      assert.equal(await page.evaluate(async()=>{await document.fonts.ready;return document.fonts.check('700 16px Nunito','Водоёмы');}),true);
+    }
     await page.locator('.rk-nickname').click();
     await page.getByRole('button',{name:'Statistics'}).click();
     await page.locator('dialog[open]').getByText('4 fish').waitFor();
@@ -714,6 +728,7 @@ async function bookFlow(browser,mini,legacy=false){
     if(legacy){
       await page.getByRole('button',{name:'Catalog',exact:true}).click();
       await page.getByText('Island',{exact:true}).waitFor();
+      await page.waitForFunction(()=>document.querySelector('img[src="/event-assets/bay.png"]')?.naturalWidth>0);
       assert.equal(await page.getByText('Old Bay',{exact:true}).count(),0);
       await page.getByRole('button',{name:'Past events'}).click();
       await page.getByText('Old Bay',{exact:true}).waitFor();
@@ -830,6 +845,7 @@ async function bookFlow(browser,mini,legacy=false){
     }
     await guide.getByRole('button',{name:'Waters',exact:true}).click();
     await guide.getByText('Island',{exact:true}).waitFor();
+    await page.waitForFunction(()=>document.querySelector('img[src="/event-assets/bay.png"]')?.naturalWidth>0);
     assert.equal(await guide.getByText('Old Bay',{exact:true}).count(),0);
     await guide.getByRole('button',{name:'Past events'}).click();
     assert.equal(await guide.getByText('Island',{exact:true}).count(),0);

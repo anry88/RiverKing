@@ -60,7 +60,16 @@ const code = fs.readFileSync(path.join(__dirname,'../resources/webapp/scripts/fi
   audio.activate(true);
   audio.play('reel');
   audio.play('reel');
+  audio.setEnabled(false);
+  audio.play('bite');
+  audio.result(true);
+  audio.activate(false);
+  audio.activate(true);
+  audio.play('hook');
   assert.deepEqual(played,[0.955,1.827]);
+  audio.setEnabled(true);
+  audio.play('cast');
+  assert.deepEqual(played,[0.955,1.827,0]);
   assert.equal(next,null);
   assert.equal(requests.length,2);
   console.log('PASS fishing audio: low bandwidth, cancellation, no replay, hidden tab, reel limit');

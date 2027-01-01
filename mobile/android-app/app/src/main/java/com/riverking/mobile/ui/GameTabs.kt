@@ -514,9 +514,9 @@ fun MainShell(
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         BadgedBox(badge = { if (showBadge) Badge(containerColor = RiverDanger) }) {
-                            RiverIcon(tab.icon, 25.dp)
+                            RiverIcon(tab.icon, 25.dp, stroke = if (selected) RiverInk else RiverMist)
                         }
-                        Text(tabLabels.getValue(tab), fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                        Text(tabLabels.getValue(tab), color = if (selected) RiverInk else RiverMist, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                             fontSize = 12.sp, lineHeight = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
@@ -1048,7 +1048,7 @@ private fun HeaderBar(
     setMenuExpanded: (Boolean) -> Unit,
     onOpenCatchStats: () -> Unit,
 ) {
-    var languagePickerOpen by remember { mutableStateOf(false) }
+    var settingsOpen by remember { mutableStateOf(false) }
     val ru = me.language == "ru"
     Column(Modifier.fillMaxWidth().background(RiverSky).statusBarsPadding()) {
         Row(
@@ -1090,7 +1090,7 @@ private fun HeaderBar(
                     entry(RiverGlyph.Send, strings.telegramAccount, onOpenTelegramAccount)
                     if (showReferralEntry) entry(RiverGlyph.Add, strings.inviteFriends, onOpenReferrals)
                     HorizontalDivider(Modifier.padding(horizontal = 14.dp))
-                    entry(RiverGlyph.Globe, strings.language + if (ru) " (Русский)" else " (English)") { languagePickerOpen = true }
+                    entry(RiverGlyph.Settings, if (ru) "Настройки" else "Settings") { settingsOpen = true }
                     entry(RiverGlyph.Chat, strings.support, onOpenSupport)
                     entry(RiverGlyph.Lock, strings.privacyPolicy, onOpenPrivacyPolicy)
                     HorizontalDivider(Modifier.padding(horizontal = 14.dp))
@@ -1117,18 +1117,8 @@ private fun HeaderBar(
         }
     }
 
-    if (languagePickerOpen) {
-        LanguagePickerDialog(
-            strings = strings,
-            currentLanguage = me.language,
-            onDismiss = { languagePickerOpen = false },
-            onSelect = { selectedLanguage ->
-                languagePickerOpen = false
-                if (selectedLanguage != me.language) {
-                    onChangeLanguage(selectedLanguage)
-                }
-            },
-        )
+    if (settingsOpen) {
+        SettingsSheet(strings, me.language, onChangeLanguage) { settingsOpen = false }
     }
 }
 
@@ -2569,7 +2559,7 @@ private fun ClubScreen(
                         modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = RiverDanger.copy(alpha = 0.92f),
-                            contentColor = Color.White,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
                             disabledContainerColor = RiverDanger.copy(alpha = 0.44f),
                             disabledContentColor = RiverMist.copy(alpha = 0.7f),
                         ),
@@ -2696,7 +2686,7 @@ private fun ClubScreen(
                 shape = RoundedCornerShape(999.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = RiverFoam.copy(alpha = 0.96f),
-                    contentColor = Color.White,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
                 ),
             ) {
                 Text(strings.chat, fontWeight = FontWeight.SemiBold)
@@ -2744,7 +2734,7 @@ private fun ShopScreen(
             Text(strings.shop, style = MaterialTheme.typography.headlineMedium, letterSpacing = (-1).sp)
         }
         item {
-            Row(Modifier.fillMaxWidth().background(Color(0xFFCBEFDE), RoundedCornerShape(15.dp)).padding(15.dp),
+            Row(Modifier.fillMaxWidth().background(RiverPanelMuted, RoundedCornerShape(15.dp)).padding(15.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(if (state.me?.language == "ru") "Баланс" else "Balance", Modifier.weight(1f))
                 RiverIcon(RiverGlyph.Coin, fill = RiverLime)
@@ -4317,7 +4307,7 @@ private fun FishingActionCard(
                     .height(56.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = phaseAccentColor(phase),
-                    contentColor = Color.White,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
                 ),
             ) {
                 Text(
@@ -4533,7 +4523,7 @@ private fun FishingSetupBar(
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(17.dp),
-        color = Color(0xFFEFFFF8).copy(alpha = panelAlpha),
+        color = RiverPanel.copy(alpha = panelAlpha),
         shadowElevation = 4.dp,
     ) {
         Row(
@@ -6507,7 +6497,7 @@ private fun ClubChatWindow(
                             Icon(
                                 imageVector = Icons.AutoMirrored.Rounded.Send,
                                 contentDescription = if (strings.login == "Логин") "Отправить" else "Send",
-                                tint = if (canSend) Color.White else RiverFog,
+                                tint = if (canSend) MaterialTheme.colorScheme.onPrimary else RiverFog,
                             )
                         }
                     }
@@ -7589,73 +7579,32 @@ private fun StatPill(title: String, value: String, modifier: Modifier = Modifier
 }
 
 @Composable
-private fun LanguagePickerDialog(
+private fun SettingsSheet(
     strings: RiverStrings,
-    currentLanguage: String,
+    language: String,
+    onChangeLanguage: (String) -> Unit,
     onDismiss: () -> Unit,
-    onSelect: (String) -> Unit,
 ) {
-    val options = listOf(
-        "en" to "English",
-        "ru" to "Русский",
-    )
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(strings.language) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                options.forEach { (code, label) ->
-                    val selected = currentLanguage == code
-                    OutlinedButton(
-                        onClick = { onSelect(code) },
-                        enabled = !selected,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(if (selected) "✓ $label" else label)
-                    }
-                }
-            }
-        },
-        confirmButton = {},
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(strings.cancel)
-            }
-        },
-    )
-}
-
-@Composable
-private fun LanguageToggle(currentLanguage: String, onChangeLanguage: (String) -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        AssistChip(
-            onClick = { expanded = true },
-            label = { Text(currentLanguage.uppercase(Locale.US)) },
-        )
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            shape = RoundedCornerShape(22.dp),
-            containerColor = RiverPanelRaised.copy(alpha = 0.98f),
-            border = BorderStroke(1.dp, RiverOutline.copy(alpha = 0.82f)),
+    val ru = language == "ru"
+    val context = LocalContext.current
+    val sounds = LocalFishingSounds.current
+    FishingPickerSheet(if (ru) "Настройки" else "Settings", onDismiss) {
+        Text(strings.language, fontWeight = FontWeight.Bold)
+        RiverTabs(mapOf("ru" to "Русский", "en" to "English"), language, segmented = true) {
+            if (it != language) onChangeLanguage(it)
+        }
+        Text(if (ru) "Тема" else "Theme", fontWeight = FontWeight.Bold)
+        RiverTabs(mapOf(false to if (ru) "Светлая" else "Light", true to if (ru) "Тёмная" else "Dark"),
+            RiverSettings.dark, segmented = true) { RiverSettings.chooseTheme(context, it) }
+        Row(
+            Modifier.fillMaxWidth().toggleable(RiverSettings.sounds, role = Role.Switch) { enabled ->
+                RiverSettings.enableSounds(context, enabled)
+                if (!enabled) sounds?.silence()
+            },
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            DropdownMenuItem(
-                text = { Text("EN") },
-                colors = riverMenuItemColors(),
-                onClick = {
-                    expanded = false
-                    onChangeLanguage("en")
-                },
-            )
-            DropdownMenuItem(
-                text = { Text("RU") },
-                colors = riverMenuItemColors(),
-                onClick = {
-                    expanded = false
-                    onChangeLanguage("ru")
-                },
-            )
+            Text(if (ru) "Звуки игры" else "Game sounds", Modifier.weight(1f), fontWeight = FontWeight.Bold)
+            Switch(checked = RiverSettings.sounds, onCheckedChange = null)
         }
     }
 }
@@ -8238,7 +8187,7 @@ private fun rarityColor(rarity: String?): Color = when (rarity) {
     "common" -> RiverFog
     "uncommon" -> RiverMoss
     "rare" -> RiverTide
-    "epic" -> Color(0xFF7835A7)
+    "epic" -> RiverEpic
     "mythic" -> RiverDanger
     "legendary" -> RiverAmber
     else -> Color.White

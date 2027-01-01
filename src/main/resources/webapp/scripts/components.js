@@ -11,6 +11,7 @@ bag:'M4 8h16l1 13H3ZM8 10V6a4 4 0 0 1 8 0v4',fire:'M12 22C2 22 2 12 6 8q0 4 3 4Q
 coin:'M3 6a9 3.5 0 1 1 18 0 9 3.5 0 1 1-18 0M3 6v12a9 3.5 0 0 0 18 0V6M3 12a9 3.5 0 0 0 18 0',
 flag:'M4 22V3q4-2 8 0t8 0v11q-4 2-8 0t-8 0',edit:'M3 21l5-1L21 7q1-2-4-5L4 15zM14 5l5 5',
 chart:'M3 21V11h4v10m3 0V6h4v15m3 0V2h4v19H2',send:'M2 11L22 3l-4 18-7-6-3 4v-6l11-8-9 10z',add:'M2 21a7 6 0 0 1 14 0M13 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M16 12h6m-3-3v6',
+settings:'M3 6h4m4 0h10M3 18h10m4 0h4M9 3a3 3 0 1 0 0 6 3 3 0 1 0 0-6M15 15a3 3 0 1 0 0 6 3 3 0 1 0 0-6',
 globe:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2q-8 10 0 20 8-10 0-20',chat:'M4 17a10 9 0 1 1 5 3l-6 2zM8 12h.2M12 12h.2M16 12h.2',
 lock:'M12 2l8 4v6q0 6-8 10-8-4-8-10V6zM8.5 12l2.5 2.5 4.5-5',exit:'M10 3H3v18h7m-1-9h13l-5-5m5 5-5 5',trash:'M3 6h18m-16 0 1 15h12l1-15M9 6V3h6v3m-5 4v7m4-7v7',calendar:'M3 5h18v16H3zM3 10h18M8 3v4m8-4v4'};
 
@@ -72,7 +73,7 @@ function Header({me,onEditNickname,onOpenBook,onToggleLanguage,onOpenAccount,onO
         {entry('send',ru?'Telegram-аккаунт':'Telegram account',onOpenAccount)}
         {entry('add',t('invite'),onInvite)}
         <hr/>
-        {entry('globe',ru?'Язык (Русский)':'Language (English)',()=>setPanel('language'))}
+        {entry('settings',ru?'Настройки':'Settings',()=>setPanel('settings'))}
         {entry('chat',ru?'Поддержка':'Support',()=>openPage('/support'))}
         {entry('lock',ru?'Политика конфиденциальности':'Privacy policy',()=>openPage('/privacy'))}
         <hr/>
@@ -80,12 +81,39 @@ function Header({me,onEditNickname,onOpenBook,onToggleLanguage,onOpenAccount,onO
         {entry('trash',ru?'Удалить аккаунт':'Delete account',()=>openPage('/account/delete'))}
       </div>
     </div>}
-    {panel==='language' && <GameDrawer title={ru?'Язык':'Language'} onClose={close}>
-      {['ru','en'].map(code=><button key={code} className="rk-choice" aria-pressed={me.language===code}
-        onClick={()=>{close(); if(code!==me.language) onToggleLanguage();}}>{code==='ru'?'Русский':'English'}</button>)}
-    </GameDrawer>}
+    {panel==='settings' && <SettingsDrawer language={me.language} onToggleLanguage={onToggleLanguage} onClose={close}/>}
     {panel==='stats' && <CatchStats me={me} onClose={close}/>}
   </header>;
+}
+
+function SettingsDrawer({language,onToggleLanguage,onClose}){
+  const ru=language==='ru';
+  const [theme,setTheme]=React.useState(document.documentElement.dataset.theme || 'light');
+  const [sounds,setSounds]=React.useState(window.fishingAudio.enabled);
+  const [saving,setSaving]=React.useState(false);
+  const options=(label,values,current,select,disabled=false)=><fieldset disabled={disabled}>
+    <legend>{label}</legend>
+    <div className="rk-segments">{Object.entries(values).map(([key,name])=>
+      <button type="button" key={key} aria-pressed={key===current} onClick={()=>key!==current && select(key)}>{name}</button>)}
+    </div>
+  </fieldset>;
+  return <GameDrawer title={ru?'Настройки':'Settings'} onClose={onClose}>
+    <div className="rk-settings">
+      {options(ru?'Язык':'Language',{ru:'Русский',en:'English'},language,async()=>{
+        setSaving(true);
+        try { await onToggleLanguage(); } finally { setSaving(false); }
+      },saving)}
+      {options(ru?'Тема':'Theme',{light:ru?'Светлая':'Light',dark:ru?'Тёмная':'Dark'},theme,value=>{
+        window.applyRiverTheme(value);
+        setTheme(value);
+        try { localStorage.setItem('rk.theme',value); } catch {}
+      })}
+      <button type="button" role="switch" aria-checked={sounds} onClick={()=>{
+        window.fishingAudio.setEnabled(!sounds);
+        setSounds(!sounds);
+      }}>{ru?'Звуки игры':'Game sounds'}<i aria-hidden="true"/></button>
+    </div>
+  </GameDrawer>;
 }
 
 function CatchStats({me,onClose}){

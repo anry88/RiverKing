@@ -465,8 +465,18 @@
   window.addEventListener('resize', applyInsets);
   window.visualViewport?.addEventListener('resize', applyInsets);
   window.visualViewport?.addEventListener('scroll', applyInsets);
-  try { tg?.setHeaderColor?.('#78CDD0'); } catch { /* Older Telegram versions accept theme keys only. */ }
-  try { tg?.setBottomBarColor?.('#E8F9F3'); } catch { /* Optional on older clients. */ }
+  window.applyRiverTheme = theme => {
+    const root = document.documentElement;
+    root.dataset.theme = theme;
+    if (!telegramMiniApp) return;
+    const colors = getComputedStyle(root);
+    const header = colors.getPropertyValue('--sky').trim();
+    const canvas = colors.getPropertyValue('--fog').trim();
+    try { tg?.setHeaderColor?.(header); } catch {}
+    try { tg?.setBackgroundColor?.(canvas); } catch {}
+    try { tg?.setBottomBarColor?.(canvas); } catch {}
+  };
+  if (telegramMiniApp) window.applyRiverTheme(document.documentElement.dataset.theme || 'light');
 
   const rarityColors = {
     uncommon: 'text-green-400',

@@ -1,6 +1,6 @@
 # Screenshot Notes
 
-This directory contains showcase images used by the repository README. The light theme screenshots use local sample profiles and game data.
+This directory contains showcase images used by the repository README. The theme screenshots use local sample profiles and game data. See [dark fishing view](android-dark.png) and [profile settings](android-settings.png) for the theme and sound controls.
 
 The current set is intentionally stored as stable repository assets. If you have access to the live Telegram product and want literal product captures instead, replace the files in place and keep the same names.
 

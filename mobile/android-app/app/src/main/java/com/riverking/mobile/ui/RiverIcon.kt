@@ -32,6 +32,7 @@ enum class RiverGlyph(val data: String) {
     Chart("M3 21V11h4v10m3 0V6h4v15m3 0V2h4v19H2"),
     Send("M2 11L22 3l-4 18-7-6-3 4v-6l11-8-9 10z"),
     Add("M2 21a7 6 0 0 1 14 0M13 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M16 12h6m-3-3v6"),
+    Settings("M3 6h4m4 0h10M3 18h10m4 0h4M9 3a3 3 0 1 0 0 6 3 3 0 1 0 0-6M15 15a3 3 0 1 0 0 6 3 3 0 1 0 0-6"),
     Globe("M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2q-8 10 0 20 8-10 0-20"),
     Chat("M4 17a10 9 0 1 1 5 3l-6 2zM8 12h.2M12 12h.2M16 12h.2"),
     Lock("M12 2l8 4v6q0 6-8 10-8-4-8-10V6zM8.5 12l2.5 2.5 4.5-5"),
@@ -41,12 +42,12 @@ enum class RiverGlyph(val data: String) {
 }
 
 @Composable
-internal fun RiverIcon(glyph: RiverGlyph, size: Dp = 22.dp, fill: Color? = null, modifier: Modifier = Modifier) {
+internal fun RiverIcon(glyph: RiverGlyph, size: Dp = 22.dp, fill: Color? = null, modifier: Modifier = Modifier, stroke: Color = RiverMist) {
     val path = remember(glyph) { PathParser().parsePathString(glyph.data).toPath() }
     Canvas(modifier.size(size)) {
         scale(this.size.minDimension / 24f, pivot = Offset.Zero) {
             if (fill != null) drawPath(path, fill)
-            drawPath(path, RiverMist, style = Stroke(1.8f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            drawPath(path, stroke, style = Stroke(1.8f, cap = StrokeCap.Round, join = StrokeJoin.Round))
         }
     }
 }

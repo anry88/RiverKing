@@ -6,10 +6,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>RiverKing — Mini App (Fishing-first)</title>
 
+  <link rel="preload" href="/app/assets/fonts/nunito.ttf" as="font" type="font/ttf" crossorigin />
+  <script>
+    try { if (localStorage.getItem('rk.theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch {}
+  </script>
   <!-- Asset URLs are expanded by the web build. -->
   <meta name="rk-fishing-audio" content="/app/bundles/fishing-70f2c83146188bcc.mp3" />
   <link rel="stylesheet" href="/app/bundles/theme-9055f732cbf7a9e5.css" />
   <style>
+    @font-face {
+      font-family: Nunito;
+      src: url('/app/assets/fonts/nunito.ttf') format('truetype');
+      font-weight: 200 1000;
+      font-display: swap;
+    }
     :root {
       /* Sanzo Wada #291 */
       --sky:#78cdd0;
@@ -20,6 +30,23 @@
       --line:#b0d8cb;
       --fog:#e8f9f3;
       --paper:#f6fffb;
+      --on-accent:#103535;
+      --danger-fill:#ad3037;
+      --muted:#d3f2e5;
+      --secondary:#356760;
+      --success:#006957;
+      --gold:#805409;
+      --error:#ad3037;
+      --rare:#126176;
+      --epic:#7835a7;
+      --info:#cbefde;
+      --event:#e1efab;
+      --gear:#effff8ef;
+      --float:#e2f9ecef;
+      --soft:#d3f2e538;
+      --frame:#81c5b5;
+      --separator:#28625b62;
+      --focus:#186458;
       --header-height:calc(58px + var(--safe-top-ui) + var(--overlay-shift));
       --vh: 100dvh;
       --safe-top: 0px;
@@ -47,6 +74,30 @@
       );
     }
 
+    :root[data-theme="dark"] {
+      color-scheme:dark;
+      --sky:#17474d;
+      --ink:#e9fbf5;
+      --line:#355d60;
+      --fog:#091f23;
+      --paper:#102d31;
+      --muted:#20454a;
+      --secondary:#a5c9c4;
+      --success:#68dfca;
+      --gold:#f4ce78;
+      --error:#ff9295;
+      --rare:#86d7ea;
+      --epic:#d7a5ff;
+      --info:#20454a;
+      --event:#394b29;
+      --gear:#102d31ef;
+      --float:#173a3eef;
+      --soft:#20454a38;
+      --frame:#487878;
+      --separator:#a5c9c462;
+      --focus:#68dfca;
+    }
+
     /* старый iOS (constant) — на всякий случай */
     @supports (padding: constant(safe-area-inset-top)) {
       :root {
@@ -64,7 +115,7 @@
     body {
       background: var(--fog);
       color: var(--ink);
-      font-family: -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+      font-family: Nunito,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
     }
 
     #root {
@@ -246,24 +297,24 @@
       box-shadow:0 2px 8px #1035350d;
     }
     .border-white\/10, .border-emerald-400 { border-color:var(--line); }
-    .bg-emerald-600, .bg-emerald-700, .bg-emerald-500, .bg-emerald-400 { background:var(--sea); color:var(--ink); }
-    .bg-amber-400, .bg-yellow-400, .bg-yellow-500, .bg-amber-500 { background:var(--lime); color:var(--ink); }
+    .bg-emerald-600, .bg-emerald-700, .bg-emerald-500, .bg-emerald-400 { background:var(--sea); color:var(--on-accent); }
+    .bg-amber-400, .bg-yellow-400, .bg-yellow-500, .bg-amber-500 { background:var(--lime); color:var(--on-accent); }
     .bg-black\/20, .bg-black\/30, .bg-black\/40, .bg-emerald-900, .bg-emerald-900\/50,
     .bg-gray-800, .bg-slate-800, .bg-gray-800\/70, .bg-white\/10, .bg-white\/15, .bg-white\/20 {
-      background:#d3f2e5; color:var(--ink);
+      background:var(--muted); color:var(--ink);
     }
     .bg-white\/5, .bg-emerald-500\/10 { background:var(--paper); }
-    .bg-emerald-500\/60 { background:var(--sage); }
-    .bg-red-600, .bg-rose-600\/80, .bg-red-500 { background:#ad3037; color:white; }
-    .text-white\/70, .text-white\/60, .text-white\/80 { color:#356760; }
-    .text-green-400, .text-emerald-300, .text-emerald-400, .text-teal-200 { color:#006957; }
-    .text-amber-200, .text-amber-200\/90, .text-amber-300, .text-yellow-300, .text-yellow-400 { color:#805409; }
-    .text-red-300, .text-red-400, .text-rose-300, .text-rose-400 { color:#ad3037; }
-    .text-blue-400 { color:#126176; }
-    .text-purple-400 { color:#7835a7; }
-    .hover\:bg-emerald-500:hover { background:#38c5ae; color:var(--ink); }
-    .hover\:bg-white\/10:hover, .hover\:bg-white\/5:hover { background:#d3f2e5; color:var(--ink); }
-    input::placeholder, textarea::placeholder { color:#356760; }
+    .bg-emerald-500\/60 { background:var(--sage); color:var(--on-accent); }
+    .bg-red-600, .bg-rose-600\/80, .bg-red-500 { background:var(--danger-fill); color:white; }
+    .text-white\/70, .text-white\/60, .text-white\/80 { color:var(--secondary); }
+    .text-green-400, .text-emerald-300, .text-emerald-400, .text-teal-200 { color:var(--success); }
+    .text-amber-200, .text-amber-200\/90, .text-amber-300, .text-yellow-300, .text-yellow-400 { color:var(--gold); }
+    .text-red-300, .text-red-400, .text-rose-300, .text-rose-400 { color:var(--error); }
+    .text-blue-400 { color:var(--rare); }
+    .text-purple-400 { color:var(--epic); }
+    .hover\:bg-emerald-500:hover { background:#38c5ae; color:var(--on-accent); }
+    .hover\:bg-white\/10:hover, .hover\:bg-white\/5:hover { background:var(--muted); color:var(--ink); }
+    input::placeholder, textarea::placeholder { color:var(--secondary); }
     select option { color:var(--ink); background:var(--paper); }
     .rk-sheet {
       position:absolute; inset:auto 0 0; margin:auto; width:min(100%,510px);
@@ -293,7 +344,7 @@
     /* overlay-aware UI pieces */
     .rk-icon { width:22px; height:22px; flex-shrink:0; vertical-align:middle; }
     button { touch-action:manipulation; }
-    button:focus-visible { outline:3px solid #186458; outline-offset:-3px; }
+    button:focus-visible { outline:3px solid var(--focus); outline-offset:-3px; }
     button:active:not(:disabled) { filter:brightness(.96); }
     .rk-header { margin:0 -16px; flex-shrink:0; }
     .app-header, .rk-shortcuts, .rk-balance, .rk-nickname, .rk-setup, .rk-setup strong,
@@ -309,8 +360,8 @@
     .rk-balance { position:relative; font-size:16px; white-space:nowrap; }
     .rk-info .rk-balance { font-size:20px; min-height:24px; }
     .rk-balance svg { fill:var(--lime); }
-    .rk-sep { height:19px; width:1px; background:#28625b62; margin:0 12px; }
-    .rk-shortcuts { background:#d3f2e5; justify-content:center; }
+    .rk-sep { height:19px; width:1px; background:var(--separator); margin:0 12px; }
+    .rk-shortcuts { background:var(--muted); justify-content:center; }
     .rk-shortcuts button { flex:1; max-width:300px; height:42px; font-size:15px; font-weight:600; }
     .rk-shortcuts .rk-sep { margin:0; }
     .rk-shade { position:fixed; inset:var(--header-height) 0 0; z-index:45; background:#082b3077; }
@@ -321,12 +372,12 @@
     }
     .rk-menu button { width:100%; text-align:left; gap:12px; min-height:44px; padding:7px 3px;
       font-size:clamp(13px,3.65vw,16px); line-height:1.25; font-weight:500; }
-    .rk-menu hr { border-color:#9dcdbe; margin:4px 0; }
-    .rk-info, .rk-choice { padding:15px; border-radius:15px; background:#cbefde; justify-content:space-between; }
+    .rk-menu hr { border-color:var(--line); margin:4px 0; }
+    .rk-info, .rk-choice { padding:15px; border-radius:15px; background:var(--info); justify-content:space-between; }
     .rk-choice { width:100%; }
-    .rk-choice[aria-pressed=true] { background:var(--lime); }
+    .rk-choice[aria-pressed=true] { background:var(--lime); color:var(--on-accent); }
     .app-footer {
-      flex-shrink:0; background:var(--fog); border-top:1px solid #b5dbcf; gap:2px;
+      flex-shrink:0; background:var(--fog); border-top:1px solid var(--line); gap:2px;
       justify-content:center; padding:8px 8px calc(var(--footer-inset) + var(--overlay-shift) + 8px);
     }
     .app-footer button {
@@ -335,8 +386,8 @@
       font-size:clamp(11px,3.15vw,14px); font-weight:550; line-height:1.25; position:relative;
     }
     .app-footer svg { height:25px; width:26px; }
-    .rk-dot { position:absolute; right:8%; top:6px; background:#ad3037; width:8px; height:8px; border-radius:50%; }
-    .app-footer [aria-current], .rk-tabs [aria-pressed=true] { background:var(--lime); font-weight:750; }
+    .rk-dot { position:absolute; right:8%; top:6px; background:var(--danger-fill); width:8px; height:8px; border-radius:50%; }
+    .app-footer [aria-current], .rk-tabs [aria-pressed=true] { background:var(--lime); color:var(--on-accent); font-weight:750; }
     .app-content { flex:1; min-height:0; overflow:hidden; }
     .rk-game-frame { min-height:0; height:100%; max-width:1124px; }
     .rk-game-surface { margin:0 -16px; padding:0 16px; min-height:0; overflow-y:auto; scrollbar-width:thin; }
@@ -347,37 +398,42 @@
       -webkit-user-select:none; -webkit-touch-callout:none; }
     .rk-setup {
       position:absolute; top:14px; left:13px; right:13px; margin:auto; max-width:600px;
-      background:#effff8ef; border-radius:17px; padding:10px 0; box-shadow:0 2px 8px #0d342a28; z-index:20;
+      background:var(--gear); border-radius:17px; padding:10px 0; box-shadow:0 2px 8px #0d342a28; z-index:20;
     }
     .rk-setup button { flex:1; text-align:left; min-width:0; padding:1px clamp(7px,3cqw,17px);
       display:grid; grid-template-columns:minmax(0,1fr); gap:6px; font-size:clamp(11px,3.2cqw,14px); line-height:1.25; }
     .rk-setup button:first-child { flex:1.6; }
-    .rk-setup button+button { border-left:1px solid #8fcabe; }
+    .rk-setup button+button { border-left:1px solid var(--line); }
     .rk-setup button:disabled { opacity:.72; }
     .rk-setup strong { gap:3px; justify-content:space-between; font-size:clamp(12px,3.65cqw,17px); letter-spacing:-.35px; }
     .rk-setup svg { width:14px; height:14px; }
     .rk-float { gap:8px; position:absolute; z-index:20; min-height:40px; padding:6px 13px; border-radius:25px;
-      background:#e2f9ecef; box-shadow:0 2px 6px #122b2230; font-weight:650; }
+      background:var(--float); box-shadow:0 2px 6px #122b2230; font-weight:650; }
     .rk-quest { top:92px; left:14px; font-size:15px; }
     .rk-auto { bottom:16px; right:14px; font-size:14px; font-weight:500; }
-    .rk-auto i { width:36px; height:21px; border-radius:14px; background:#a1bab2; padding:3px; }
-    .rk-auto i:after { content:""; display:block; width:15px; height:15px; background:white; border-radius:50%; transition:.2s; }
-    .rk-auto[aria-pressed=true] i { background:var(--sea); }
-    .rk-auto[aria-pressed=true] i:after { transform:translateX(15px); }
+    .rk-settings legend { font-weight:750; margin:0 0 9px; }
+    .rk-settings fieldset { margin-bottom:18px; min-width:0; }
+    .rk-settings .rk-segments button { min-height:42px; font-size:15px; }
+    .rk-settings [role=switch] { display:flex; align-items:center; justify-content:space-between;
+      width:100%; min-height:44px; font-weight:750; }
+    .rk-settings i, .rk-auto i { width:36px; height:21px; border-radius:14px; background:#a1bab2; padding:3px; }
+    .rk-settings i:after, .rk-auto i:after { content:""; display:block; width:15px; height:15px; background:white; border-radius:50%; transition:.2s; }
+    .rk-settings [aria-checked=true] i, .rk-auto[aria-pressed=true] i { background:var(--sea); }
+    .rk-settings [aria-checked=true] i:after, .rk-auto[aria-pressed=true] i:after { transform:translateX(15px); }
     .pro-safe-bottom-center { bottom:68px; background:#082b30d9; border-radius:15px; }
     .rk-title { font-size:30px; font-weight:700; line-height:1.2; letter-spacing:-1px; margin:16px 0 12px; }
     .rk-tabs { gap:2px; margin:0 -5px; justify-content:space-between; }
     .rk-tabs button { position:relative; font-size:clamp(12px,3.4vw,15px); line-height:1.25;
       padding:10px 6px; border-radius:24px; flex:auto; }
     .rk-tabs .rk-dot { right:10px; top:5px; width:6px; height:6px; }
-    .rk-segments { border-radius:18px; border:1px solid #81c5b5; overflow:hidden; }
+    .rk-segments { border-radius:18px; border:1px solid var(--frame); overflow:hidden; }
     .rk-segments button { flex:1; min-height:36px; border-radius:17px; font-size:clamp(12px,3.6vw,14px); }
-    .rk-segments [aria-pressed=true] { background:var(--sea); font-weight:700; }
+    .rk-segments [aria-pressed=true] { background:var(--sea); color:var(--on-accent); font-weight:700; }
     .rk-achievement { display:flex; align-items:center; gap:14px; padding:16px;
-      --progress:var(--sage); border-radius:24px; background:#d3f2e538; border:1px solid var(--line); }
+      --progress:var(--sage); border-radius:24px; background:var(--soft); border:1px solid var(--line); }
     .rk-achievement[data-claimable=true] { --progress:var(--sea); border-color:#00b49b52; }
     .rk-achievement img { width:76px; height:76px; }
-    .rk-level { background:#d3f2e5; border-radius:20px; font-size:12px; padding:3px 9px; }
+    .rk-level { background:var(--muted); border-radius:20px; font-size:12px; padding:3px 9px; }
     .rk-progress { background:var(--paper); overflow:hidden; border-radius:8px; margin:8px 0; }
     .rk-progress div { height:8px; background:var(--progress); }
     .rk-line { padding:10px 0; text-align:left; }
@@ -386,7 +442,7 @@
     .rk-line svg { width:17px; height:17px; }
     .rk-line .rk-land { width:40%; aspect-ratio:1.93; object-fit:cover; border-radius:13px; }
     .rk-species { width:24%; height:76px; object-fit:contain; }
-    .rk-event { background:#e1efab; padding:4px 9px; border-radius:14px; display:inline-flex; align-items:center;
+    .rk-event { background:var(--event); padding:4px 9px; border-radius:14px; display:inline-flex; align-items:center;
       gap:4px; margin-top:3px; font-size:12px; font-weight:600; line-height:1.25; }
     .rk-event svg { width:15px; height:15px; }
     @media (min-width:720px) {
@@ -397,7 +453,7 @@
     @container (min-width:900px) { .rk-quest { top:20px; left:20px; } }
     @media (hover:hover) {
       :is(.rk-menu,.rk-header,.app-footer,.rk-tabs,.rk-setup,.rk-line) button:enabled:hover { box-shadow:inset 0 0 0 40px #0c604a0e; }
-      .rk-float:hover { background:white; }
+      .rk-float:hover { background:var(--paper); }
     }
 
     @keyframes pro-message-fade {
@@ -438,7 +494,7 @@
   <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
   <script defer src="/app/bundles/vendor-43e9e21953855864.js"></script>
   <script defer src="/app/config.js"></script>
-  <script defer src="/app/bundles/game-343f8f856de84a8d.js"></script>
+  <script defer src="/app/bundles/game-7b71f8e6aed8f105.js"></script>
 </body>
 
 </html>
