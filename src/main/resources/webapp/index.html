@@ -8,7 +8,7 @@
 
   <!-- Asset URLs are expanded by the web build. -->
   <meta name="rk-fishing-audio" content="/app/bundles/fishing-70f2c83146188bcc.mp3" />
-  <link rel="stylesheet" href="/app/bundles/theme-5d0f1c95103518d0.css" />
+  <link rel="stylesheet" href="/app/bundles/theme-9055f732cbf7a9e5.css" />
   <style>
     :root {
       /* Sanzo Wada #291 */
@@ -233,6 +233,12 @@
       animation: pop .3s ease-out;
     }
 
+    .rk-catch-title, .rk-catch-data {
+      background:var(--paper); padding:6px 12px; border-radius:15px;
+      box-shadow:0 2px 10px #08252635;
+    }
+    .rk-catch-data { gap:0; max-width:100%; }
+    .rk-catch-title { align-items:center; }
     .glass {
       color:var(--ink);
       background:var(--paper);
@@ -432,7 +438,7 @@
   <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
   <script defer src="/app/bundles/vendor-43e9e21953855864.js"></script>
   <script defer src="/app/config.js"></script>
-  <script defer src="/app/bundles/game-90b70b39e41db112.js"></script>
+  <script defer src="/app/bundles/game-343f8f856de84a8d.js"></script>
 </body>
 
 </html>

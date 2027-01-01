@@ -158,7 +158,6 @@ fun Application.apiRoutes(
     val fishing = FishingService(clock)
     val durableFishing = DurableFishingService(fishing)
     val crafting = CraftingService(clock)
-    val book = service.FishingBook(fishing, crafting)
     val auth = AuthService(env, fishing)
     val browserSessions = BrowserSessionService(env)
     val telegramLinks = TelegramLinkService(env, fishing, auth)
@@ -737,6 +736,8 @@ fun Application.apiRoutes(
         if (fileName.contains('/') || fileName.contains('\\') || fileName.contains("..")) return null
         return "${env.publicBaseUrl.trimEnd('/')}/event-assets/$fileName"
     }
+
+    val book = service.FishingBook(fishing, crafting, ::eventAssetUrl)
 
     fun eventAssetFile(imagePath: String?): File? {
         val fileName = imagePath?.trim()?.takeIf { it.isNotEmpty() } ?: return null

@@ -123,20 +123,8 @@ function LegacyGuide({me}){
             const myLoc = me.locations.find(l=>l.id===loc.id) || {};
             const isEvent = loc.isEvent === true || locationKind==='special';
             const unlocked = isEvent || myLoc.unlocked;
-            const bgResolver = typeof window.getLocationBackground === 'function'
-              ? window.getLocationBackground
-              : (id, name) => {
-                  const normalized = typeof name === 'string' ? name.trim().toLowerCase() : '';
-                  if(normalized && window.LOCATION_BG_BY_NAME && window.LOCATION_BG_BY_NAME[normalized]){
-                    return window.LOCATION_BG_BY_NAME[normalized];
-                  }
-                  const numId = Number(id);
-                  if(Number.isFinite(numId) && window.LOCATION_BG && window.LOCATION_BG[numId]){
-                    return window.LOCATION_BG[numId];
-                  }
-                  return null;
-                };
-            const bgUrl = loc.imageUrl || bgResolver(loc.id, myLoc.name || loc.name);
+            const imageUrl = loc.imageUrl || myLoc.imageUrl;
+            const bgUrl = imageUrl || window.getLocationBackground(loc.id, myLoc.name || loc.name);
             return (
               <div key={loc.id} className="p-4 glass rounded-xl text-center">
                 <div className="font-semibold mb-2">{myLoc.name || loc.name}</div>
@@ -144,11 +132,8 @@ function LegacyGuide({me}){
                 {unlocked ? (
                   <>
                     {bgUrl ? (
-                      loc.imageUrl ? (
-                        <window.QuietImage loading="lazy" src={bgUrl} alt={loc.name} className="w-full h-40 object-cover rounded-lg mb-2"/>
-                      ) : (
-                        <AssetImage loading="lazy" artSize="thumb" src={bgUrl} alt={loc.name} className="w-full h-40 object-cover rounded-lg mb-2"/>
-                      )
+                      <window.LocationImage id={loc.id} name={myLoc.name || loc.name} url={imageUrl}
+                        loading="lazy" artSize="thumb" alt={loc.name} className="w-full h-40 object-cover rounded-lg mb-2"/>
                     ) : (
                       <div className="w-full h-40 bg-gray-800 rounded-lg mb-2 flex items-center justify-center text-3xl">?</div>
                     )}

@@ -10,7 +10,11 @@ import org.jetbrains.exposed.sql.transactions.transaction
 import service.FishingService.*
 
 /** One localized field guide for chat, web and Compose. Only the crafting service prices orders. */
-internal class FishingBook(private val fishing: FishingService, private val crafting: CraftingService) {
+internal class FishingBook(
+    private val fishing: FishingService,
+    private val crafting: CraftingService,
+    private val eventImageUrl: (String?) -> String? = { null },
+) {
     private val rodArt = mapOf("spark" to "yellow", "dew" to "green", "stream" to "blue", "abyss" to "black", "storm" to "silver")
 
     @Serializable
@@ -19,6 +23,7 @@ internal class FishingBook(private val fishing: FishingService, private val craf
         val group: String = "", val image: String? = null, val lureId: Long? = null,
         val effectiveness: String? = null,
         val caughtHere: Boolean? = null,
+        val locationImageUrl: String? = null,
         @Transient val eventWaters: List<String> = emptyList(),
     )
 
@@ -72,7 +77,7 @@ internal class FishingBook(private val fishing: FishingService, private val craf
         val waters = t("Водоёмы", "Waters")
         val baits = t("Приманки", "Baits")
         val units = t("ед.", "units")
-        val guide by lazy { fishing.guide(lang, includeEvents = true) }
+        val guide by lazy { fishing.guide(lang, includeEvents = true, eventImageUrl = eventImageUrl) }
         val player by lazy { Users.selectAll().where { Users.id eq uid }.single() }
         val groups by lazy {
             FishDietProfiles.selectAll().where { FishDietProfiles.version eq BaitCatalog.VERSION }
@@ -170,6 +175,7 @@ internal class FishingBook(private val fishing: FishingService, private val craf
                 val rows = guide.locations.map { location ->
                     val archived = location.isPastEvent == true
                     site(location).copy(
+                        locationImageUrl = location.imageUrl,
                         group = if (archived) past else current,
                         detail = if (location.isEvent && !archived) t("Событие", "Event") else "",
                     )

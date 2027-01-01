@@ -362,12 +362,12 @@ class BaitFishingTest {
 
     @Test fun watersMoveToArchiveAtTheEndAndExcludeFutureEvents() {
         fishing.setLanguage(uid, "ru")
-        val book = FishingBook(fishing, CraftingService(clock))
+        val book = FishingBook(fishing, CraftingService(clock)) { file -> file?.let { "https://test/event-assets/$it" } }
         val events = SpecialEventService(clock)
         val prizes = SpecialEventPrizeConfig(0, "[]")
         val fishId = fishing.guide("ru").fish.first().id
         val start = clock.instant().plusSeconds(1)
-        events.createEvent("Залив", "Bay", start, start.plusSeconds(1), null, null,
+        events.createEvent("Залив", "Bay", start, start.plusSeconds(1), "bay.png", null,
             listOf(SpecialEventFishSpec(fishId, 1.0)), prizes, prizes, prizes)
         val before = book.page(uid, "waters")
         assertEquals(listOf("Текущие", "Архив событий"), before.filters.map { it.label })
@@ -377,9 +377,11 @@ class BaitFishingTest {
         val active = book.page(uid, "waters")
         assertEquals(before.rows.size + 1, active.rows.size)
         assertEquals("Текущие", active.rows.single { it.label == "Залив" }.group)
+        assertEquals("https://test/event-assets/bay.png", active.rows.single { it.label == "Залив" }.locationImageUrl)
         elapsed = 2000
         val ended = book.page(uid, "waters")
         assertEquals(before.rows, ended.rows.filter { it.group == "Текущие" })
+        assertEquals("https://test/event-assets/bay.png", ended.rows.single { it.label == "Залив" }.locationImageUrl)
         assertEquals("Залив", ended.rows.single { it.group == "Архив событий" }.label)
     }
 

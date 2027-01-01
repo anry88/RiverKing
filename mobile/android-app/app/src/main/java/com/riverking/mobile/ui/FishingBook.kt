@@ -279,7 +279,9 @@ internal fun FishingBookScreen(
                         null -> null
                     }
                     val landscape = if (key == "waters") {
-                        me.locations.firstOrNull { it.name == row.label }?.imageUrl ?: locationBackgroundAsset(row.label)
+                        val id = row.target?.removePrefix("w.")?.toLongOrNull()
+                        val owned = me.locations.firstOrNull { it.id == id }
+                        locationArtwork(row.label, row.locationImageUrl ?: owned?.imageUrl)
                     } else null
                     if (index > 0) HorizontalDivider()
                     Row(Modifier.fillMaxWidth().semantics {

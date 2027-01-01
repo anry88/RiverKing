@@ -215,8 +215,8 @@ function FishingBook({me, initial='baits', onSelect, onClose, onRefresh}) {
           </button>)}
         </div> : <div className="rk-book-list">
           {matches.map((r,i)=>{
-            const art=key==='waters' ? (me.locations.find(loc=>loc.name===r.label)?.imageUrl ||
-              window.getLocationBackground(Number(r.target?.slice(2)),r.label)) : r.image?'/app/assets/'+r.image+'.png':r.target?.startsWith('f.')?FISH_IMG[r.label]:null;
+            const waterId=key==='waters'?Number(r.target?.slice(2)):null;
+            const art=r.image?'/app/assets/'+r.image+'.png':r.target?.startsWith('f.')?FISH_IMG[r.label]:null;
             const tone=['weak','none'].includes(r.effectiveness)?'text-amber-200':r.effectiveness?'text-emerald-300':'opacity-80';
             const Element=r.target?'button':'div';
             return <React.Fragment key={r.target ?? i}>
@@ -226,7 +226,10 @@ function FishingBook({me, initial='baits', onSelect, onClose, onRefresh}) {
                 style={r.caughtHere===false ? {filter:'grayscale(1)'} : undefined}>
                 <Element className="flex items-center gap-3 text-left w-full min-h-[44px]" disabled={busy||pending}
                   onClick={r.target?()=>navigate([...stack,r.target]):undefined}>
-                  {art && <AssetImage src={art} artSize="thumb" alt="" loading="lazy" className={key==='waters'?'rk-land':'rk-species'}/>}
+                  {key==='waters' ? <window.LocationImage id={waterId} name={r.label}
+                    url={r.locationImageUrl || me.locations.find(loc=>loc.id===waterId)?.imageUrl}
+                    artSize="thumb" alt="" loading="lazy" className="rk-land"/>
+                    : art && <AssetImage src={art} artSize="thumb" alt="" loading="lazy" className="rk-species"/>}
                   <span className="flex-1 min-w-0 break-words">
                     {!fishCard && !waterGroup && r.group && <span className={'block text-xs '+tone}>{r.group}</span>}
                     <strong className="block my-1">{r.label}</strong>

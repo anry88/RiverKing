@@ -2046,6 +2046,16 @@
   window.LOCATION_BG = LOCATION_BG;
   window.LOCATION_BG_BY_NAME = LOCATION_BG_BY_NAME;
   window.getLocationBackground = getLocationBackground;
+  // Use a matching bundled scene before requesting the full event image.
+  window.LocationImage = function LocationImage({id, name, url, artSize, ...props}){
+    const local = getLocationBackground(id, name);
+    const [failed, setFailed] = React.useState(null);
+    const filename = url?.split(/[?#]/)[0].split('/').pop();
+    const bundled = local && (!url || local.endsWith('/'+filename) || failed===url);
+    if(bundled) return <AssetImage {...props} src={local} artSize={artSize}/>;
+    if(url) return <QuietImage {...props} src={url} onError={()=>setFailed(url)}/>;
+    return null;
+  };
   window.ROD_IMAGES = ROD_IMAGES;
   window.ROD_IMG = ROD_IMG;
   window.ROD_IMG_SIZE = ROD_IMG_SIZE;

@@ -1236,7 +1236,7 @@ private fun FishingScreen(
             state = state,
             strings = strings,
             me = me,
-            backgroundUrl = currentLocation?.imageUrl ?: locationBackgroundAsset(currentLocation?.name),
+            backgroundUrl = locationArtwork(currentLocation?.name, currentLocation?.imageUrl),
             locationName = currentLocation?.name,
             castZone = currentLocation?.castZone,
             hasCustomCastZone = currentLocation?.castZone != null,
@@ -5274,7 +5274,7 @@ private fun LocationPickerSheet(
                 enabled = location.unlocked,
                 selected = me.locationId == location.id,
                 special = location.isEvent,
-                landscape = location.imageUrl ?: locationBackgroundAsset(location.name),
+                landscape = locationArtwork(location.name, location.imageUrl),
                 onClick = { onSelect(location.id) },
             )
         }
@@ -5443,7 +5443,7 @@ private fun GuideLocationRow(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             val locationUnlocked = location.isEvent || ownedLocation?.unlocked == true
-            val backgroundModel = if (locationUnlocked) location.imageUrl ?: locationBackgroundAsset(location.name) else null
+            val backgroundModel = if (locationUnlocked) locationArtwork(location.name, location.imageUrl) else null
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -7086,10 +7086,8 @@ private fun CatchDetailsDialog(
     val accent = rarityColor(rarityKey)
     val backgroundModel = remember(me.locations, catch.location, catch.locationImageUrl) {
         val normalized = catch.location.trim().lowercase()
-        catch.locationImageUrl
-            ?: me.locations.firstOrNull { location -> location.name.trim().lowercase() == normalized }
-                ?.let { location -> location.imageUrl ?: locationBackgroundAsset(location.name) }
-            ?: locationBackgroundAsset(catch.location)
+        val owned = me.locations.firstOrNull { it.name.trim().lowercase() == normalized }
+        locationArtwork(catch.location, catch.locationImageUrl ?: owned?.imageUrl)
     }
     Dialog(onDismissRequest = onDismiss) {
         Card(
@@ -7122,9 +7120,10 @@ private fun CatchDetailsDialog(
                             .background(
                                 Brush.verticalGradient(
                                     listOf(
-                                        Color.Black.copy(alpha = 0.08f),
-                                        Color.Black.copy(alpha = 0.20f),
-                                        Color.Black.copy(alpha = 0.74f),
+                                        Color.Transparent,
+                                        Color.Transparent,
+                                        RiverDeepNight.copy(alpha = 0.34f),
+                                        RiverDeepNight.copy(alpha = 0.84f),
                                     )
                                 )
                             )
@@ -7169,7 +7168,7 @@ private fun CatchDetailsDialog(
                                 Box(contentAlignment = Alignment.Center) {
                                     Text(
                                         text = "?",
-                                        color = RiverMist,
+                                        color = Color.White,
                                         fontWeight = FontWeight.Bold,
                                         style = MaterialTheme.typography.headlineSmall,
                                     )
@@ -7182,7 +7181,7 @@ private fun CatchDetailsDialog(
                             modifier = Modifier
                                 .align(Alignment.TopEnd)
                                 .padding(16.dp),
-                            color = accent.copy(alpha = 0.22f),
+                            color = RiverDeepNight.copy(alpha = 0.68f),
                             shape = RoundedCornerShape(999.dp),
                             border = BorderStroke(1.dp, accent.copy(alpha = 0.55f)),
                         ) {
@@ -7208,7 +7207,7 @@ private fun CatchDetailsDialog(
                         )
                         Text(
                             catch.weight.asKgCompact(strings),
-                            color = accent,
+                            color = RiverLime,
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.ExtraBold,
                         )
@@ -8503,6 +8502,15 @@ private val fishingRodLinePoints = listOf(
     Offset(179f / 1536f, 104f / 1024f),
     fishingRodTipAnchor,
 )
+
+internal fun locationArtwork(location: String?, url: String?): String? {
+    val local = locationBackgroundAsset(location?.trim())
+    val remote = url?.takeIf { it.isNotBlank() } ?: return local
+    val file = remote.substringBefore('?').substringAfterLast('/').substringBeforeLast('.')
+    // Use the packaged WebP for known scenes, but respect custom event artwork.
+    if (local != null && local.endsWith("/$file.webp")) return local
+    return if (remote.startsWith("/")) BuildConfig.API_BASE_URL.trimEnd('/') + remote else remote
+}
 
 internal fun locationBackgroundAsset(location: String?): String? {
     val path = when (location) {

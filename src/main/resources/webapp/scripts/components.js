@@ -423,38 +423,8 @@ function CatchDetailsModal({catchData, me, onClose}){
   const isOwnCatch = catchData.userId != null && me?.id != null && Number(catchData.userId) === Number(me.id);
   const telegramShareAllowed = me?.capabilities ? me.capabilities.shareCatchToTelegram === true : true;
   const canSend = Boolean(isOwnCatch && catchData.id && catchData.fish && telegramShareAllowed);
-  const locationBg = React.useMemo(()=>{
-    if(catchData.locationImageUrl) return catchData.locationImageUrl;
-    if(catchData.locationBg) return catchData.locationBg;
-    const resolver = typeof window.getLocationBackground === 'function'
-      ? window.getLocationBackground
-      : (id, name) => {
-          const normalized = typeof name === 'string' ? name.trim().toLowerCase() : '';
-          if (normalized && window.LOCATION_BG_BY_NAME && window.LOCATION_BG_BY_NAME[normalized]) {
-            return window.LOCATION_BG_BY_NAME[normalized];
-          }
-          const numId = Number(id);
-          if (Number.isFinite(numId) && window.LOCATION_BG && window.LOCATION_BG[numId]) {
-            return window.LOCATION_BG[numId];
-          }
-          return null;
-        };
-    const direct = resolver(catchData.locationId, catchData.location);
-    if(direct) return direct;
-    if(Array.isArray(me?.locations)){
-      const normalized = typeof catchData.location === 'string' ? catchData.location.trim().toLowerCase() : '';
-      const match = normalized
-        ? me.locations.find(loc=> typeof loc.name === 'string' && loc.name.trim().toLowerCase() === normalized)
-        : me.locations.find(loc=> Number(loc.id) === Number(catchData.locationId));
-      if(match){
-        if(match.imageUrl) return match.imageUrl;
-        const resolved = resolver(match.id, match.name);
-        if(resolved) return resolved;
-      }
-    }
-    return null;
-  }, [catchData.locationImageUrl, catchData.locationBg, catchData.locationId, catchData.location, me?.locations]);
-  const locationBgIsRemote = typeof locationBg === 'string' && /^https?:\/\//i.test(locationBg);
+  const site = me?.locations?.find(loc=>loc.id===catchData.locationId || loc.name===catchData.location);
+  const scene = catchData.locationImageUrl || catchData.locationBg || site?.imageUrl;
 
   async function handleSend(){
     if(!canSend || sending) return;
@@ -476,37 +446,19 @@ function CatchDetailsModal({catchData, me, onClose}){
     <div className="fixed inset-0 z-50">
       <div onClick={onClose} className="absolute inset-0 bg-black/60"></div>
       <div className="relative mx-4 mt-safe flex items-center justify-center min-h-full pointer-events-none">
-        <div className="glass w-full max-w-sm rounded-2xl p-4 pointer-events-auto relative overflow-hidden">
-          {locationBg && (
-            <>
-              {locationBgIsRemote ? (
-                <window.QuietImage
-                  src={locationBg}
-                  alt={catchData.location || ''}
-                  className="absolute inset-0 w-full h-full object-cover"
-                  onError={e=>{ if(e?.currentTarget) e.currentTarget.style.display='none'; }}
-                />
-              ) : (
-                <AssetImage
-                  src={locationBg}
-                  alt={catchData.location || ''}
-                  className="absolute inset-0 w-full h-full object-cover"
-                  onError={e=>{ if(e?.currentTarget) e.currentTarget.style.display='none'; }}
-                />
-              )}
-              <div className="absolute inset-0 bg-white/80 pointer-events-none"></div>
-            </>
-          )}
+        <div className="glass rk-catch-card w-full max-w-sm rounded-2xl p-4 pointer-events-auto relative overflow-hidden">
+          <window.LocationImage id={catchData.locationId ?? site?.id} name={catchData.location} url={scene}
+            alt={catchData.location || ''} className="absolute inset-0 w-full h-full object-cover"/>
           <div className="relative">
-            <div className="flex items-start justify-between mb-3">
+            <div className="rk-catch-title flex items-start justify-between mb-3">
               <div className={`text-lg font-semibold ${rarityClass}`}>{translateFish(catchData.fish) || '-'}</div>
               <button onClick={onClose} className="px-3 py-1 rounded-xl hover:bg-white/10 leading-none">✕</button>
             </div>
-            <div className="mt-3 relative w-full pb-24">
+            <div className="mt-3 relative w-full pb-28">
               <div className="flex justify-center">
                 {fishUnlocked ? (
                   fishImg ? (
-                    <AssetImage src={fishImg} alt={translateFish(catchData.fish)} className="w-32 h-32 object-contain" onError={e=>{ if(e?.currentTarget) e.currentTarget.style.display='none'; }} />
+                    <AssetImage src={fishImg} alt={translateFish(catchData.fish)} className="w-40 h-36 object-contain drop-shadow-lg" onError={e=>{ if(e?.currentTarget) e.currentTarget.style.display='none'; }} />
                   ) : (
                     <div className="w-32 h-32 bg-gray-800 rounded-xl flex items-center justify-center text-4xl">🐟</div>
                   )
@@ -517,7 +469,7 @@ function CatchDetailsModal({catchData, me, onClose}){
                   </div>
                 )}
               </div>
-              <div className="absolute bottom-0 right-0 p-2 flex flex-col items-end text-right gap-1">
+              <div className="rk-catch-data absolute bottom-0 right-0 p-2 flex flex-col items-end text-right gap-1">
                 {catchData.location && <div className={`text-sm opacity-70 ${rarityClass}`}>{t('locationLabel')} {catchData.location}</div>}
                 {catchData.user && <div className={`text-xs opacity-70 ${rarityClass}`}><bdi>{catchData.user}</bdi></div>}
                 {dateLabel && <div className={`text-xs opacity-60 ${rarityClass}`}>{dateLabel}</div>}

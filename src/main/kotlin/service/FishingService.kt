@@ -1063,7 +1063,11 @@ class FishingService(
         val rods: List<GuideRodDTO>,
     )
 
-    fun guide(lang: String, includeEvents: Boolean = false): GuideDTO = transaction {
+    fun guide(
+        lang: String,
+        includeEvents: Boolean = false,
+        eventImageUrl: (String?) -> String? = { null },
+    ): GuideDTO = transaction {
         fun rarityRank(r: String) = when (r) {
             "common" -> 0
             "uncommon" -> 1
@@ -1111,6 +1115,7 @@ class FishingService(
         if (DB.baitFishingEnabled) {
             val sites = locations.associate { it.id to it.name }.toMutableMap()
             val past = mutableSetOf<Long>()
+            val images = mutableMapOf<Long, String?>()
             if (includeEvents) {
                 val now = clock.instant()
                 val started = SpecialEvents.selectAll().where { SpecialEvents.startTime lessEq now }
@@ -1120,12 +1125,13 @@ class FishingService(
                 for (e in started) {
                     val location = byEvent[e[SpecialEvents.id].value] ?: continue
                     sites[location] = e[if (lang == "en") SpecialEvents.nameEn else SpecialEvents.nameRu]
+                    images[location] = eventImageUrl(e[SpecialEvents.imagePath])
                     if (e[SpecialEvents.endTime] <= now) past.add(location)
                 }
             }
             val guide = BaitGuide(sites, lang == "en", allSpecies = true).build(rodDtos)
             return@transaction if (!includeEvents) guide else guide.copy(locations = guide.locations.map {
-                if (it.isEvent) it.copy(isPastEvent = it.id in past) else it
+                if (it.isEvent) it.copy(isPastEvent = it.id in past, imageUrl = images[it.id]) else it
             })
         }
         val locationNameById = locations.associate { it.id to it.name }
