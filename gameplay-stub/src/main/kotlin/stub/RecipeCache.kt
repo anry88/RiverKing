@@ -15,7 +15,7 @@ class RecipeCache(private val clock: Clock = Clock.systemUTC()) {
     private var rules = emptyList<Recipe>()
 
     private data class Recipe(
-        val version: Long, val lure: Long, val output: Long, val coins: Long,
+        val code: String, val version: Long, val lure: Long, val output: Long, val coins: Long,
         val water: String, val units: Long, val group: String, val minimum: Long,
     ) {
         fun batches(balance: Long, owned: Long, stock: List<JsonObject>, limit: Long): Long {
@@ -27,8 +27,8 @@ class RecipeCache(private val clock: Clock = Clock.systemUTC()) {
         }
     }
 
-    private fun parse(batch: JsonObject): Recipe {
-        val r = Recipe(batch.long("version"), batch.long("lureId"), batch.long("quantity"), batch.long("coins"),
+    private fun parse(code: String, batch: JsonObject): Recipe {
+        val r = Recipe(code, batch.long("version"), batch.long("lureId"), batch.long("quantity"), batch.long("coins"),
             batch.string("water"), batch.long("units"), batch.string("group"), batch.long("minimum"))
         require(r.coins > 0 && r.output > 0 && r.units in 1..Int.MAX_VALUE.toLong() && r.minimum in 0..r.units)
         return r
@@ -40,7 +40,7 @@ class RecipeCache(private val clock: Clock = Clock.systemUTC()) {
         if (now >= refreshAt) {
             refreshAt = now.plusSeconds(60)
             val workshop = api.get("/api/crafting/recipes").jsonObject
-            val fresh = workshop.items("recipes").map { parse(it.getValue("batch").jsonObject) }
+            val fresh = workshop.items("recipes").map { parse(it.string("code"), it.getValue("batch").jsonObject) }
             check(fresh.isNotEmpty())
             rules = fresh
             refreshAt = now.plus(Duration.ofHours(1))
@@ -52,7 +52,7 @@ class RecipeCache(private val clock: Clock = Clock.systemUTC()) {
 
     data class Decision(val lures: List<JsonObject>, val canBuy: Boolean)
 
-    suspend fun prepare(api: GameApi, profile: JsonObject): Decision {
+    suspend fun prepare(api: GameApi, profile: JsonObject, allowedCodes: Set<String>): Decision {
         val lures = profile.items("lures")
         val unchanged = Decision(lures, canBuy = false)
         val supplies = try {
@@ -68,11 +68,15 @@ class RecipeCache(private val clock: Clock = Clock.systemUTC()) {
         val owned = lures.associate { it.long("id") to it.long("qty") }
         val limit = 1L + profile.long("id") % 3L
         val possible = rules.mapNotNull { rule ->
+            if (rule.code !in allowedCodes) return@mapNotNull null
             val count = rule.batches(balance, owned[rule.lure] ?: 0L, supplies, limit)
             if (count > 0) rule to count else null
         }
         if (possible.isEmpty()) {
-            val hasBasic = lures.any { it.long("qty") > 0 && it["kind"]?.jsonPrimitive?.content == "basic" }
+            val hasBasic = lures.any {
+                it.long("qty") > 0 && it["kind"]?.jsonPrimitive?.content == "basic" &&
+                    it["code"]?.jsonPrimitive?.contentOrNull in allowedCodes
+            }
             return Decision(lures, canBuy = !hasBasic)
         }
 
@@ -98,6 +102,7 @@ class RecipeCache(private val clock: Clock = Clock.systemUTC()) {
         check(receipt.long("lureId") == recipe.lure && receipt.long("quantity") > 0)
         val updated = buildJsonObject {
             put("id", recipe.lure)
+            put("code", recipe.code)
             put("kind", "crafted")
             put("qty", (owned[recipe.lure] ?: 0L) + receipt.long("quantity"))
         }

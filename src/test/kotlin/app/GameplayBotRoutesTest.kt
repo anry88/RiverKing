@@ -73,6 +73,7 @@ class GameplayBotRoutesTest {
             stub.GameServer("http://localhost", store, client).use { server ->
                 server.initialize()
                 val cache = stub.RecipeCache(clock)
+                val forecasts = stub.BaitForecastCache(clock)
                 for (uid in ids) {
                     val api = server.forAccount(uid)
                     val counted = object : stub.GameApi {
@@ -85,7 +86,7 @@ class GameplayBotRoutesTest {
                             return api.post(path, body)
                         }
                     }
-                    outcomes += stub.GameCycle(counted, cache).run()
+                    outcomes += stub.GameCycle(counted, cache, forecasts).run()
                 }
             }
             assertEquals(1, calls["/api/crafting/recipes"])
@@ -93,7 +94,7 @@ class GameplayBotRoutesTest {
             assertEquals(20, calls["/api/crafting/execute"])
             assertEquals(10, calls.filterKeys { it.endsWith("/coins") }.values.sum())
             assertNull(calls["/api/crafting/preview"])
-            assertNull(calls["/api/guide"])
+            assertEquals(2, calls["/api/guide"]) // One forecast per shop language.
             assertEquals(50, calls["/api/bot/cast"])
             assertEquals(50, waits.size)
             assertTrue(outcomes.all { it == stub.GameCycle.Result.NO_BITE || it == stub.GameCycle.Result.CAUGHT ||
