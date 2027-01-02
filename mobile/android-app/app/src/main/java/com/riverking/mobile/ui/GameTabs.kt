@@ -3795,12 +3795,12 @@ private fun FishingStageScene(
                             .padding(horizontal = 28.dp)
                             .padding(bottom = 74.dp)
                             .graphicsLayer(alpha = proNoticeAlpha)
-                            .background(Color(0xE6082B30), RoundedCornerShape(15.dp))
+                            .background(RiverPanel.copy(alpha = 0.94f), RoundedCornerShape(15.dp))
                             .padding(horizontal = 14.dp, vertical = 9.dp),
                         color = if (proNotice.tone == ProFishingNoticeTone.ERROR) {
-                            Color(0xFFFFD7D0)
+                            RiverDanger
                         } else {
-                            Color(0xFFC9FBD8)
+                            RiverFoam
                         },
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold,

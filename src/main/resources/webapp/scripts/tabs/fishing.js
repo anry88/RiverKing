@@ -1578,7 +1578,7 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
       {proMessage && (
         <div
           key={proMessage.id}
-          className={`absolute left-1/2 pro-safe-bottom-center z-30 w-[min(88%,460px)] px-3 py-2 text-center text-sm font-semibold pointer-events-none pro-message-toast ${proMessage.tone === 'error' ? 'text-red-100' : 'text-emerald-100'}`}
+          className={`absolute left-1/2 pro-safe-bottom-center z-30 w-[min(88%,460px)] px-3 py-2 text-center text-sm font-semibold pointer-events-none pro-message-toast ${proMessage.tone === 'error' ? 'text-red-400' : 'text-emerald-400'}`}
           aria-live="polite"
         >
           {(proMessage.lines || [proMessage.text]).map((line, index) => (

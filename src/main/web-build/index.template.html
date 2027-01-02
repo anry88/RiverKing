@@ -28,8 +28,8 @@
       --sage:#96d1aa;
       --ink:#103535;
       --line:#b0d8cb;
-      --fog:#e8f9f3;
-      --paper:#f6fffb;
+      --fog:#e2f9ec;
+      --paper:var(--fog);
       --on-accent:#103535;
       --danger-fill:#ad3037;
       --muted:#d3f2e5;
@@ -41,7 +41,7 @@
       --epic:#7835a7;
       --info:#cbefde;
       --event:#e1efab;
-      --gear:#effff8ef;
+      --gear:var(--float);
       --float:#e2f9ecef;
       --soft:#d3f2e538;
       --frame:#81c5b5;
@@ -79,8 +79,7 @@
       --sky:#17474d;
       --ink:#e9fbf5;
       --line:#355d60;
-      --fog:#091f23;
-      --paper:#102d31;
+      --fog:#173a3e;
       --muted:#20454a;
       --secondary:#a5c9c4;
       --success:#68dfca;
@@ -90,7 +89,6 @@
       --epic:#d7a5ff;
       --info:#20454a;
       --event:#394b29;
-      --gear:#102d31ef;
       --float:#173a3eef;
       --soft:#20454a38;
       --frame:#487878;
@@ -419,7 +417,7 @@
     .rk-rating-filter span, .rk-rating-option span { flex:1; min-width:0; overflow-wrap:anywhere; }
     .rk-rating-filter small { display:block; font-size:13px; font-weight:650; color:var(--secondary); }
     .rk-rating-filter strong { display:block; font-size:16px; color:var(--filter-accent); }
-    .rk-rating-option { min-height:48px; font-weight:700; background:var(--fog); }
+    .rk-rating-option { min-height:48px; font-weight:700; background:var(--fog); border:1px solid var(--line); }
     .rk-rating-option[aria-pressed=true] { background:var(--lime); color:var(--on-accent); }
     .rk-rating-option img { width:58px; height:36px; object-fit:contain; border-radius:8px; }
     .rk-rating-option img.rk-water-thumb { object-fit:cover; }
@@ -435,7 +433,7 @@
     .rk-settings i:after, .rk-auto i:after { content:""; display:block; width:15px; height:15px; background:white; border-radius:50%; transition:.2s; }
     .rk-settings [aria-checked=true] i, .rk-auto[aria-pressed=true] i { background:var(--sea); }
     .rk-settings [aria-checked=true] i:after, .rk-auto[aria-pressed=true] i:after { transform:translateX(15px); }
-    .pro-safe-bottom-center { bottom:68px; background:#082b30d9; border-radius:15px; }
+    .pro-safe-bottom-center { bottom:68px; background:var(--float); border-radius:15px; }
     .rk-title { font-size:30px; font-weight:700; line-height:1.2; letter-spacing:-1px; margin:16px 0 12px; }
     .rk-tabs { gap:2px; margin:0 -5px; justify-content:space-between; }
     .rk-tabs button { position:relative; font-size:clamp(12px,3.4vw,15px); line-height:1.25;

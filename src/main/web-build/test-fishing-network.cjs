@@ -736,7 +736,17 @@ async function bookFlow(browser,mini,legacy=false,retryCast=false){
       await page.locator('.rk-nickname').click();
       await page.getByRole('button',{name:'Settings'}).click();
       const settings=page.getByRole('dialog',{name:'Settings'});
+      const checkSurface=async expected=>{
+        const colors=await page.evaluate(()=>['body','.app-footer','dialog[open] [data-game-drawer]','.rk-quest','.rk-setup']
+          .map(selector=>getComputedStyle(document.querySelector(selector)).backgroundColor));
+        const overlay=colors[3];
+        assert.deepEqual(colors.slice(0,3),[expected,expected,expected]);
+        assert.equal(overlay,expected.replace('rgb(', 'rgba(').replace(')', ', 0.937)'));
+        assert.equal(colors[4],overlay);
+      };
+      await checkSurface('rgb(226, 249, 236)');
       await settings.getByRole('button',{name:'Dark'}).click();
+      await checkSurface('rgb(23, 58, 62)');
       await settings.getByRole('switch').click();
       assert.equal(await settings.getByRole('switch').getAttribute('aria-checked'),'false');
       await page.reload();

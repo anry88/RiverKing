@@ -554,7 +554,7 @@ function DailyModal({streak,available,rewards,onClose,onClaim}){
       <div onClick={onClose} className="absolute inset-0 bg-black/60"></div>
       <div className="relative w-[90%] max-w-sm rounded-xl overflow-hidden">
         <AssetImage src="/app/assets/backgrounds/pond.png" alt="" className="absolute inset-0 w-full h-full object-cover"/>
-        <div className="absolute inset-0 bg-white/80"></div>
+        <div className="absolute inset-0 opacity-80" style={{background:'var(--paper)'}}></div>
         <div className="relative p-4">
           <div className="text-lg font-semibold mb-3 text-center">{t('gift')}</div>
           <div className="grid grid-cols-2 gap-2 mb-3 text-sm">
