@@ -1437,40 +1437,50 @@ fun Application.botRoutes(env: Env, bot: TelegramBot = TelegramBot(env.botToken)
                 chatId: Long,
                 lang: String,
                 replyToMessageId: Long? = null,
+                edit: Long? = null,
+                page: Int = 0,
+                notice: String? = null,
             ) {
-                val achievements = AchievementService.list(uid, lang)
-                val header = if (lang == "ru") "Достижения" else "Achievements"
-                val langIsRu = lang.lowercase().startsWith("ru")
-                val body = achievements.joinToString("\n\n") {
-                    val description = it.description
-                    val progressText = if (it.levelIndex >= 4) {
-                        if (langIsRu) {
-                            "Прогресс ${it.progressLabel}/${it.targetLabel} (максимум)"
-                        } else {
-                            "Progress ${it.progressLabel}/${it.targetLabel} (max)"
+                fun t(ru: String, en: String) = if (lang == "ru") ru else en
+                val items = AchievementService.list(uid, lang).sortedByDescending { it.claimable }
+                val size = 10
+                val lastPage = items.lastIndex.coerceAtLeast(0) / size
+                val current = page.coerceIn(0, lastPage)
+                val start = current * size
+                val visible = items.drop(start).take(size)
+                val buttons = mutableListOf<List<InlineKeyboardButton>>()
+                val text = buildString {
+                    append(t("Достижения", "Achievements"))
+                    if (notice != null) append("\n$notice")
+                    for (item in visible) {
+                        append("\n\n")
+                        if (item.claimable) {
+                            append("🎁 ")
+                            val label = t("Забрать", "Claim")
+                            buttons.add(listOf(InlineKeyboardButton("🎁 $label · ${item.name}",
+                                "/achvclaim ${ownedData(uid, item.code)}")))
                         }
-                    } else {
-                        if (langIsRu) {
-                            "Прогресс ${it.progressLabel}/${it.targetLabel}"
-                        } else {
-                            "Progress ${it.progressLabel}/${it.targetLabel}"
-                        }
+                        appendLine(item.name)
+                        appendLine(item.description)
+                        append(t("Прогресс", "Progress") + " ${item.progressLabel}/${item.targetLabel}")
+                        if (item.levelIndex >= 4) append(t(" (максимум)", " (max)"))
                     }
-                    "${it.name}:\n$description\n$progressText"
+                    if (lastPage > 0) append("\n\n${start + 1}–${start + visible.size} / ${items.size}")
                 }
-                val claimable = achievements.filter { it.claimable }
-                val markup = if (claimable.isNotEmpty()) {
-                    val buttons = claimable.map { ach ->
-                        val label = if (lang == "ru") {
-                            "🎁 ${ach.name}"
-                        } else {
-                            "🎁 ${ach.name}"
-                        }
-                        listOf(InlineKeyboardButton(label, "/achvclaim ${ownedData(uid, ach.code)}"))
+                if (lastPage > 0) buttons.add(buildList {
+                    if (current > 0) add(InlineKeyboardButton("‹", "/achievements ${ownedData(uid, current - 1)}"))
+                    if (current < lastPage) add(InlineKeyboardButton("›", "/achievements ${ownedData(uid, current + 1)}"))
+                })
+                val markup = Json.encodeToString(InlineKeyboardMarkup(buttons))
+                if (edit != null) {
+                    try {
+                        bot.editMessageText(chatId, edit, text, markup)
+                        return
+                    } catch (e: Exception) {
+                        if (e is kotlinx.coroutines.CancellationException) throw e
+                        log.warn("Could not edit achievements message chatId={}", chatId, e)
                     }
-                    Json.encodeToString(InlineKeyboardMarkup(buttons))
-                } else null
-                val text = "$header:\n$body"
+                }
                 trySend(chatId, text, markup, replyToMessageId)
             }
 
@@ -2507,6 +2517,20 @@ fun Application.botRoutes(env: Env, bot: TelegramBot = TelegramBot(env.botToken)
                     }
                     "/start" -> {
                         val payload = arg
+                        if (env.baitTesterIds != null && payload == "hdc_android") {
+                            val uid = ensureUserId(from, registrationSource = "hdc_android") ?: return false
+                            val code = auth.createTesterLoginCode(uid)
+                            val ru = fishing.userLanguage(uid) == "ru"
+                            val label = if (ru) "Скопировать код" else "Copy code"
+                            val message = if (ru) {
+                                "RiverKing HDC · Android\nСкопируйте код и вставьте его в тестовую игру. Он действует 2 минуты. Никому его не пересылайте."
+                            } else {
+                                "RiverKing HDC · Android\nCopy the code and paste it into the test app within 2 minutes. Do not share it."
+                            }
+                            val keyboard = """{"inline_keyboard":[[{"text":"$label","copy_text":{"text":"$code"}}]]}"""
+                            trySend(chatId, message, keyboard, replyTo)
+                            return true
+                        }
                         val authStart = TelegramAuthStart.classify(payload)
                         logCommandMetric("start", telegramStartMetricLabels(payload, authStart), source)
                         if (payload != null && authStart != null) {
@@ -3290,8 +3314,10 @@ Available commands:
                     "/achievements" -> {
                         val uid = ensureUserId(from) ?: return false
                         val lang = fishing.userLanguage(uid)
+                        val page = if (isCallback) ownedArg(arg, uid).first?.toIntOrNull() ?: return true else 0
                         logCommandMetric("achievements", source = source)
-                        sendAchievements(uid, chatId, lang, replyToMessageId = replyTo)
+                        sendAchievements(uid, chatId, lang, replyToMessageId = replyTo.takeUnless { isCallback },
+                            edit = messageId.takeIf { isCallback }, page = page)
                         return true
                     }
                     "/quests" -> {
@@ -4267,7 +4293,7 @@ Available commands:
                             } else {
                                 "Achievement not found or already claimed."
                             }
-                            trySend(chatId, reply, replyToMessageId = replyTo)
+                            sendAchievements(uid, chatId, lang, edit = messageId.takeIf { isCallback }, notice = reply)
                             return true
                         }
                         reward.rewards.forEach { prize ->
@@ -4283,8 +4309,7 @@ Available commands:
                         }
                         logCommandMetric("achievements_claim", mapOf("result" to "ok", "code" to code), source)
                         val reply = if (lang == "ru") "Награда за достижение получена!" else "Achievement reward claimed!"
-                        sendAchievements(uid, chatId, lang, replyToMessageId = replyTo)
-                        trySend(chatId, reply, replyToMessageId = replyTo)
+                        sendAchievements(uid, chatId, lang, edit = messageId.takeIf { isCallback }, notice = reply)
                         return true
                     }
                 }

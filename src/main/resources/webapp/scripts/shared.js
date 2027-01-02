@@ -465,8 +465,18 @@
   window.addEventListener('resize', applyInsets);
   window.visualViewport?.addEventListener('resize', applyInsets);
   window.visualViewport?.addEventListener('scroll', applyInsets);
-  tg?.setHeaderColor?.('secondary_bg_color');
-  tg?.setBottomBarColor?.('bg_color');
+  window.applyRiverTheme = theme => {
+    const root = document.documentElement;
+    root.dataset.theme = theme;
+    if (!telegramMiniApp) return;
+    const colors = getComputedStyle(root);
+    const header = colors.getPropertyValue('--sky').trim();
+    const canvas = colors.getPropertyValue('--fog').trim();
+    try { tg?.setHeaderColor?.(header); } catch {}
+    try { tg?.setBackgroundColor?.(canvas); } catch {}
+    try { tg?.setBottomBarColor?.(canvas); } catch {}
+  };
+  if (telegramMiniApp) window.applyRiverTheme(document.documentElement.dataset.theme || 'dark');
 
   const rarityColors = {
     uncommon: 'text-green-400',
@@ -1531,8 +1541,8 @@
       global: 'Глобальные',
       species: 'Рыбы',
       allFish: 'Все рыбы',
-      smallest: 'Самая маленькая рыба',
-      largest: 'Самая большая рыба',
+      smallest: 'Мельчайшие',
+      largest: 'Крупнейшие',
       count: 'Количество рыбы',
       total_weight: 'Суммарный вес рыбы',
       fishLabel: 'Рыба:',
@@ -1551,7 +1561,10 @@
       hintTapPrize: 'Тапни на карточку в турнирной таблице, чтобы увидеть возможный приз',
       hintAutoCatch: 'С подпиской робот позаботится о вашем улове, если вы не успеете вовремя выловить рыбу',
       hintNoCloseRod: 'Не закрывай игру с заброшенной удочкой чтобы не потерять приманку',
-      quests: 'Задания',
+      quests: 'Квесты',
+      catalog: 'Каталог',
+      leaders: 'Лидеры',
+      statistics: 'Статистика',
       dailyQuests: 'Ежедневные задания',
       weeklyQuests: 'Еженедельные задания',
       clubQuests: 'Клубные задания',
@@ -1882,6 +1895,9 @@
       hintAutoCatch: 'With a subscription, the robot will secure your catch if you fail to reel in the fish in time',
       hintNoCloseRod: "Don't close the game with your rod cast or you'll lose the bait",
       quests: 'Quests',
+      catalog: 'Catalog',
+      leaders: 'Leaders',
+      statistics: 'Statistics',
       dailyQuests: 'Daily quests',
       weeklyQuests: 'Weekly quests',
       clubQuests: 'Club quests',
@@ -2040,6 +2056,16 @@
   window.LOCATION_BG = LOCATION_BG;
   window.LOCATION_BG_BY_NAME = LOCATION_BG_BY_NAME;
   window.getLocationBackground = getLocationBackground;
+  // Use a matching bundled scene before requesting the full event image.
+  window.LocationImage = function LocationImage({id, name, url, artSize, ...props}){
+    const local = getLocationBackground(id, name);
+    const [failed, setFailed] = React.useState(null);
+    const filename = url?.split(/[?#]/)[0].split('/').pop();
+    const bundled = local && (!url || local.endsWith('/'+filename) || failed===url);
+    if(bundled) return <AssetImage {...props} src={local} artSize={artSize}/>;
+    if(url) return <QuietImage {...props} src={url} onError={()=>setFailed(url)}/>;
+    return null;
+  };
   window.ROD_IMAGES = ROD_IMAGES;
   window.ROD_IMG = ROD_IMG;
   window.ROD_IMG_SIZE = ROD_IMG_SIZE;

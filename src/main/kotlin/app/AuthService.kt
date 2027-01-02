@@ -5,6 +5,7 @@ import com.google.api.client.http.javanet.NetHttpTransport
 import com.google.api.client.json.gson.GsonFactory
 import db.AuthIdentities
 import db.AuthSessions
+import db.Users
 import db.PasswordCredentials
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.and
@@ -44,7 +45,7 @@ class AuthService(
     )
 
     private val tokens = AuthTokenCodec(
-        secret = env.authTokenSecret,
+        secret = if (env.baitTesterIds == null) env.authTokenSecret else "closed-test:${env.authTokenSecret}",
         accessTokenTtl = Duration.ofMinutes(env.authAccessTokenTtlMinutes),
         refreshTokenTtl = Duration.ofDays(env.authRefreshTokenTtlDays),
         clock = clock,
@@ -60,14 +61,28 @@ class AuthService(
         }
     }
 
+    private fun allowedPlayer(userId: Long): Boolean {
+        val testers = env.baitTesterIds ?: return true
+        return transaction {
+            Users.select { Users.id eq userId }.singleOrNull()?.get(Users.tgId) in testers
+        }
+    }
+
     fun resolveAccessToken(token: String): Long? {
         val userId = tokens.verifyAccessToken(token) ?: return null
+        if (!allowedPlayer(userId)) return null
         return runCatching { fishing.touchAuthenticatedUserById(userId) }.getOrNull()
     }
 
-    fun issueTokens(userId: Long, deviceInfo: String? = null): AuthResult {
-        val access = tokens.createAccessToken(userId)
-        val refresh = tokens.createRefreshSession()
+    // Sent only in a verified tester's private chat. Rotation consumes it on first use.
+    fun createTesterLoginCode(userId: Long): String {
+        require(env.baitTesterIds != null && allowedPlayer(userId))
+        val code = tokens.createRefreshSession().copy(expiresAt = clock.instant().plusSeconds(120))
+        storeSession(userId, code, "Telegram Android pairing")
+        return code.token
+    }
+
+    private fun storeSession(userId: Long, refresh: AuthTokenCodec.RefreshSession, deviceInfo: String?) {
         transaction {
             AuthSessions.insert {
                 it[id] = refresh.sessionId
@@ -78,6 +93,13 @@ class AuthService(
                 it[AuthSessions.deviceInfo] = deviceInfo?.take(255)
             }
         }
+    }
+
+    fun issueTokens(userId: Long, deviceInfo: String? = null): AuthResult {
+        if (!allowedPlayer(userId)) throw AuthException("invalid_refresh_token")
+        val access = tokens.createAccessToken(userId)
+        val refresh = tokens.createRefreshSession()
+        storeSession(userId, refresh, deviceInfo)
         return AuthResult(
             userId = userId,
             accessToken = access.value,
@@ -236,7 +258,9 @@ class AuthService(
                 throw AuthException("refresh_expired")
             }
             val resolvedUserId = row[AuthSessions.userId].value
-            AuthSessions.deleteWhere { AuthSessions.id eq sessionId }
+            if (!allowedPlayer(resolvedUserId) || AuthSessions.deleteWhere { AuthSessions.id eq sessionId } != 1) {
+                throw AuthException("invalid_refresh_token")
+            }
             resolvedUserId
         }
         fishing.ensureUserById(userId)

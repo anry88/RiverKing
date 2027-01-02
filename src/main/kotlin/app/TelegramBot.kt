@@ -150,7 +150,7 @@ class TelegramBot(
         return builder.toString()
     }
 
-    suspend fun editBook(chatId: Long, messageId: Long, text: String, markup: String) {
+    suspend fun editMessageText(chatId: Long, messageId: Long, text: String, markup: String) {
         client.submitForm(
             url = "$baseUrl/editMessageText",
             formParameters = Parameters.build {

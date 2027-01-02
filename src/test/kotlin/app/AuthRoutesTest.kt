@@ -217,6 +217,146 @@ class AuthRoutesTest {
     }
 
     @Test
+    fun `telegram achievements page in place and claim only once for their owner`() = testApplication {
+        val env = testEnv("awards-chat").copy(botToken = "fake", telegramWebhookSecret = "fixture")
+        val bot = TelegramBot("fake", client)
+        application {
+            installAuthTestModule(env)
+            botRoutes(env, bot)
+        }
+        var text = ""
+        var keys = emptyList<InlineKeyboardButton>()
+        val methods = mutableListOf<String>()
+        externalServices {
+            hosts("https://api.telegram.org") {
+                routing {
+                    post("/botfake/{method}") {
+                        val method = call.parameters["method"]!!
+                        if (method != "answerCallbackQuery") {
+                            methods += method
+                            val params = call.receiveParameters()
+                            if (method == "editMessageText") assertEquals("42", params["message_id"])
+                            text = requireNotNull(params["text"])
+                            keys = json.decodeFromString<InlineKeyboardMarkup>(requireNotNull(params["reply_markup"]))
+                                .inline_keyboard.flatten()
+                        }
+                        call.respondText("""{"ok":true}""")
+                    }
+                }
+            }
+        }
+        suspend fun send(button: String? = null, sender: Long = 777, language: String = "ru") {
+            val from = """{"id":$sender,"language_code":"$language"}"""
+            val message = """{"message_id":42,"chat":{"id":777},"from":$from,"text":"/achievements"}"""
+            val response = client.post("/bot") {
+                header("X-Telegram-Bot-Api-Secret-Token", env.telegramWebhookSecret)
+                header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+                setBody(if (button == null) """{"message":$message}""" else
+                    """{"callback_query":{"id":"cb","from":$from,"data":"$button","message":$message}}""")
+            }
+            assertEquals(HttpStatusCode.OK, response.status)
+        }
+        startApplication()
+        val fishing = FishingService()
+        val uid = fishing.ensureUserByTgId(777, language = "ru")
+        transaction {
+            val koi = Achievements.selectAll().where { Achievements.code eq "koi_collector" }.single()[Achievements.id]
+            AchievementProgress.insert {
+                it[userId] = uid
+                it[achievementId] = koi
+                it[level] = 1
+            }
+        }
+        fun stock() = fishing.listLures(uid).sumOf { it.qty }
+        fun key(label: String) = keys.single { it.text == label }.callback_data
+        send()
+        assertTrue(text.startsWith("Достижения\n\n🎁 Коллекционер Кои"))
+        assertEquals(10, text.lines().count { it.startsWith("Прогресс ") })
+        val claim = keys.single { "Забрать" in it.text }.callback_data
+        send(key("›"), 778)
+        send(claim, 778)
+        assertEquals(listOf("sendMessage"), methods)
+        send(key("›"))
+        assertTrue("11–20 /" in text && keys.none { "Забрать" in it.text })
+        send(key("‹"))
+        val before = stock()
+        send(claim)
+        assertTrue("Награда за достижение получена" in text && keys.none { "Забрать" in it.text })
+        val after = stock()
+        assertTrue(after > before)
+        send(claim)
+        assertEquals(after, stock())
+        assertTrue("уже получена" in text)
+        assertEquals(List(4) { "editMessageText" }, methods.drop(1))
+        send(sender = 779, language = "en")
+        assertTrue(text.startsWith("Achievements") && "1–10 /" in text)
+        repeat(2) { send(key("›"), 779, "en") }
+        assertEquals(listOf("‹"), keys.map { it.text })
+    }
+
+    @Test
+    fun `telegram fish catalog includes event species once and keeps the filter on back`() = testApplication {
+        val env = baitDatabase.configure(testEnv("event-fish-chat")).copy(baitFishingEnabled = true)
+        application { installAuthTestModule(env) }
+        var text = ""
+        var keys = emptyList<InlineKeyboardButton>()
+        externalServices {
+            hosts("https://api.telegram.org") {
+                routing {
+                    post("/botfake/{method}") {
+                        val params = call.receiveParameters()
+                        text = requireNotNull(params["text"])
+                        keys = json.decodeFromString<InlineKeyboardMarkup>(requireNotNull(params["reply_markup"]))
+                            .inline_keyboard.flatten()
+                        call.respondText("""{"ok":true}""")
+                    }
+                }
+            }
+        }
+        val uid = registerPasswordUser(client, "events.bot", "password123", "en").user.id
+        val fishing = FishingService()
+        val fish = fishing.guide("en").fish
+        val exclusive = fish.first { it.locationIds.isEmpty() }
+        val shared = fish.first { it.locationIds.isNotEmpty() }
+        val events = SpecialEventService()
+        val prizes = SpecialEventPrizeConfig(0, "[]")
+        val now = Instant.now()
+        fun event(name: String, start: Long) = events.createEvent(name, name, now.plusSeconds(start),
+            now.plusSeconds(start + 3600), null, null, listOf(exclusive, shared).map { SpecialEventFishSpec(it.id, 1.0) },
+            prizes, prizes, prizes)
+        event("Old Bay", -5400)
+        event("Blue Bay", -1800)
+        event("Next Bay", 1800)
+        val book = FishingBookBot(TelegramBot("fake", client), fishing)
+        suspend fun press(label: String) {
+            val key = keys.single { it.text == label }.callback_data.substringAfter(':')
+            book.show(uid, 15, "en", edit = 10, callback = key)
+        }
+        book.show(uid, 15, "en", "fish", exclusive.name)
+        assertEquals(1, keys.count { it.text == exclusive.name })
+        book.show(uid, 15, "en", "fish")
+        press("Event fish")
+        val filtered = text
+        assertEquals(1, keys.count { it.text == shared.name })
+        press(exclusive.name)
+        assertTrue("Old Bay" in text && "Blue Bay" in text && "Next Bay" !in text)
+        press("‹ Back")
+        assertEquals(filtered, text)
+        press(shared.name)
+        assertTrue(shared.locations.first() in text && "Old Bay" in text)
+        book.show(uid, 15, "en", "fish", "Blue Bay")
+        assertTrue(keys.any { it.text == exclusive.name })
+        book.show(uid, 15, "en", "waters")
+        assertTrue(keys.any { it.text == "⭐ Blue Bay" } && keys.any { it.text == "Pond" })
+        assertTrue(keys.none { it.text == "Old Bay" || it.text == "Next Bay" })
+        press("Past events")
+        assertTrue(keys.none { "Blue Bay" in it.text || it.text == "Pond" || it.text == "Next Bay" })
+        press("Old Bay")
+        press("‹ Back")
+        assertTrue(keys.any { it.text == "✓ Past events" } && keys.any { it.text == "Old Bay" })
+    }
+
+    @Test
     fun `crafting telegram buttons are scoped and retry the same batch`() = testApplication {
         val env = baitDatabase.configure(testEnv("crafting-chat")).copy(baitFishingEnabled = true)
         application { installAuthTestModule(env) }
@@ -782,6 +922,65 @@ class AuthRoutesTest {
     }
 
     @Test
+    fun `closed Android pairing is private single use and revoked with tester access`() = testApplication {
+        val testers = mutableSetOf(777L)
+        val env = baitDatabase.configure(testEnv("closed-android")).copy(
+            botToken = "fake", telegramWebhookSecret = "fixture", devMode = false,
+            baitFishingEnabled = true, baitTesterIds = testers,
+        )
+        val codes = mutableListOf<String>()
+        externalServices {
+            hosts("https://api.telegram.org") {
+                routing {
+                    post("/botfake/sendMessage") {
+                        val markup = json.parseToJsonElement(requireNotNull(call.receiveParameters()["reply_markup"])).jsonObject
+                        val button = markup.getValue("inline_keyboard").jsonArray.single().jsonArray.single().jsonObject
+                        codes += button.getValue("copy_text").jsonObject.getValue("text").jsonPrimitive.content
+                        call.respondText("""{"ok":true}""")
+                    }
+                }
+            }
+        }
+        val bot = TelegramBot("fake", client)
+        application {
+            installAuthTestModule(env)
+            botRoutes(env, bot)
+        }
+        suspend fun requestCode(sender: Long, chat: Long) = client.post("/bot") {
+            header("X-Telegram-Bot-Api-Secret-Token", env.telegramWebhookSecret)
+            header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+            setBody("""{"message":{"message_id":1,"from":{"id":$sender},"chat":{"id":$chat},"text":"/start hdc_android"}}""")
+        }
+        suspend fun exchange(code: String, action: String = "session") = client.post("/api/auth/telegram?android=$action") {
+            androidClientHeaders()
+            header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+            setBody("""{"refreshToken":"$code"}""")
+        }
+        requestCode(778, 778)
+        requestCode(777, -42)
+        assertTrue(codes.isEmpty())
+        requestCode(777, 777)
+        val code = codes.single()
+        val first = json.decodeFromString<AuthResponse>(exchange(code).bodyAsText())
+        assertEquals(HttpStatusCode.Unauthorized, exchange(code).status)
+        val session = json.decodeFromString<AuthResponse>(exchange(first.refreshToken).bodyAsText())
+        suspend fun me() = client.get("/api/me") { androidClientHeaders(); bearerAuth(session.accessToken) }
+        assertEquals(HttpStatusCode.OK, me().status)
+        assertEquals(HttpStatusCode.Forbidden, client.post("/api/create-invoice") {
+            androidClientHeaders()
+            bearerAuth(session.accessToken)
+        }.status)
+        requestCode(777, 777)
+        testers.clear()
+        assertEquals(HttpStatusCode.Unauthorized, me().status)
+        assertEquals(HttpStatusCode.Unauthorized, exchange(session.refreshToken).status)
+        assertEquals(HttpStatusCode.Unauthorized, exchange(codes.last()).status)
+        testers.add(777L)
+        assertEquals(HttpStatusCode.NoContent, exchange(session.refreshToken, "logout").status)
+        assertEquals(HttpStatusCode.Unauthorized, exchange(session.refreshToken).status)
+    }
+
+    @Test
     fun `closed bait admin token only opens admin app routes`() = testApplication {
         val env = baitDatabase.configure(testEnv("closed-admin")).copy(
             devMode = false, baitFishingEnabled = true, baitTesterIds = setOf(777L), adminApiToken = "fixture-test-admin",
@@ -1319,12 +1518,17 @@ class AuthRoutesTest {
         }
 
         assertEquals(decemberId, eventId("/api/events/current"))
+        suspend fun eventArchiveFlags() = json.parseToJsonElement(
+            getPlayer("/api/guide/event-locations").bodyAsText()
+        ).jsonObject.getValue("locations").jsonArray.map { it.jsonObject.getValue("isPastEvent").jsonPrimitive.boolean }
+        assertEquals(listOf(false), eventArchiveFlags())
         val fishing = FishingService(clock)
         fishing.addCoins(player.user.id, ClubService.CREATE_COST_COINS.toInt())
         addProgressWeight(player.user.id, ClubService.MIN_CREATE_WEIGHT_KG + 25.0)
         ClubService().createClub(player.user.id, "Heron Test Club")
 
         clock.now = start
+        assertEquals(listOf(false, true), eventArchiveFlags())
         assertEquals(januaryId, eventId("/api/events/current"))
         assertEquals(decemberId, eventId("/api/events/previous"))
         val decemberLocation = assertNotNull(SpecialEventService().eventLocationId(decemberId))
@@ -1359,6 +1563,7 @@ class AuthRoutesTest {
         assertEquals(catchId, SpecialEventService().leaderboard(januaryId, player.user.id)?.mineFish?.catchId)
 
         clock.now = end
+        assertEquals(listOf(true, true), eventArchiveFlags())
         assertEquals(HttpStatusCode.NoContent, getPlayer("/api/events/current").status)
         assertEquals(januaryId, eventId("/api/events/previous"))
         assertEquals(HttpStatusCode.Forbidden, postPlayer("/api/location/$locationId").status)

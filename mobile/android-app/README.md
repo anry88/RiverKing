@@ -48,6 +48,14 @@ The optional [server-planned flow](../../docs/bait-crafting/cast-plan.md) uses t
 
 ## Local setup
 
+For the [closed HDC test](../../docs/bait-crafting/staging.md), build from the repository root with the local test profile. The HDC origin selects a separate application ID, deep-link scheme and Telegram-only pairing screen. The server enforces the minimum Android version on every API call.
+
+```sh
+RIVERKING_API_BASE_URL=https://riverking-test.tg-games.com \
+RIVERKING_PUBLIC_WEB_URL=https://riverking-test.tg-games.com \
+mobile/android-app/scripts/build-android.sh --profile test direct-debug-apk
+```
+
 Use [gradle.example.properties](gradle.example.properties) as the full template for Android build properties. Copy it to `~/.gradle/gradle.properties` or take the `RIVERKING_*` entries from it and pass them through `-P...` flags. Keep `sdk.dir` in `mobile/android-app/local.properties` on each machine.
 
 For environment separation, keep shared signing and machine-level settings in `mobile/android-app/gradle.properties` or `~/.gradle/gradle.properties`, and keep server-specific values in local profile files:

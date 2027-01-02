@@ -374,6 +374,23 @@ class RiverKingViewModel(
         }
     }
 
+    fun requestTesterCode() {
+        if (BuildConfig.HDC_TEST) queueExternalUrl("https://t.me/PoGoVoteBot?start=hdc_android")
+    }
+
+    fun signInTester(code: String) {
+        if (!BuildConfig.HDC_TEST || state.value.working || code.isBlank()) return
+        viewModelScope.launch {
+            _state.update { it.copy(working = true, error = null) }
+            try {
+                onAuthenticated(repository.signInTester(code))
+            } catch (error: Throwable) {
+                val message = describeError(error)
+                _state.update { it.copy(working = false, error = message) }
+            }
+        }
+    }
+
     fun startTelegramLogin() {
         if (state.value.working || state.value.telegramLoginPending) return
         telegramLoginJob?.cancel()
@@ -1549,6 +1566,8 @@ class RiverKingViewModel(
     fun openAccountDeletionHelp() = queueExternalUrl(BuildConfig.ACCOUNT_DELETION_URL)
 
     fun refreshAppUpdateStatus() {
+        // HDC enforces the version floor on API requests and has no public update feed.
+        if (BuildConfig.HDC_TEST) return
         if (appUpdateJob?.isActive == true) return
         appUpdateJob = viewModelScope.launch {
             try {
@@ -1638,7 +1657,7 @@ class RiverKingViewModel(
         viewModelScope.launch {
             val rememberedLogin = repository.lastLoginDraft()
             val update = try {
-                repository.checkAppUpdate()
+                if (BuildConfig.HDC_TEST) null else repository.checkAppUpdate()
             } catch (_: Throwable) {
                 null
             }

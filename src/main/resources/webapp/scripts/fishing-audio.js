@@ -6,10 +6,12 @@ window.fishingAudio = (() => {
   const url = document.querySelector('meta[name="rk-fishing-audio"]')?.content;
   const network = navigator.connection;
   let context, buffer, source, request, timer, retryAfter = 0;
+  let enabled = true;
+  try { enabled = localStorage.getItem('rk.sounds') !== 'off'; } catch {}
   let active = false, busy = 0, lastReel = -Infinity;
 
   function unlock(){
-    if(!Context || !active || document.hidden) return;
+    if(!enabled || !Context || !active || document.hidden) return;
     try {
       if(!context) context = new Context({latencyHint:'interactive'});
       if(context.state !== 'running') context.resume().catch(()=>{});
@@ -24,7 +26,7 @@ window.fishingAudio = (() => {
   }
 
   function play(name){
-    if(!active || document.hidden || !buffer || context?.state !== 'running') return;
+    if(!enabled || !active || document.hidden || !buffer || context?.state !== 'running') return;
     const now = performance.now();
     if(name === 'reel'){
       if(now - lastReel < 370) return;
@@ -46,7 +48,7 @@ window.fishingAudio = (() => {
   }
 
   function eligible(){
-    return Context && url && active && !busy && !document.hidden && !buffer &&
+    return enabled && Context && url && active && !busy && !document.hidden && !buffer &&
       navigator.onLine !== false && !network?.saveData &&
       !['slow-2g','2g'].includes(network?.effectiveType) &&
       !(network?.downlink > 0 && network.downlink < 0.5);
@@ -101,6 +103,13 @@ window.fishingAudio = (() => {
   network?.addEventListener?.('change', schedule);
   return {
     play, foreground,
+    get enabled(){ return enabled; },
+    setEnabled(value){
+      enabled = value;
+      try { localStorage.setItem('rk.sounds', enabled ? 'on' : 'off'); } catch {}
+      if(enabled) unlock(); else stop();
+      schedule();
+    },
     activate(value){ active = value; visibility(); },
     result(caught, outcome){
       if(outcome !== 'NO_BITE' && outcome !== 'CANCELLED') play(caught ? 'caught' : 'escape');

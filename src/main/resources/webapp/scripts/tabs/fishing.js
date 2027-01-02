@@ -521,11 +521,10 @@ function FishingOverlayToggle({ label, checked, onClick, className = '' }) {
         event.stopPropagation();
         onClick?.();
       }}
-      className={`z-20 glass px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 bg-black/30 ${className}`}
+      className={`rk-float rk-auto ${className}`}
       aria-pressed={checked}
     >
-      <span className={`w-3.5 h-3.5 rounded border border-white/50 ${checked ? 'bg-emerald-500' : 'bg-transparent'}`}></span>
-      <span>{label}</span>
+      <span>{label}</span><i aria-hidden="true"/>
     </button>
   );
 }
@@ -552,7 +551,25 @@ function buildFishingOutcomeLines(result) {
   return lines.slice(0, 7);
 }
 
-function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity = 0, castReady, onCast, onHook, onTap, castSpot, proMode = true, autoCast, setAutoCast, autoCastRef, autoCastTimeoutRef, result, error, onClearError, hasCatchAnimationBeenShown, markCatchAnimationShown, onOpenQuests, onOpenClub, onOpenLocations, onOpenBaits, onOpenRods }) {
+function FishingSetup({me,castSpot,onOpenLocations,onOpenBaits,onOpenRods}){
+  const ru = me.language==='ru';
+  const water = me.locations.find(item=>item.id===me.locationId);
+  const bait = me.lures.find(item=>item.id===(castSpot?.lureId ?? me.currentLureId));
+  const rod = me.rods?.find(item=>item.id===me.currentRodId);
+  const choices = [
+    [ru?'Водоём':'Water',water?.name,onOpenLocations],
+    [ru?'Наживка':'Bait',bait?.displayName || (bait && translateLure(bait.name)),onOpenBaits,bait?.qty],
+    [t('rod'),rod?.name,onOpenRods],
+  ];
+  return <div className="rk-setup" data-pro-ui="true">
+    {choices.map(([label,name,open,count])=><button type="button" key={label} disabled={!open} onClick={open}
+        aria-label={label+' '+(name||'—')+(count==null?'':' ('+count+')')}>
+      {label}<strong><span className="truncate">{name||'—'}</span><RiverIcon name="down"/></strong>
+    </button>)}
+  </div>;
+}
+
+function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity = 0, castReady, onCast, onHook, onTap, castSpot, proMode = true, autoCast, setAutoCast, autoCastRef, autoCastTimeoutRef, result, error, onClearError, hasCatchAnimationBeenShown, markCatchAnimationShown, onOpenQuests, onOpenLocations, onOpenBaits, onOpenRods }) {
   const stageRef = React.useRef(null);
   const { w, h } = useResizeObserver(stageRef);
   const isSmall = w < 420;
@@ -640,7 +657,11 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
   const [proMessage, setProMessage] = React.useState(null);
 
   React.useEffect(() => {
-    if (!proMode || !error) return undefined;
+    if (!proMode || !error) {
+      // Selecting bait or casting again cancels the timer before it can hide the toast.
+      setProMessage(prev => prev?.tone === 'error' ? null : prev);
+      return;
+    }
     const id = Date.now();
     setProMessage({ id, lines: [error], tone: 'error' });
     const timer = setTimeout(() => {
@@ -748,9 +769,6 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
   const targetHFrac = isSmall ? 0.92 : (isTablet ? 0.90 : 0.86);
 
   const stageHeight = React.useMemo(() => {
-    if (proMode) {
-      return 'clamp(300px, calc(var(--vh) - 180px - var(--safe-top-ui) - var(--footer-inset) - 2 * var(--overlay-shift)), 720px)';
-    }
     if (isSmall) {
       return 'clamp(220px, calc(var(--vh) * 0.48), 340px)';
     }
@@ -758,7 +776,7 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
       return 'clamp(320px, calc(var(--vh) * 0.54), 420px)';
     }
     return 'clamp(360px, calc(var(--vh) * 0.56), 540px)';
-  }, [isSmall, isTablet, proMode]);
+  }, [isSmall, isTablet]);
 
   const currentRod = (me.rods || []).find(r => r.id === me.currentRodId);
   const rodImage = (window.ROD_IMAGES && currentRod?.code && window.ROD_IMAGES[currentRod.code])
@@ -1393,7 +1411,7 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
     <div
       className={`relative overflow-hidden ${proMode ? 'pro-fishing-stage rounded-none border-0' : 'rounded-2xl border border-white/10'}`}
       ref={stageRef}
-      style={window.RK_BROWSER_MODE === false && proMode ? undefined : { height: stageHeight }}
+      style={proMode ? undefined : { height: stageHeight }}
       onPointerDown={handleProPointerDown}
       onPointerMove={handleProPointerMove}
       onPointerUp={handleProPointerUp}
@@ -1408,23 +1426,9 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
           opacity: bgLoaded ? 1 : 0
         }}
       ></div>
-      <div className="absolute inset-0 bg-gradient-to-b from-black/25 via-black/25 to-black/55"></div>
-
-      <button
-        type="button"
-        data-pro-ui="true"
-        onClick={onOpenQuests}
-        className="absolute top-3 left-3 z-10 px-3 py-1.5 rounded-xl glass border border-white/10 text-sm"
-      >
-        {t('quests')}
-      </button>
-      <button
-        type="button"
-        data-pro-ui="true"
-        onClick={onOpenClub}
-        className="absolute top-3 right-3 z-10 px-3 py-1.5 rounded-xl glass border border-white/10 text-sm"
-      >
-        {t('clubShort')}
+      <FishingSetup me={me} castSpot={castSpot} onOpenLocations={onOpenLocations} onOpenBaits={onOpenBaits} onOpenRods={onOpenRods}/>
+      <button type="button" data-pro-ui="true" onClick={onOpenQuests} className="rk-float rk-quest">
+        <RiverIcon name="flag"/>{t('quests')}
       </button>
 
       <svg className="absolute inset-0" width={w} height={h} viewBox={`0 0 ${w} ${h}`}>
@@ -1574,7 +1578,7 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
       {proMessage && (
         <div
           key={proMessage.id}
-          className={`absolute left-1/2 pro-safe-bottom-center z-30 w-[min(88%,460px)] px-3 py-2 text-center text-sm font-semibold pointer-events-none pro-message-toast ${proMessage.tone === 'error' ? 'text-red-100' : 'text-emerald-100'}`}
+          className={`absolute left-1/2 pro-safe-bottom-center z-30 w-[min(88%,460px)] px-3 py-2 text-center text-sm font-semibold pointer-events-none pro-message-toast ${proMessage.tone === 'error' ? 'text-red-400' : 'text-emerald-400'}`}
           aria-live="polite"
         >
           {(proMessage.lines || [proMessage.text]).map((line, index) => (
@@ -1626,7 +1630,6 @@ function FishingTab({
   markCatchAnimationShown,
   onCatchClick,
   onOpenQuests,
-  onOpenClub,
   onOpenLocations,
   onOpenBaits,
   onOpenRods
@@ -1670,7 +1673,7 @@ function FishingTab({
 
   return (
     <>
-      <div className="rk-fishing-stage-frame mt-3 md:mt-4">
+      <div className="rk-fishing-stage-frame">
         <FishingStage
           me={me}
           setMe={setMe}
@@ -1694,7 +1697,6 @@ function FishingTab({
           hasCatchAnimationBeenShown={hasCatchAnimationBeenShown}
           markCatchAnimationShown={markCatchAnimationShown}
           onOpenQuests={onOpenQuests}
-          onOpenClub={onOpenClub}
           onOpenLocations={onOpenLocations}
           onOpenBaits={onOpenBaits}
           onOpenRods={onOpenRods}

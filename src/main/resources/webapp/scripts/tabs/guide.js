@@ -1,16 +1,7 @@
 const AssetImage = window.AssetImage;
 const useAssetSrc = window.useAssetSrc;
 
-function LegacyGuide({
-  me,
-  achievements = [],
-  onReloadAchievements,
-  achievementsLoading,
-  achievementsError,
-  onClaimAchievement,
-  claimInProgress,
-  achievementsClaimable,
-}){
+function LegacyGuide({me}){
   const [section,setSection] = React.useState('locations');
   const [data,setData] = React.useState(null);
   const [error,setError] = React.useState(null);
@@ -60,13 +51,13 @@ function LegacyGuide({
       .finally(()=> setEventLocationsLoading(false));
   },[eventLocationOffset, eventLocationsHasMore, eventLocationsLoading, me.language]);
   React.useEffect(()=>{
-    if(section==='locations' && locationKind==='special' && eventLocations.length===0 && eventLocationsHasMore && !eventLocationsLoading){
+    if(data && section==='locations' && eventLocations.length===0 && eventLocationsHasMore && !eventLocationsLoading && !eventLocationsError){
       loadEventLocations(true);
     }
-  },[section, locationKind, eventLocations.length, eventLocationsHasMore, eventLocationsLoading, loadEventLocations]);
+  },[data, section, eventLocations.length, eventLocationsHasMore, eventLocationsLoading, eventLocationsError, loadEventLocations]);
   React.useEffect(()=>{
     if(section!=='locations' || locationKind!=='special') return undefined;
-    if(!eventLocationsHasMore || eventLocationsLoading) return undefined;
+    if(!eventLocationsHasMore || eventLocationsLoading || eventLocationsError || !eventLocations.length) return undefined;
     const node = eventLocationsSentinelRef.current;
     if(!node) return undefined;
     if(typeof IntersectionObserver === 'undefined') return undefined;
@@ -75,17 +66,10 @@ function LegacyGuide({
     },{rootMargin:'180px'});
     observer.observe(node);
     return ()=>observer.disconnect();
-  },[section, locationKind, eventLocationsHasMore, eventLocationsLoading, loadEventLocations, eventLocations.length]);
+  },[section, locationKind, eventLocationsHasMore, eventLocationsLoading, eventLocationsError, loadEventLocations, eventLocations.length]);
   React.useEffect(()=>{
     setFishRarityFilter('all');
   },[data?.fish, me.language]);
-  React.useEffect(()=>{
-    if(section!=='achievements') return;
-    if(achievementsLoading) return;
-    if((achievements||[]).length===0 && typeof onReloadAchievements === 'function'){
-      onReloadAchievements();
-    }
-  }, [section, achievementsLoading, achievements?.length, onReloadAchievements]);
   const rarityDisplayName = React.useCallback((rarity)=>{
     const names = (window.rarityNames && window.rarityNames[me.language])
       || (window.rarityNames && window.rarityNames.en)
@@ -113,21 +97,17 @@ function LegacyGuide({
   },[data?.fish, fishRarityFilter]);
   if(error) return <div className="mt-6 text-center opacity-70">{error}</div>;
   if(!data) return <div className="mt-6 text-center opacity-70">{t('loading')}</div>;
+  const isPast=loc=>loc.isPastEvent ?? (loc.endTime*1000<=Date.now());
+  const locations=locationKind==='regular'
+    ? [...data.locations, ...eventLocations.filter(loc=>!isPast(loc))]
+    : eventLocations.filter(isPast);
   return (
     <div className="mt-4 pb-safe">
-      <div className="glass rounded-2xl p-3 shadow-lg mb-4">
-        <div className="flex flex-wrap justify-center gap-2">
-          <button onClick={()=>setSection('locations')} className={`px-3 py-2 rounded-xl min-w-[140px] text-center ${section==='locations'?'bg-emerald-600':'glass'}`}>{t('locations')}</button>
-          <button onClick={()=>setSection('fish')} className={`px-3 py-2 rounded-xl min-w-[140px] text-center ${section==='fish'?'bg-emerald-600':'glass'}`}>{t('fish')}</button>
-          <button onClick={()=>setSection('lures')} className={`px-3 py-2 rounded-xl min-w-[140px] text-center ${section==='lures'?'bg-emerald-600':'glass'}`}>{t('lures')}</button>
-          <button onClick={()=>setSection('rods')} className={`px-3 py-2 rounded-xl min-w-[140px] text-center ${section==='rods'?'bg-emerald-600':'glass'}`}>{t('rods')}</button>
-          <button onClick={()=>setSection('achievements')} className={`px-3 py-2 rounded-xl min-w-[140px] text-center relative ${section==='achievements'?'bg-emerald-600':'glass'}`}>
-            {t('achievementsTab')}
-            {achievementsClaimable && (
-              <span className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-red-500 text-white text-xs font-bold flex items-center justify-center">!</span>
-            )}
-          </button>
-        </div>
+      <h1 className="rk-title">{t('catalog')}</h1>
+      <div className="rk-tabs mb-4">
+        {['lures','fish','locations','rods'].map(id=><button key={id} onClick={()=>setSection(id)} aria-pressed={section===id}>
+          {id==='locations'?(me.language==='ru'?'Водоёмы':'Waters'):t(id==='lures'?'baits':id)}
+        </button>)}
       </div>
       {section==='locations' && (
         <div className="space-y-4">
@@ -135,28 +115,16 @@ function LegacyGuide({
             value={locationKind}
             onChange={setLocationKind}
             items={[
-              {value:'regular', label:t('regular')},
-              {value:'special', label:t('special')},
+              {value:'regular', label:me.language==='ru'?'Текущие':'Current'},
+              {value:'special', label:me.language==='ru'?'Архив событий':'Past events'},
             ]}
           />
-          {(locationKind==='regular' ? data.locations : eventLocations).map(loc=>{
+          {locations.map(loc=>{
             const myLoc = me.locations.find(l=>l.id===loc.id) || {};
             const isEvent = loc.isEvent === true || locationKind==='special';
             const unlocked = isEvent || myLoc.unlocked;
-            const bgResolver = typeof window.getLocationBackground === 'function'
-              ? window.getLocationBackground
-              : (id, name) => {
-                  const normalized = typeof name === 'string' ? name.trim().toLowerCase() : '';
-                  if(normalized && window.LOCATION_BG_BY_NAME && window.LOCATION_BG_BY_NAME[normalized]){
-                    return window.LOCATION_BG_BY_NAME[normalized];
-                  }
-                  const numId = Number(id);
-                  if(Number.isFinite(numId) && window.LOCATION_BG && window.LOCATION_BG[numId]){
-                    return window.LOCATION_BG[numId];
-                  }
-                  return null;
-                };
-            const bgUrl = loc.imageUrl || bgResolver(loc.id, myLoc.name || loc.name);
+            const imageUrl = loc.imageUrl || myLoc.imageUrl;
+            const bgUrl = imageUrl || window.getLocationBackground(loc.id, myLoc.name || loc.name);
             return (
               <div key={loc.id} className="p-4 glass rounded-xl text-center">
                 <div className="font-semibold mb-2">{myLoc.name || loc.name}</div>
@@ -164,11 +132,8 @@ function LegacyGuide({
                 {unlocked ? (
                   <>
                     {bgUrl ? (
-                      loc.imageUrl ? (
-                        <window.QuietImage loading="lazy" src={bgUrl} alt={loc.name} className="w-full h-40 object-cover rounded-lg mb-2"/>
-                      ) : (
-                        <AssetImage loading="lazy" artSize="thumb" src={bgUrl} alt={loc.name} className="w-full h-40 object-cover rounded-lg mb-2"/>
-                      )
+                      <window.LocationImage id={loc.id} name={myLoc.name || loc.name} url={imageUrl}
+                        loading="lazy" artSize="thumb" alt={loc.name} className="w-full h-40 object-cover rounded-lg mb-2"/>
                     ) : (
                       <div className="w-full h-40 bg-gray-800 rounded-lg mb-2 flex items-center justify-center text-3xl">?</div>
                     )}
@@ -201,10 +166,12 @@ function LegacyGuide({
           {locationKind==='special' && eventLocationsLoading && (
             <div className="text-center opacity-70 py-3">{t('loading')}</div>
           )}
-          {locationKind==='special' && eventLocationsError && !eventLocationsLoading && (
-            <div className="text-center text-red-300 py-3">{eventLocationsError}</div>
+          {eventLocationsError && !eventLocationsLoading && (
+            <button className="w-full text-red-300 py-3" onClick={()=>loadEventLocations(false)}>
+              {eventLocationsError} · {me.language==='ru'?'Повторить':'Retry'}
+            </button>
           )}
-          {locationKind==='special' && !eventLocationsLoading && !eventLocationsError && eventLocations.length===0 && (
+          {locationKind==='special' && !eventLocationsLoading && !eventLocationsError && !eventLocationsHasMore && locations.length===0 && (
             <div className="text-center opacity-70 py-3">{t('eventsEmpty')}</div>
           )}
           {locationKind==='special' && eventLocationsHasMore && (
@@ -305,16 +272,6 @@ function LegacyGuide({
           })}
         </div>
       )}
-      {section==='achievements' && (
-        <AchievementsSection
-          achievements={achievements}
-          loading={achievementsLoading}
-          error={achievementsError}
-          onReload={onReloadAchievements}
-          onClaim={onClaimAchievement}
-          claimInProgress={claimInProgress}
-        />
-      )}
     </div>
   );
 }
@@ -335,32 +292,32 @@ function AchievementsSection({achievements, loading, error, onReload, onClaim, c
   if(!achievements || achievements.length===0) return <div className="mt-6 text-center opacity-80">{t('achievementsEmpty')}</div>;
   const ordered = [...achievements].sort((a,b) => Number(Boolean(b.claimable)) - Number(Boolean(a.claimable)));
   return (
-    <div className="space-y-4">
+    <div className="space-y-3 mt-4 pb-4">
       {ordered.map(a=>{
-        const statusText = a.levelIndex > 0 ? t('achievementInProgress') : t('achievementLocked');
+        const progress = Math.max(0,Math.min(1,(a.progress||0)/Math.max(1,a.target||1)));
         return (
-          <div key={a.code} className="p-4 glass rounded-xl flex gap-3 items-start">
-            <AssetImage loading="lazy" artSize="thumb" src={imageForAchievement(a.code, a.levelIndex)} alt={a.name} className="w-16 h-16 object-contain" />
+          <div key={a.code} className="rk-achievement" data-claimable={!!a.claimable}>
+            <AssetImage loading="lazy" artSize="thumb" src={imageForAchievement(a.code, a.levelIndex)} alt="" className="object-contain" />
             <div className="flex-1">
-              <div className="font-semibold leading-tight">{a.name}</div>
-              <div className="text-xs opacity-70 mt-1 mb-2">{a.description}</div>
-              <div className="text-sm font-semibold">
-                {t('achievementProgressLabel', {
-                  progress: a.progressLabel ?? a.progress,
-                  target: a.targetLabel ?? a.target
-                })}
+              <div className="flex justify-between gap-1 items-center">
+                <strong className="leading-tight">{a.name}</strong>
+                {a.level && <span className="rk-level">{a.level}</span>}
               </div>
-              {a.claimable ? (
+              <div className="text-xs opacity-70 mt-1 mb-2">{a.description}</div>
+              <div className="text-sm text-emerald-300">
+                <span className="sr-only">{a.levelIndex > 0 ? t('achievementInProgress') : t('achievementLocked')}</span>
+                {a.progressLabel ?? a.progress}/{a.targetLabel ?? a.target}
+              </div>
+              <div className="rk-progress"><div style={{width:(progress*100)+'%'}}/></div>
+              {a.claimable && (
                 <button
                   type="button"
-                  className="mt-1 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60"
+                  className="w-full font-semibold px-3 py-2 rounded-full bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60"
                   disabled={claimInProgress === a.code}
                   onClick={()=> onClaim && onClaim(a.code)}
                 >
                   {claimInProgress === a.code ? t('loading') : t('achievementClaim')}
                 </button>
-              ) : (
-                <div className="text-xs opacity-60">{statusText}</div>
               )}
             </div>
           </div>

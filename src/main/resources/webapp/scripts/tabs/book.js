@@ -12,7 +12,7 @@ function readGuideSession(me){
     if(!saved) return null;
     const {stack} = saved;
     if(saved.owner===me.id && Array.isArray(stack) && stack.length<=24 &&
-        ['baits','fish','waters','rods','awards'].includes(stack[0]) &&
+        ['baits','fish','waters','rods'].includes(stack[0]) &&
         stack.slice(1).every(k=>typeof k==='string' && k.length<=64 && /^(?:f\.\d+|w\.\d+(?:\.fish)?|b\.[a-z0-9_]+)$/.test(k))){
       return saved;
     }
@@ -21,12 +21,11 @@ function readGuideSession(me){
   return null;
 }
 
-function FishingBook({me, initial='baits', onSelect, onClose, onRefresh, achievements}) {
+function FishingBook({me, initial='baits', onSelect, onClose, onRefresh}) {
   const tr = (ru,en)=>me.language==='en'?en:ru;
   const workshop = tr('Мастерская','Workshop');
   const sections = onClose ? [] : [
     ['baits',t('baits')], ['fish',t('fish')], ['waters',tr('Водоёмы','Waters')], ['rods',t('rods')],
-    ...(achievements ? [['awards',t('achievementsTab')+(achievements.achievementsClaimable?' ●':'')]] : [])
   ];
   const [saved] = React.useState(()=>onClose ? null : readGuideSession(me));
   const [stack,setStack] = React.useState(saved?.stack || [initial]);
@@ -50,7 +49,7 @@ function FishingBook({me, initial='baits', onSelect, onClose, onRefresh, achieve
     }catch{}
   },[onClose,me.id,me.language,stack,search,group,caughtOnly]);
   const top = React.useRef(null);
-  const awards = key==='awards';
+
   const baitCard = key.startsWith('b.');
   const waterKey = key.startsWith('w.') ? key.replace(/\.fish$/, '') : null;
   const waterPage = key==='waters' || !!waterKey;
@@ -59,10 +58,6 @@ function FishingBook({me, initial='baits', onSelect, onClose, onRefresh, achieve
   const searchable = !picker && !baitCard && !waterPage && !fishCard && key!=='keep' && !key.startsWith('r.');
   const tabRoot = sections.some(([id])=>id===key);
   React.useEffect(()=>{
-    if(awards) achievements.onReloadAchievements?.();
-  },[awards]);
-  React.useEffect(()=>{
-    if(awards) return;
     const request = new AbortController();
     setPage(null);
     setFailure(false);
@@ -125,23 +120,25 @@ function FishingBook({me, initial='baits', onSelect, onClose, onRefresh, achieve
   const groups=[...new Set((page?.rows||[]).map(row=>row.group).filter(Boolean))];
   const filters=page?.filters?.length ? page.filters : groups.map(group=>({group,label:group}));
   const rows=page?.rows||[];
-  const matches=!searchable ? rows : rows.filter(r=>(!group || group===r.group) &&
+  const waterGroup=key==='waters' && filters.length ? (filters.find(f=>f.group===group) || filters[0]).group : null;
+  const matches=waterGroup ? rows.filter(r=>r.group===waterGroup)
+    .sort((a,b)=>Number(!!b.detail)-Number(!!a.detail)) : !searchable ? rows : rows.filter(r=>(!group || group===r.group) &&
     (!caughtOnly || (me.caughtFishIds||[]).includes(Number(r.target?.slice(2)))) &&
     [r.label,r.detail,r.group].join(' ').toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
   const pending=operation.current!=null;
-  const content = <div className="space-y-3 text-sm pb-6 pt-2" ref={top} data-fishing-book={key} aria-busy={busy}>
+  const content = <div className="space-y-3 text-sm pb-6" ref={top} data-fishing-book={key} aria-busy={busy}>
     {picker && <button type="button" disabled={busy} onClick={()=>navigate([...stack,'work'])}
       className="w-full flex items-center justify-between rounded-xl px-3 min-h-[44px] bg-emerald-500/10 border border-emerald-500 font-semibold">
       {workshop}<span aria-hidden="true">›</span>
     </button>}
-    {(sections.length>0 || stack.length>1) && <div className="flex flex-wrap gap-2">
-      {stack.length>1 && <button className={button} disabled={busy||pending} onClick={()=>navigate(stack.slice(0,-1))}>‹ {tr('Назад','Back')}</button>}
-      {sections.map(([id,label])=><button key={id} className={button+(id===stack[0]?' bg-emerald-700 ring-1 ring-emerald-300':'')}
-        disabled={busy||pending} aria-pressed={id===stack[0]} onClick={()=>navigate([id])}>{label}</button>)}
-    </div>}
-    {awards ? <AchievementsSection achievements={achievements.achievements||[]} loading={achievements.achievementsLoading}
-      error={achievements.achievementsError} onReload={achievements.onReloadAchievements}
-      onClaim={achievements.onClaimAchievement} claimInProgress={achievements.claimInProgress}/> : <>
+    {sections.length>0 && <>
+      <h1 className="rk-title">{t('catalog')}</h1>
+      <div className="rk-tabs">
+        {sections.map(([id,label])=><button key={id}
+          disabled={busy||pending} aria-pressed={id===stack[0]} onClick={()=>navigate([id])}>{label}</button>)}
+      </div>
+    </>}
+    {stack.length>1 && <button className={button} disabled={busy||pending} onClick={()=>navigate(stack.slice(0,-1))}>‹ {tr('Назад','Back')}</button>}
       {notice && <div role="status" className="p-3 rounded-xl bg-emerald-900">{notice}</div>}
       {failure ? <div role="alert">{t('loadFailed')} <button className={button} onClick={reload}>{tr('Повторить','Retry')}</button></div>
         : !page ? <div role="status">{t('loading')}</div> : <>
@@ -171,6 +168,8 @@ function FishingBook({me, initial='baits', onSelect, onClose, onRefresh, achieve
           </section>
           <h3 className="font-semibold">{tr('Водоёмы','Waters')}</h3>
         </>}
+        {waterGroup && <SegmentedControl value={waterGroup} onChange={setGroup}
+          items={filters.map(f=>({value:f.group,label:f.label}))}/>}
         {waterKey && <>
           <h2 className="text-lg font-semibold">{page.title}</h2>
           <div className="grid grid-cols-2 gap-1 bg-black/20 rounded-2xl p-1" role="group" aria-label={page.title}>
@@ -214,35 +213,39 @@ function FishingBook({me, initial='baits', onSelect, onClose, onRefresh, achieve
               className="w-10 h-10 shrink-0 object-contain"/>}
             <span>{r.label}</span>
           </button>)}
-        </div> : <div className="grid gap-2 md:grid-cols-2">
+        </div> : <div className="rk-book-list">
           {matches.map((r,i)=>{
+            const waterId=key==='waters'?Number(r.target?.slice(2)):null;
             const art=r.image?'/app/assets/'+r.image+'.png':r.target?.startsWith('f.')?FISH_IMG[r.label]:null;
             const tone=['weak','none'].includes(r.effectiveness)?'text-amber-200':r.effectiveness?'text-emerald-300':'opacity-80';
             const Element=r.target?'button':'div';
             return <React.Fragment key={r.target ?? i}>
               {fishCard && r.group && matches[i-1]?.group!==r.group &&
                 <h3 className="col-span-full mt-2 font-semibold">{r.group}</h3>}
-              <div className="glass rounded-2xl p-3 flex flex-col gap-2"
-                style={r.caughtHere===false ? {filter:'grayscale(1)',backgroundColor:'#292f32'} : undefined}>
+              <div className="rk-line"
+                style={r.caughtHere===false ? {filter:'grayscale(1)'} : undefined}>
                 <Element className="flex items-center gap-3 text-left w-full min-h-[44px]" disabled={busy||pending}
                   onClick={r.target?()=>navigate([...stack,r.target]):undefined}>
-                  {art && <AssetImage src={art} artSize="thumb" alt="" loading="lazy" className="w-14 h-14 shrink-0 object-contain"/>}
+                  {key==='waters' ? <window.LocationImage id={waterId} name={r.label}
+                    url={r.locationImageUrl || me.locations.find(loc=>loc.id===waterId)?.imageUrl}
+                    artSize="thumb" alt="" loading="lazy" className="rk-land"/>
+                    : art && <AssetImage src={art} artSize="thumb" alt="" loading="lazy" className="rk-species"/>}
                   <span className="flex-1 min-w-0 break-words">
-                    {!fishCard && r.group && <span className={'block text-xs '+tone}>{r.group}</span>}
+                    {!fishCard && !waterGroup && r.group && <span className={'block text-xs '+tone}>{r.group}</span>}
                     <strong className="block my-1">{r.label}</strong>
-                    {key!=='baits' && r.detail && <span className={'block whitespace-pre-line '+tone}>{r.detail}</span>}
+                    {key==='waters' && r.detail ? <span className="rk-event"><RiverIcon name="calendar"/>{r.detail}</span>
+                      : key!=='baits' && r.detail && <span className={'block whitespace-pre-line '+tone}>{r.detail}</span>}
                   </span>
                   {r.caughtHere===true && <span className="text-emerald-300 text-lg font-bold" role="img"
                     aria-label={tr('Поймана здесь','Caught here')}>✓</span>}
                   {r.caughtHere===false && <span className="sr-only">{tr('Ещё не поймана здесь','Not caught here yet')}</span>}
-                  {r.target && <span aria-hidden="true">›</span>}
+                  {r.target && <RiverIcon name="right"/>}
                 </Element>
               </div>
             </React.Fragment>;
           })}
         </div>}
       </>}
-    </>}
   </div>;
   if(!onClose) return content;
   const title = picker ? t('baits') : key==='keep' ? tr('Садок','Keepnet') : workshop;
@@ -251,7 +254,7 @@ function FishingBook({me, initial='baits', onSelect, onClose, onRefresh, achieve
 
 function Guide(props){
   if(!props.me.capabilities?.serverBites) return <LegacyGuide {...props}/>;
-  return <FishingBook key={props.me.id} me={props.me} achievements={props} onRefresh={props.onRefresh}/>;
+  return <FishingBook key={props.me.id} me={props.me} onRefresh={props.onRefresh}/>;
 }
 
 function BaitsDrawer(props){

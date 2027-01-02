@@ -1,5 +1,5 @@
 <resources>
-    <style name="Theme.RiverKing" parent="Theme.Material3.Dark.NoActionBar" />
+    <style name="Theme.RiverKing" parent="Theme.Material3.Light.NoActionBar" />
 
     <style name="Theme.RiverKing.Starting" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/launcher_icon_background</item>

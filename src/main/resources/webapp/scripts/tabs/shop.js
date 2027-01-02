@@ -7,14 +7,28 @@ const getShopIcon = id => {
 };
 window.getShopIcon = getShopIcon;
 
+function ReferralSheet({onClose,refInfo,copyRefLink,generateRefLink,starterPackName}){
+  return <GameDrawer title={t('invite')} onClose={onClose}>
+    <div className="text-sm opacity-70">{t('refBonusInfo', starterPackName)}</div>
+    {refInfo && (
+      <>
+        <div className="text-sm opacity-70">{t('myRefLink')}</div>
+        <div className="break-all text-xs px-3 py-1 rounded-xl bg-emerald-900/50">{refInfo.link}</div>
+        <button onClick={copyRefLink} className="w-full px-3 py-1 rounded-xl bg-emerald-600 hover:bg-emerald-500">{t('copyLink')}</button>
+      </>
+    )}
+    <button onClick={generateRefLink} className="w-full px-3 py-1 rounded-xl bg-emerald-600 hover:bg-emerald-500">{t('generateLink')}</button>
+    <div className="text-sm opacity-70">{t('invitedFriends')}</div>
+    {refInfo?.invited?.length>0 ? (
+      <ul className="text-sm space-y-1">{refInfo.invited.map(n=><li key={n}>{n}</li>)}</ul>
+    ) : (
+      <div className="text-sm opacity-50">{t('noInvited')}</div>
+    )}
+  </GameDrawer>;
+}
+
 function ShopTab({
   shop,
-  toggleRef,
-  refOpen,
-  refInfo,
-  copyRefLink,
-  generateRefLink,
-  starterPackName,
   buyPack,
   dailyAvailable,
   onOpenDaily,
@@ -39,28 +53,6 @@ function ShopTab({
           <span>{t('gift')}</span>
         </button>
       )}
-      <div className="mb-4">
-        <button onClick={toggleRef} className="w-full p-3 rounded-xl border border-white/10">{t('invite')}</button>
-        {refOpen && (
-          <div className="mt-2 p-3 rounded-xl border border-white/10 space-y-2">
-            <div className="text-sm opacity-70">{t('refBonusInfo', starterPackName)}</div>
-            {refInfo && (
-              <>
-                <div className="text-sm opacity-70">{t('myRefLink')}</div>
-                <div className="break-all text-xs px-3 py-1 rounded-xl bg-emerald-900/50">{refInfo.link}</div>
-                <button onClick={copyRefLink} className="w-full px-3 py-1 rounded-xl bg-emerald-600 hover:bg-emerald-500">{t('copyLink')}</button>
-              </>
-            )}
-            <button onClick={generateRefLink} className="w-full px-3 py-1 rounded-xl bg-emerald-600 hover:bg-emerald-500">{t('generateLink')}</button>
-            <div className="text-sm opacity-70">{t('invitedFriends')}</div>
-            {refInfo && refInfo.invited.length>0 ? (
-              <ul className="text-sm space-y-1">{refInfo.invited.map(n=><li key={n}>{n}</li>)}</ul>
-            ) : (
-              <div className="text-sm opacity-50">{t('noInvited')}</div>
-            )}
-          </div>
-        )}
-      </div>
       {shop.length===0 ? (
         <div className="text-center opacity-70">{t('shopEmpty')}</div>
       ) : (
@@ -99,7 +91,7 @@ function ShopTab({
                             className="px-3 py-1 rounded-xl bg-yellow-500 text-black hover:bg-yellow-400 flex items-center justify-center gap-1 whitespace-nowrap"
                           >
                             <span className="whitespace-nowrap">{Number(item.coinPrice).toLocaleString(coinLocale)}</span>
-                            <span aria-hidden="true" className="leading-none">🪙</span>
+                            <RiverIcon name="coin"/>
                           </button>
                         )}
                         {canBuyStars && !item.coinOnly && hasDiscount && (

@@ -1,14 +1,18 @@
 {
-  "latestVersionCode": 22,
-  "latestVersionName": "0.4.18",
+  "latestVersionCode": 24,
+  "latestVersionName": "0.4.20",
   "minSupportedVersionCode": 21,
   "requireVersionHeaders": true,
   "releaseNotes": {
     "ru": [
-      "Обновите RiverKing для рыбалки с новым временем поклёвки. Если рыба не клюнет, автоловля сделает следующий заброс."
+      "Нажмите на ник и откройте «Настройки», чтобы выбрать светлую или тёмную тему, сменить язык и настроить звуки. Нажмите на монеты, чтобы открыть магазин.",
+      "Садок и мастерскую можно открыть прямо во время заброса. В разделе «Лидеры» первыми показаны достижения с доступной наградой.",
+      "В справочнике постоянные водоёмы и локация текущего события теперь собраны вместе. Водоёмы прошедших событий можно посмотреть в разделе «Архив событий»."
     ],
     "en": [
-      "Update RiverKing for server-timed fishing. If nothing bites, auto fishing casts again."
+      "Tap your nickname and open Settings to choose a light or dark theme, change language and toggle game sounds. Tap your coins to open the shop.",
+      "Open the keepnet and workshop during a cast. Under Leaders, achievements with rewards ready to claim appear first.",
+      "The guide now lists permanent waters alongside the current event location. Open Past events to explore waters from earlier events."
     ]
   },
   "internalMinSupportedVersionCode": 4,

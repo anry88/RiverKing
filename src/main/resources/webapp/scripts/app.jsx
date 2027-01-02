@@ -81,7 +81,7 @@ const tgParam = (()=>{
 const hasTelegramContext = Boolean(tg?.initData || tgParam);
 const openInTelegramUrl = `https://t.me/${TELEGRAM_BOT_NAME}/app`;
 
-const MAIN_TAB_IDS = new Set(['fish', 'tournaments', 'ratings', 'guide', 'shop']);
+const MAIN_TAB_IDS = new Set(['fish', ...LEADER_TABS, 'guide', 'club', 'shop']);
 
 const HOOK_WINDOW_MS = 5000;
 const HOOK_GRACE_MS = 1000;
@@ -407,7 +407,7 @@ function BrowserAuthScreen({ onAuthenticated }){
 
 function AccountMenu({ me, onClose, onRefresh }){
   const capabilities = me?.capabilities || {};
-  const linked = me?.telegramLinked === true ||
+  const linked = !BROWSER_MODE || me?.telegramLinked === true ||
     capabilities.telegramNotifications === true || capabilities.shareCatchToTelegram === true;
   const canLink = capabilities.linkTelegram === true;
   const [link,setLink] = React.useState(null);
@@ -581,10 +581,12 @@ function App(){
   const [result,setResult] = React.useState(null);
   const [error,setError] = React.useState(null);
   const [drawerOpen, setDrawerOpen] = React.useState(false);
-  const [keepnetOpen, setKeepnetOpen] = React.useState(false);
+  const [quickBook,setQuickBook] = React.useState(null);
   const [baitsOpen, setBaitsOpen] = React.useState(false);
   const [rodsOpen, setRodsOpen] = React.useState(false);
   const [tab, setTab] = React.useState('fish');
+  const surfaceRef = React.useRef(null);
+  React.useLayoutEffect(()=>{ if(surfaceRef.current) surfaceRef.current.scrollTop=0; },[tab]);
   const [authRequired, setAuthRequired] = React.useState(false);
   React.useEffect(()=>{
     window.fishingAudio.activate(Boolean(me && !loading && !authRequired && tab === 'fish'));
@@ -646,6 +648,7 @@ function App(){
     setPrizeHint(null);
     const prev = tabRef.current;
     if(prev === nextTab) return;
+    if(nextTab==='club') prevTabRef.current = prev;
     if(!BROWSER_MODE && prev==='guide') clearGuideSession();
     if(BROWSER_MODE){
       try{
@@ -677,7 +680,7 @@ function App(){
     const handler = event => {
       const state = event.state;
       const next = state?.rkTab;
-      if(next === 'club' || MAIN_TAB_IDS.has(next)){
+      if(MAIN_TAB_IDS.has(next)){
         prevTabRef.current = state?.rkPrevTab || 'fish';
         setPrizeHint(null);
         setTab(next);
@@ -701,14 +704,6 @@ function App(){
   const handleBrowserAuthenticated = React.useCallback(() => {
     window.location.reload();
   }, []);
-  React.useEffect(() => {
-    if(!BROWSER_MODE) return;
-    const p = new URLSearchParams(window.location.search);
-    if(p.get('oidc') === 'link_ok' || p.get('oidc_error') === 'telegram_already_bound' || p.get('oidc_error')){
-      setAccountOpen(true);
-    }
-    if(p.get('oidc') === 'link_ok') reloadProfile();
-  }, [reloadProfile]);
   const [achievements, setAchievements] = React.useState([]);
   const [achievementsLoading, setAchievementsLoading] = React.useState(false);
   const [achievementsError, setAchievementsError] = React.useState(null);
@@ -746,7 +741,9 @@ function App(){
       case 'ratings':
         return t('ratings');
       case 'guide':
-        return t('guide');
+        return t('catalog');
+      case 'club': return t('clubShort');
+      case 'achievements': return t('achievementsTab');
       case 'shop':
         return t('shop');
       default:
@@ -817,6 +814,14 @@ function App(){
     }catch(e){}
   }, []);
 
+  React.useEffect(() => {
+    if(!BROWSER_MODE) return;
+    const p = new URLSearchParams(window.location.search);
+    if(p.get('oidc') === 'link_ok' || p.get('oidc_error') === 'telegram_already_bound' || p.get('oidc_error')){
+      setAccountOpen(true);
+    }
+    if(p.get('oidc') === 'link_ok') reloadProfile();
+  }, [reloadProfile]);
   React.useEffect(()=>{
     if(!BROWSER_MODE) return undefined;
     const onVisible = ()=>{
@@ -903,7 +908,7 @@ function App(){
   }, [tab, buildAnalyticsParams, getTabLabel, trackEvent]);
 
   React.useEffect(()=>{
-    if(tab === 'guide'){
+    if(tab === 'achievements'){
       loadAchievements();
     }
     if(tab !== 'fish'){
@@ -1452,12 +1457,6 @@ function App(){
   async function copyRefLink(){
     if(!refInfo) return;
     try{ await navigator.clipboard.writeText(refInfo.link); }catch(e){}
-  }
-
-  function toggleRef(){
-    setRefOpen(o=>{
-      const n=!o; if(n && !refInfo) loadReferrals(); return n;
-    });
   }
 
   async function refreshAfterPurchase(){
@@ -2143,9 +2142,15 @@ function App(){
     </section>
   );
 
+  const badges = {
+    achievements: achievementsClaimable,
+    ratings: pendingPrizes.some(prize=>prize.source==='rating'),
+    tournaments: pendingPrizes.some(prize=>!prize.source || ['tournament','event'].includes(prize.source)),
+    club: pendingPrizes.some(prize=>prize.source==='club'),
+  };
   return (<>
     <div
-      className={`app-content w-full px-4 flex justify-center ${!BROWSER_MODE && tab === 'fish' ? 'rk-mini-fishing-content' : ''}`}
+      className={`app-content w-full px-4 flex justify-center ${tab === 'fish' ? 'rk-fishing-content' : ''}`}
       onClick={()=>setPrizeHint(null)}
     >
       <div className="rk-game-frame w-full max-w-5xl xl:max-w-6xl flex flex-col min-h-full">
@@ -2193,16 +2198,20 @@ function App(){
         )}
         <Header
           me={me}
-          castLureId={currentCastSpot?.lureId}
-          lang={me.language}
           onEditNickname={()=>setNickOpen(true)}
-          onOpenLocations={!casting ? ()=>setDrawerOpen(true) : undefined}
-          onOpenBaits={!casting ? ()=>setBaitsOpen(true) : undefined}
-          onOpenRods={!casting ? ()=>setRodsOpen(true) : undefined}
-          onOpenKeepnet={me.capabilities?.serverBites ? ()=>setKeepnetOpen(true) : undefined}
+          onOpenBook={tab==='fish'?setQuickBook:null}
+          onOpenShop={()=>navigateTo('shop')}
+          onOpenDaily={openDaily}
           onToggleLanguage={toggleLanguage}
-          onOpenAccount={BROWSER_MODE ? ()=>setAccountOpen(true) : undefined}
+          onOpenAccount={()=>setAccountOpen(true)}
+          onInvite={()=>{setRefOpen(true); loadReferrals();}}
+          onLogout={BROWSER_MODE ? async ()=>{
+            try{ await BROWSER_CLIENT.logout(); window.location.reload(); }
+            catch{ setAccountOpen(true); }
+          } : window.Telegram?.WebApp?.close ? ()=>window.Telegram.WebApp.close() : null}
         />
+        {refOpen && <ReferralSheet onClose={()=>setRefOpen(false)} refInfo={refInfo}
+          copyRefLink={copyRefLink} generateRefLink={generateRefLink} starterPackName={starterPackName}/>}
         {nickOpen && <NicknameModal me={me} onClose={()=>setNickOpen(false)} onSave={saveNickname} />}
         {accountOpen && <AccountMenu me={me} onClose={()=>setAccountOpen(false)} onRefresh={reloadProfile} />}
         {dailyOpen && <DailyModal streak={me.dailyStreak} available={me.dailyAvailable} rewards={me.dailyRewards} onClose={closeDailyModal} onClaim={claimDaily} />}
@@ -2261,7 +2270,7 @@ function App(){
           </div>
         )}
 
-        <div className="rk-game-surface flex-1 flex flex-col">
+        <div ref={surfaceRef} className="rk-game-surface flex-1 flex flex-col">
           {tab === 'fish' && fishingRecovery && (
             <div data-fishing-recovery="" role="status" aria-label={me.language==='ru'?'Подождите':'Please wait'}
               className="pointer-events-none fixed right-3 top-[calc(var(--safe-top-ui)+6px)] z-30">
@@ -2296,10 +2305,6 @@ function App(){
               onOpenLocations={!casting ? ()=>setDrawerOpen(true) : undefined}
               onOpenBaits={!casting ? ()=>setBaitsOpen(true) : undefined}
               onOpenRods={!casting ? ()=>setRodsOpen(true) : undefined}
-              onOpenClub={()=>{
-                prevTabRef.current = tab;
-                navigateTo('club');
-              }}
             />
           )}
           {tab === 'club' && (
@@ -2313,6 +2318,19 @@ function App(){
             />
           )}
 
+          {LEADER_TABS.includes(tab) && (
+            <div className="rk-tabs rk-leader-tabs">
+              {LEADER_TABS.map(key=><button key={key} type="button" aria-pressed={tab===key} onClick={()=>navigateTo(key)}>
+                {t(key==='achievements'?'achievementsTab':key)}{badges[key] && <i className="rk-dot"/>}
+              </button>)}
+            </div>
+          )}
+          {tab === 'shop' && <>
+            <h1 className="rk-title">{t('shop')}</h1>
+            <div className="rk-info">{me.language==='ru'?'Баланс':'Balance'}
+              <b className="rk-balance"><RiverIcon name="coin"/>{Number(me.coins||0).toLocaleString('ru-RU')}</b>
+            </div>
+          </>}
           {tab === 'tournaments' && (
             <TournamentsTab
               me={me}
@@ -2341,12 +2359,6 @@ function App(){
           {tab === 'shop' && (
             <ShopTab
               shop={shop}
-              toggleRef={toggleRef}
-              refOpen={refOpen}
-              refInfo={refInfo}
-              copyRefLink={copyRefLink}
-              generateRefLink={generateRefLink}
-              starterPackName={starterPackName}
               buyPack={buyPack}
               dailyAvailable={me.dailyAvailable}
               onOpenDaily={openDaily}
@@ -2354,19 +2366,9 @@ function App(){
               paymentMethods={me.capabilities?.shop}
             />
           )}
-          {tab === 'guide' && (
-            <Guide
-              onRefresh={reloadProfile}
-              me={me}
-              achievements={achievements}
-              achievementsLoading={achievementsLoading}
-              achievementsError={achievementsError}
-              onReloadAchievements={loadAchievements}
-              onClaimAchievement={claimAchievement}
-              claimInProgress={claimingAchievement}
-              achievementsClaimable={achievementsClaimable}
-            />
-          )}
+          {tab === 'guide' && <Guide onRefresh={reloadProfile} me={me}/>}
+          {tab === 'achievements' && <AchievementsSection achievements={achievements} loading={achievementsLoading}
+            error={achievementsError} onReload={loadAchievements} onClaim={claimAchievement} claimInProgress={claimingAchievement}/>}
         </div>
 
         <QuestsDrawer
@@ -2378,7 +2380,8 @@ function App(){
           onReload={loadQuests}
         />
         <LocationsDrawer open={drawerOpen} onClose={()=>setDrawerOpen(false)} me={me} onSelect={selectLocation} />
-        {keepnetOpen && <FishingBook initial="keep" me={me} onClose={()=>setKeepnetOpen(false)}/>}
+        {quickBook && <FishingBook key={quickBook} initial={quickBook} me={me} onRefresh={reloadProfile}
+          onClose={()=>setQuickBook(null)}/>}
         <BaitsDrawer open={baitsOpen} onRefresh={reloadProfile} onClose={()=>setBaitsOpen(false)} me={me} onSelect={async id=>{
           if(id===me.currentLureId || castingRef.current || firstCastPendingRef.current || lureSelectingRef.current || me.activeFishingCastId) return;
           lureSelectingRef.current = true;
@@ -2390,6 +2393,7 @@ function App(){
               throw 0;
             }
             setMe(p=>({...p,currentLureId:id}));
+            clearFishingError(t('noBaits'));
           }catch(e){
             setError(e.message==='unauthorized'
               ? t('authRequired')
@@ -2428,16 +2432,7 @@ function App(){
         />
       </div>
     </div>
-    {tab !== 'club' && (
-      <BottomNav
-        tab={tab}
-        setTab={navigateTo}
-        dailyAvailable={me.dailyAvailable}
-        achievementsAvailable={achievementsClaimable}
-        ratingPrizesAvailable={pendingPrizes.some(prize=>prize.source==='rating')}
-        tournamentPrizesAvailable={pendingPrizes.some(prize=>!prize.source || ['tournament','event'].includes(prize.source))}
-      />
-    )}
+    <BottomNav tab={tab} setTab={navigateTo} badges={badges}/>
   </>);
 }
 

@@ -51,6 +51,7 @@ fun main(args: Array<String>) {
                                     ids.filter { schedule.shift(it) == shift }.joinToString(","))
                             }
                             val recipes = RecipeCache()
+                            val forecasts = BaitForecastCache()
                             val noBites = AtomicLong()
                             val completed = AtomicLong()
                             val caught = AtomicLong()
@@ -70,7 +71,7 @@ fun main(args: Array<String>) {
                                 ) { uid ->
                                     val account = store.get(uid)
                                     log.info("Cycle started userId={} nickname={} language={} group={}", uid, account.nickname, account.language, schedule.shift(uid))
-                                    val result = GameCycle(server.forAccount(uid), recipes).run()
+                                    val result = GameCycle(server.forAccount(uid), recipes, forecasts).run()
                                     if (result == GameCycle.Result.NO_BITE) noBites.incrementAndGet()
                                     if (result == GameCycle.Result.CAUGHT) caught.incrementAndGet()
                                     completed.incrementAndGet()

@@ -1,5 +1,42 @@
 const AssetImage = window.AssetImage;
 
+function RatingFilter({title, value, options, onSelect, tone, searchLabel}){
+  const [open,setOpen] = React.useState(false);
+  const [query,setQuery] = React.useState('');
+  const selected = options.find(option=>option.value===value) || options[0];
+  const term = query.trim().toLowerCase();
+  const matches = term ? options.filter(option=>option.label.toLowerCase().includes(term)) : options;
+  function close(){
+    setOpen(false);
+    setQuery('');
+  }
+  return <>
+    <button type="button" className="rk-rating-filter" style={{'--filter-accent':tone}}
+      aria-haspopup="dialog" aria-expanded={open} onClick={()=>setOpen(true)}>
+      <span><small>{title}</small><strong>{selected.label}</strong></span>
+      <RiverIcon name="down"/>
+    </button>
+    {open && <GameDrawer title={title} onClose={close}>
+      {searchLabel && options.length>8 && <div className="rk-rating-search">
+        <input type="search" value={query} placeholder={searchLabel} aria-label={searchLabel}
+          onChange={e=>setQuery(e.target.value)}/>
+      </div>}
+      {matches.map(option=><button key={option.value} type="button" className="rk-rating-option"
+        aria-pressed={selected.value===option.value} onClick={()=>{
+          if(value!==option.value) onSelect(option.value);
+          close();
+        }}>
+        {option.location && <window.LocationImage id={option.location.id} name={option.label}
+          url={option.location.imageUrl} className="rk-water-thumb" artSize="thumb" loading="lazy" alt=""/>}
+        {option.fish && <AssetImage src={option.fish} loading="lazy" artSize="thumb" alt=""/>}
+        <span>{option.label}</span>
+        {selected.value===option.value && <b aria-hidden="true">✓</b>}
+      </button>)}
+      {!matches.length && <p className="py-3 text-center">{t('noData')}</p>}
+    </GameDrawer>}
+  </>;
+}
+
 function Ratings({me, setMe, onCatchClick, prizePanel}){
   const [mode,setMode] = React.useState('global');
   const [period,setPeriod] = React.useState('today');
@@ -28,9 +65,11 @@ function Ratings({me, setMe, onCatchClick, prizePanel}){
     const url = usingSpecies
       ? `/api/ratings/${mode}/species/${fishId}?period=${period}&order=${order}`
       : `/api/ratings/${mode}/location/${locId}?period=${period}&order=${order}`;
-    fetch(url,{credentials:'include'})
+    const controller = new AbortController();
+    fetch(url,{credentials:'include',signal:controller.signal})
       .then(r=>r.json())
       .then(data=>{
+        if(controller.signal.aborted) return;
         if(usingSpecies && locId !== 'all'){
           const locName = (me.locations||[]).find(l=>String(l.id)===String(locId))?.name;
           if(locName){
@@ -40,7 +79,8 @@ function Ratings({me, setMe, onCatchClick, prizePanel}){
         }
         setList(data);
       })
-      .catch(()=>setList([]));
+      .catch(()=>{ if(!controller.signal.aborted) setList([]); });
+    return ()=>controller.abort();
   },[mode,locId,fishId,period,order,me.needsNickname,me.language,me.locations]);
 
   React.useEffect(()=>{
@@ -73,39 +113,32 @@ function Ratings({me, setMe, onCatchClick, prizePanel}){
 
   const usingSpecies = fishId !== 'all';
   const coinLocale = (typeof document!=='undefined' && document.documentElement.lang==='ru') ? 'ru-RU' : 'en-US';
+  const ru = me.language==='ru';
+  const caught = new Set(me.caughtFishIds || []);
   const showPrizePreview = mode==='global' && fishId==='all' && locId!=='all' && order==='desc';
 
   return (
     <div className="mt-4 space-y-4">
       {prizePanel}
-      <div className="flex flex-wrap gap-2 text-sm">
-        <select value={mode} onChange={e=>setMode(e.target.value)} className="flex-1 p-2 rounded-lg bg-black/20 border border-white/10">
-          <option value="personal">{t('personal')}</option>
-          <option value="global">{t('global')}</option>
-        </select>
-        <select value={period} onChange={e=>setPeriod(e.target.value)} className="flex-1 p-2 rounded-lg bg-black/20 border border-white/10">
-          <option value="today">{t('today')}</option>
-          <option value="yesterday">{t('yesterday')}</option>
-          <option value="week">{t('lastWeek')}</option>
-          <option value="month">{t('lastMonth')}</option>
-          <option value="year">{t('lastYear')}</option>
-          <option value="all">{t('allTime')}</option>
-        </select>
-        <select value={order} onChange={e=>setOrder(e.target.value)} className="flex-1 p-2 rounded-lg bg-black/20 border border-white/10">
-          <option value="desc">{t('largest')}</option>
-          <option value="asc">{t('smallest')}</option>
-        </select>
-      </div>
-
-      <div className="flex flex-wrap gap-2 text-sm">
-        <select value={locId} onChange={e=>setLocId(e.target.value)} className="flex-1 min-w-[150px] p-2 rounded-lg bg-black/20 border border-white/10">
-          <option value="all">{t('allLocations')}</option>
-          {(me.locations||[]).map(l=> <option key={l.id} value={String(l.id)}>{l.name}</option>)}
-        </select>
-        <select value={fishId} onChange={e=>setFishId(e.target.value)} className="flex-1 min-w-[150px] p-2 rounded-lg bg-black/20 border border-white/10">
-          <option value="all">{t('allFish')}</option>
-          {filteredFishList.map(f=> <option key={f.id} value={String(f.id)}>{translateFish(f.name)}</option>)}
-        </select>
+      <SegmentedControl value={mode} onChange={setMode}
+        items={['personal','global'].map(value=>({value,label:t(value)}))}/>
+      <SegmentedControl value={order} onChange={setOrder}
+        items={[{value:'desc',label:t('largest')},{value:'asc',label:t('smallest')}]}/>
+      <div className="grid gap-2 text-sm">
+        <RatingFilter title={ru?'Период':'Period'} value={period} onSelect={setPeriod} tone="var(--gold)"
+          options={Object.entries({today:'today',yesterday:'yesterday',week:'lastWeek',month:'lastMonth',year:'lastYear',all:'allTime'})
+            .map(([value,key])=>({value,label:t(key)}))}/>
+        <RatingFilter title={t('location')} value={locId} onSelect={setLocId} tone="var(--rare)"
+          searchLabel={ru?'Найти водоём':'Find a location'} options={[
+            {value:'all',label:t('allLocations')},
+            ...(me.locations||[]).map(location=>({value:String(location.id),label:location.name,location})),
+          ]}/>
+        <RatingFilter title={ru?'Рыба':'Fish'} value={fishId} onSelect={setFishId} tone="var(--success)"
+          searchLabel={ru?'Найти рыбу':'Find a fish'} options={[
+            {value:'all',label:t('allFish')},
+            ...filteredFishList.map(f=>({value:String(f.id),label:translateFish(f.name),
+              fish:caught.has(f.id)?FISH_IMG[f.name]:null})),
+          ]}/>
       </div>
 
       <div className="space-y-2">

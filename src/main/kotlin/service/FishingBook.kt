@@ -10,7 +10,11 @@ import org.jetbrains.exposed.sql.transactions.transaction
 import service.FishingService.*
 
 /** One localized field guide for chat, web and Compose. Only the crafting service prices orders. */
-internal class FishingBook(private val fishing: FishingService, private val crafting: CraftingService) {
+internal class FishingBook(
+    private val fishing: FishingService,
+    private val crafting: CraftingService,
+    private val eventImageUrl: (String?) -> String? = { null },
+) {
     private val rodArt = mapOf("spark" to "yellow", "dew" to "green", "stream" to "blue", "abyss" to "black", "storm" to "silver")
 
     @Serializable
@@ -19,6 +23,8 @@ internal class FishingBook(private val fishing: FishingService, private val craf
         val group: String = "", val image: String? = null, val lureId: Long? = null,
         val effectiveness: String? = null,
         val caughtHere: Boolean? = null,
+        val locationImageUrl: String? = null,
+        @Transient val eventWaters: List<String> = emptyList(),
     )
 
     @Serializable
@@ -71,7 +77,7 @@ internal class FishingBook(private val fishing: FishingService, private val craf
         val waters = t("Водоёмы", "Waters")
         val baits = t("Приманки", "Baits")
         val units = t("ед.", "units")
-        val guide by lazy { fishing.guide(lang, includeEvents = true) }
+        val guide by lazy { fishing.guide(lang, includeEvents = true, eventImageUrl = eventImageUrl) }
         val player by lazy { Users.selectAll().where { Users.id eq uid }.single() }
         val groups by lazy {
             FishDietProfiles.selectAll().where { FishDietProfiles.version eq BaitCatalog.VERSION }
@@ -149,7 +155,10 @@ internal class FishingBook(private val fishing: FishingService, private val craf
                 }, currentBait = stock.values.flatten().firstOrNull { it.id == current }?.displayName)
             }
             key == "fish" -> {
-                val rows = guide.fish.sortedWith(compareBy(alphabet) { it.name }).map { species(it) }
+                val events = guide.locations.filter { it.isEvent }.associate { it.id to it.name }
+                val rows = guide.fish.sortedWith(compareBy(alphabet) { it.name }).map { entry ->
+                    species(entry).copy(eventWaters = entry.locationIds.mapNotNull(events::get))
+                }
                 val filters = listOf(
                     Filter(rarity("common"), t("Обычные", "Common")),
                     Filter(rarity("uncommon"), t("Необычные", "Uncommon")),
@@ -160,7 +169,19 @@ internal class FishingBook(private val fishing: FishingService, private val craf
                 )
                 Page(fish, "", rows, filters = filters)
             }
-            key == "waters" -> Page(waters, "", guide.locations.map { site(it) })
+            key == "waters" -> {
+                val current = t("Текущие", "Current")
+                val past = t("Архив событий", "Past events")
+                val rows = guide.locations.map { location ->
+                    val archived = location.isPastEvent == true
+                    site(location).copy(
+                        locationImageUrl = location.imageUrl,
+                        group = if (archived) past else current,
+                        detail = if (location.isEvent && !archived) t("Событие", "Event") else "",
+                    )
+                }
+                Page(waters, "", rows, filters = listOf(Filter(current, current), Filter(past, past)))
+            }
             key == "baits" -> Page(baits, "", guide.lures.map(::bait))
             key == "rods" -> Page(t("Удочки", "Rods"), "", guide.rods.map { rod ->
                 val specs = listOfNotNull("${rod.unlockKg} ${t("кг", "kg")}", rod.bonusWater?.let(::water),

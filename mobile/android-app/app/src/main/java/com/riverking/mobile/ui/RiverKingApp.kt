@@ -45,6 +45,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import com.riverking.mobile.BuildConfig
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -185,6 +186,11 @@ fun RiverKingApp(
                         update = appUpdate,
                         strings = strings,
                         onUpdate = startUpdate,
+                    )
+                    currentMe == null && BuildConfig.HDC_TEST -> TesterSignIn(
+                        busy = state.working,
+                        requestCode = viewModel::requestTesterCode,
+                        signIn = viewModel::signInTester,
                     )
                     currentMe == null -> AuthScreen(
                         state = state,
@@ -401,6 +407,46 @@ private fun ReleaseNotes(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodyMedium,
         )
+    }
+}
+
+@Composable
+private fun TesterSignIn(busy: Boolean, requestCode: () -> Unit, signIn: (String) -> Unit) {
+    val ru = java.util.Locale.getDefault().language == "ru"
+    var code by remember { mutableStateOf("") }
+    AuthBackdrop {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Text("RiverKing HDC", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            Text(
+                if (ru) "Закрытый тест. В @PoGoVoteBot нажмите «Старт», скопируйте одноразовый код и вставьте его здесь в течение 2 минут."
+                else "Closed test. Tap Start in @PoGoVoteBot, copy the one-time code and paste it here within 2 minutes.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Button(
+                onClick = requestCode, enabled = !busy, modifier = Modifier.fillMaxWidth(),
+                colors = riverSecondaryButtonColors(),
+            ) { Text(if (ru) "Получить код в Telegram" else "Get code in Telegram") }
+            val submit = {
+                signIn(code)
+                code = ""
+            }
+            OutlinedTextField(
+                value = code,
+                onValueChange = { code = it.trim() },
+                label = { Text(if (ru) "Одноразовый код" else "One-time code") },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = !busy,
+                singleLine = true,
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { submit() }),
+                colors = riverTextFieldColors(),
+            )
+            Button(
+                onClick = submit, enabled = !busy && code.isNotBlank(), modifier = Modifier.fillMaxWidth(),
+                colors = riverPrimaryButtonColors(),
+            ) { Text(if (ru) "Войти" else "Sign in") }
+        }
     }
 }
 

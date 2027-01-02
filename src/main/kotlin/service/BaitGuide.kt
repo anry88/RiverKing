@@ -26,9 +26,20 @@ internal class BaitGuide(private val sites: Map<Long, String>, private val en: B
         .associate { it[LocationBiomes.location].value to it[if (en) LocationBiomes.descriptionEn else LocationBiomes.descriptionRu] }
     private val rods = Rods.selectAll().associate { (it[Rods.bonusWater] to it[Rods.bonusPredator]) to it[Rods.code] }
     private val lang = if (en) "en" else "ru"
-    private val brief = resolver.fish.mapValues { (_, row) -> FishBriefDTO(I18n.fish(row[Fish.name], lang), row[Fish.rarity]) }
+    // Historical events can predate bait profiles. Keep their species in the book without inventing bait advice.
+    private val missingProfiles = resolver.sites.filterValues { it[Locations.specialEventId] != null }.keys
+        .flatMap { resolver.weights.getValue(it).keys }.toSet() - resolver.fish.keys
+    private val brief = buildMap<Long, FishBriefDTO> {
+        fun addFish(row: ResultRow) {
+            put(row[Fish.id].value, FishBriefDTO(I18n.fish(row[Fish.name], lang), row[Fish.rarity]))
+        }
+        resolver.fish.values.forEach(::addFish)
+        if (missingProfiles.isNotEmpty()) Fish.selectAll().where { Fish.id inList missingProfiles }.forEach(::addFish)
+    }
     private val forecasts = sites.mapValues { (site, _) ->
-        val ranked = lures.map { it to resolver.forecast(site, it) }.sortedByDescending { it.second.values.sum() }
+        val incomplete = resolver.weights.getValue(site).keys.any { it in missingProfiles }
+        val ranked = lures.map { it to if (incomplete) emptyMap() else resolver.forecast(site, it) }
+            .sortedByDescending { it.second.values.sum() }
         val best = ranked.firstOrNull { it.second.values.sum() >= 0.25 }?.first?.name(en)
         ranked.map { (bait, values) ->
             val quality = BaitResolver.quality(values.values.sum())
@@ -50,14 +61,16 @@ internal class BaitGuide(private val sites: Map<Long, String>, private val en: B
     }
 
     fun build(rodDtos: List<GuideRodDTO>): GuideDTO {
-        val fishDtos = resolver.fish.map { (id, row) ->
+        val fishDtos = brief.map { (id, species) ->
             val locations = sites.filterKeys { id in resolver.weights.getValue(it) }
+            val row = resolver.fish[id] ?: return@map GuideFishDTO(id, species.name, species.rarity,
+                locations.keys.toList(), locations.values.toList(), emptyList())
             val links = lures.mapNotNull { lure ->
                 val role = resolver.preference(id, lure) ?: return@mapNotNull null
                 FoodPreference(lure.code, lure.name(en), role, row[Fish.rarity] in lure.allowed)
             }.sortedByDescending { resolver.strength(id, it.code) }
             val names = links.filter { it.allowed && it.role in listOf("preferred", "alternatives") }.map { it.name }
-            GuideFishDTO(id, brief.getValue(id).name, row[Fish.rarity], locations.keys.toList(),
+            GuideFishDTO(id, species.name, species.rarity, locations.keys.toList(),
                 locations.values.toList(), names, links, row[if (en) FishDietProfiles.dietEn else FishDietProfiles.dietRu])
         }
         val lureDtos = lures.map { lure ->

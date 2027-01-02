@@ -49,14 +49,17 @@ class FishingSounds {
 
     fun foreground(active: Boolean) {
         foreground = active
-        if (!active) {
-            flight = null
-            if (stream != 0) pool?.stop(stream)
-        }
+        if (!active) silence()
+    }
+
+    fun silence() {
+        flight = null
+        if (stream != 0) pool?.stop(stream)
+        stream = 0
     }
 
     fun cast(spot: FishingCastSpot) {
-        flight = if (foreground) spot else null
+        flight = if (foreground && RiverSettings.sounds) spot else null
         play(R.raw.rk_cast)
     }
 
@@ -86,7 +89,7 @@ class FishingSounds {
     }
 
     private fun play(res: Int) {
-        if (!foreground) return
+        if (!foreground || !RiverSettings.sounds) return
         val audio = pool ?: return
         val sample = samples[res] ?: return
         if (sample !in loaded) return
