@@ -88,7 +88,7 @@ function Header({me,onEditNickname,onOpenBook,onToggleLanguage,onOpenAccount,onO
 
 function SettingsDrawer({language,onToggleLanguage,onClose}){
   const ru=language==='ru';
-  const [theme,setTheme]=React.useState(document.documentElement.dataset.theme || 'light');
+  const [theme,setTheme]=React.useState(document.documentElement.dataset.theme || 'dark');
   const [sounds,setSounds]=React.useState(window.fishingAudio.enabled);
   const [saving,setSaving]=React.useState(false);
   const options=(label,values,current,select,disabled=false)=><fieldset disabled={disabled}>

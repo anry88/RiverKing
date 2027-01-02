@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 
 <head>
   <meta charset="utf-8" />
@@ -8,7 +8,7 @@
 
   <link rel="preload" href="/app/assets/fonts/nunito.ttf" as="font" type="font/ttf" crossorigin />
   <script>
-    try { if (localStorage.getItem('rk.theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch {}
+    try { document.documentElement.dataset.theme = localStorage.getItem('rk.theme') === 'light' ? 'light' : 'dark'; } catch {}
   </script>
   <!-- Asset URLs are expanded by the web build. -->
   <!-- FISHING_AUDIO -->

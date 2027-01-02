@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 
 <head>
   <meta charset="utf-8" />
@@ -8,7 +8,7 @@
 
   <link rel="preload" href="/app/assets/fonts/nunito.ttf" as="font" type="font/ttf" crossorigin />
   <script>
-    try { if (localStorage.getItem('rk.theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch {}
+    try { document.documentElement.dataset.theme = localStorage.getItem('rk.theme') === 'light' ? 'light' : 'dark'; } catch {}
   </script>
   <!-- Asset URLs are expanded by the web build. -->
   <meta name="rk-fishing-audio" content="/app/bundles/fishing-70f2c83146188bcc.mp3" />
@@ -507,7 +507,7 @@
   <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
   <script defer src="/app/bundles/vendor-43e9e21953855864.js"></script>
   <script defer src="/app/config.js"></script>
-  <script defer src="/app/bundles/game-43f5a249f31bff85.js"></script>
+  <script defer src="/app/bundles/game-df6cc91b1188f523.js"></script>
 </body>
 
 </html>

@@ -476,7 +476,7 @@
     try { tg?.setBackgroundColor?.(canvas); } catch {}
     try { tg?.setBottomBarColor?.(canvas); } catch {}
   };
-  if (telegramMiniApp) window.applyRiverTheme(document.documentElement.dataset.theme || 'light');
+  if (telegramMiniApp) window.applyRiverTheme(document.documentElement.dataset.theme || 'dark');
 
   const rarityColors = {
     uncommon: 'text-green-400',

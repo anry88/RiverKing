@@ -8,14 +8,14 @@ import androidx.compose.runtime.setValue
 /** Device preferences shared by the game, dialogs and the sign-in screen. */
 internal object RiverSettings {
     private const val FILE = "riverking_ui"
-    var dark by mutableStateOf(false)
+    var dark by mutableStateOf(true)
         private set
     var sounds by mutableStateOf(true)
         private set
 
     fun load(context: Context) {
         val prefs = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
-        dark = prefs.getBoolean("dark", false)
+        dark = prefs.getBoolean("dark", true)
         sounds = prefs.getBoolean("sounds", true)
     }
 

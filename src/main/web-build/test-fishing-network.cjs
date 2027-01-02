@@ -744,7 +744,16 @@ async function bookFlow(browser,mini,legacy=false,retryCast=false){
         assert.equal(overlay,expected.replace('rgb(', 'rgba(').replace(')', ', 0.937)'));
         assert.equal(colors[4],overlay);
       };
+      assert.equal(await settings.getByRole('button',{name:'Dark'}).getAttribute('aria-pressed'),'true');
+      await checkSurface('rgb(23, 58, 62)');
+      await settings.getByRole('button',{name:'Light'}).click();
       await checkSurface('rgb(226, 249, 236)');
+      assert.equal(await page.evaluate(()=>localStorage.getItem('rk.theme')),'light');
+      await page.reload();
+      await page.locator('.rk-nickname').waitFor();
+      assert.equal(await page.evaluate(()=>document.documentElement.dataset.theme),'light');
+      await page.locator('.rk-nickname').click();
+      await page.getByRole('button',{name:'Settings'}).click();
       await settings.getByRole('button',{name:'Dark'}).click();
       await checkSurface('rgb(23, 58, 62)');
       await settings.getByRole('switch').click();
