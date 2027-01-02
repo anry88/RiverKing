@@ -414,7 +414,8 @@ fun MainShell(
     var showTelegramAccountSheet by rememberSaveable { mutableStateOf(false) }
     var showReferralSheet by rememberSaveable { mutableStateOf(false) }
     var showDeleteAccountDialog by rememberSaveable { mutableStateOf(false) }
-    var proFishingNotice by remember { mutableStateOf<ProFishingNotice?>(null) }
+    // A new action can clear the error before the fade-out coroutine finishes.
+    var proFishingNotice by remember(state.error, selectedTab) { mutableStateOf<ProFishingNotice?>(null) }
 
     val tournamentBadge = state.tournaments.prizes.any { isTournamentPrize(it) || isEventPrize(it) }
     val ratingBadge = state.tournaments.prizes.any(::isRatingPrize)

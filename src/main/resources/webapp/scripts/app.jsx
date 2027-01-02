@@ -2393,6 +2393,7 @@ function App(){
               throw 0;
             }
             setMe(p=>({...p,currentLureId:id}));
+            clearFishingError(t('noBaits'));
           }catch(e){
             setError(e.message==='unauthorized'
               ? t('authRequired')

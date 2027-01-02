@@ -657,7 +657,11 @@ function FishingStage({ me, setMe, casting, biting, tapping, struggleIntensity =
   const [proMessage, setProMessage] = React.useState(null);
 
   React.useEffect(() => {
-    if (!proMode || !error) return undefined;
+    if (!proMode || !error) {
+      // Selecting bait or casting again cancels the timer before it can hide the toast.
+      setProMessage(prev => prev?.tone === 'error' ? null : prev);
+      return;
+    }
     const id = Date.now();
     setProMessage({ id, lines: [error], tone: 'error' });
     const timer = setTimeout(() => {

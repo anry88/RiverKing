@@ -635,9 +635,10 @@ async function reloadPendingFinish(browser, phase, reopen = false) {
   } finally { await ctx.close(); }
 }
 
-async function bookFlow(browser,mini,legacy=false){
+async function bookFlow(browser,mini,legacy=false,retryCast=false){
   const page=await browser.newPage({viewport:{width:360,height:740}});
   const profile={...profileBase,capabilities:{...profileBase.capabilities,serverBites:!legacy}};
+  if(retryCast) profile.lures=profile.lures.map(l=>l.id===1?{...l,qty:0}:l);
   const purchases=[], pages=[];
   await page.route('**/*',async route=>{
     const url=new URL(route.request().url()), p=url.pathname;
@@ -648,6 +649,7 @@ async function bookFlow(browser,mini,legacy=false){
     if(p==='/app/config.js') return route.fulfill({contentType:'application/javascript',body:'window.APP_CONFIG={devMode:false};'});
     if(p==='/api/browser/session') return json({authenticated:true,csrfToken:'fixture-only',profile});
     if(p==='/api/auth/telegram'||p==='/api/me') return json(profile);
+    if(retryCast && p==='/api/start-cast') return json({currentLureId:2,waitSeconds:30,hasBite:false});
     if(p==='/api/achievements') return json([
       {code:'epic_fisher',name:'In progress',levelIndex:1,progress:1,target:5,claimable:false},
       {code:'simple_fisher',name:'Simple Fisher',levelIndex:1,progress:5,target:5,claimable:true}]);
@@ -706,6 +708,30 @@ async function bookFlow(browser,mini,legacy=false){
     page.setDefaultTimeout(6500);
     await page.goto(origin+'/app');
     assert.equal(await page.evaluate(()=>window.RK_BROWSER_MODE),!mini);
+    if(retryCast){
+      const cast=async()=>{
+        const box=await page.locator(stage).boundingBox();
+        await page.mouse.move(box.x+box.width*0.48,box.y+box.height*0.8);
+        await page.mouse.down();
+        await page.mouse.move(box.x+box.width*0.56,box.y+box.height*0.36,{steps:7});
+        await page.mouse.up();
+      };
+      const bait=page.getByRole('button',{name:/Bait.*Fixture Worm/i});
+      await bait.waitFor();
+      await cast();
+      const warning=page.locator('.pro-message-toast').filter({hasText:'No baits.'});
+      await warning.waitFor();
+      await bait.click();
+      await page.getByText('🟢 Maggot ×30').click();
+      await page.getByRole('button',{name:/Bait.*Fixture Maggot/i}).waitFor();
+      await warning.waitFor({state:'detached',timeout:700});
+      const started=page.waitForRequest(r=>new URL(r.url()).pathname==='/api/start-cast');
+      await cast();
+      await started;
+      assert.equal(await warning.count(),0);
+      console.log(mini?'Mini App':'Browser','no bait warning cleared before retry');
+      return;
+    }
     if(!legacy){
       await page.locator('.rk-nickname').click();
       await page.getByRole('button',{name:'Settings'}).click();
@@ -914,6 +940,7 @@ async function bookFlow(browser,mini,legacy=false){
       await scenario(browser,true,true,0,0,0,false,9/19);
       return;
     }
+    await Promise.all([bookFlow(browser,true,false,true),bookFlow(browser,false,false,true)]);
     await bookFlow(browser,true);
     await bookFlow(browser,false);
     await bookFlow(browser,true,true);
