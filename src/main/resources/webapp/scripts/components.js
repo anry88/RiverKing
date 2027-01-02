@@ -550,7 +550,7 @@ function DailyModal({streak,available,rewards,onClose,onClaim}){
     ? Math.min(day, Math.max(totalDays - 1, 0))
     : Math.min(day, totalDays);
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
+    <div role="dialog" aria-modal="true" aria-label={t('gift')} className="fixed inset-0 z-50 flex items-center justify-center">
       <div onClick={onClose} className="absolute inset-0 bg-black/60"></div>
       <div className="relative w-[90%] max-w-sm rounded-xl overflow-hidden">
         <AssetImage src="/app/assets/backgrounds/pond.png" alt="" className="absolute inset-0 w-full h-full object-cover"/>
@@ -570,7 +570,7 @@ function DailyModal({streak,available,rewards,onClose,onClaim}){
             })}
           </div>
           {available && <button onClick={onClaim} className="w-full py-2 rounded-xl bg-emerald-600 mb-2">{t('tapToClaim')}</button>}
-          <button onClick={onClose} className="w-full py-2 rounded-xl glass">{t('cancel')}</button>
+          <button onClick={onClose} className="w-full py-2 rounded-xl glass">{t(available ? 'cancel' : 'close')}</button>
         </div>
       </div>
     </div>

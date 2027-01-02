@@ -639,6 +639,9 @@ async function bookFlow(browser,mini,legacy=false,retryCast=false){
   const page=await browser.newPage({viewport:{width:360,height:740}});
   const profile={...profileBase,capabilities:{...profileBase.capabilities,serverBites:!legacy}};
   if(retryCast) profile.lures=profile.lures.map(l=>l.id===1?{...l,qty:0}:l);
+  profile.dailyAvailable=!legacy && !retryCast;
+  profile.dailyStreak=2;
+  let dailyClaims=0;
   const purchases=[], pages=[];
   await page.route('**/*',async route=>{
     const url=new URL(route.request().url()), p=url.pathname;
@@ -649,6 +652,12 @@ async function bookFlow(browser,mini,legacy=false,retryCast=false){
     if(p==='/app/config.js') return route.fulfill({contentType:'application/javascript',body:'window.APP_CONFIG={devMode:false};'});
     if(p==='/api/browser/session') return json({authenticated:true,csrfToken:'fixture-only',profile});
     if(p==='/api/auth/telegram'||p==='/api/me') return json(profile);
+    if(p==='/api/daily' && route.request().method()==='POST'){
+      dailyClaims++;
+      profile.dailyAvailable=false;
+      profile.dailyStreak++;
+      return json({lures:profile.lures,currentLureId:profile.currentLureId,dailyStreak:profile.dailyStreak});
+    }
     if(retryCast && p==='/api/start-cast') return json({currentLureId:2,waitSeconds:30,hasBite:false});
     if(p==='/api/achievements') return json([
       {code:'epic_fisher',name:'In progress',levelIndex:1,progress:1,target:5,claimable:false},
@@ -770,7 +779,22 @@ async function bookFlow(browser,mini,legacy=false,retryCast=false){
     await page.keyboard.press('Escape');
     await page.locator('.app-header .rk-balance').last().click();
     await page.getByRole('heading',{name:'Shop'}).waitFor();
+    const daily=page.getByRole('dialog',{name:'Gift'});
+    const claimDaily=daily.getByRole('button',{name:'Tap to claim',exact:true});
+    const daySeven=daily.getByText('Day 7',{exact:true});
+    if(!legacy){
+      await page.getByRole('button',{name:/🎁.*Gift/}).click();
+      await claimDaily.click();
+      await daySeven.waitFor({state:'detached'});
+      assert.equal(dailyClaims,1);
+    }
     await page.locator('.app-footer button').first().click();
+    await page.getByRole('button',{name:'Gift '+profile.dailyStreak,exact:true}).click();
+    await daySeven.waitFor();
+    assert.equal(await claimDaily.count(),0);
+    await daily.getByRole('button',{name:'Close',exact:true}).click();
+    await daySeven.waitFor({state:'detached'});
+    assert.equal(dailyClaims,legacy?0:1);
     if(legacy){
       await page.getByRole('button',{name:'Catalog',exact:true}).click();
       await page.getByText('Island',{exact:true}).waitFor();
