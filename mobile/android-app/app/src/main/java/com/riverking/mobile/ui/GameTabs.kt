@@ -98,6 +98,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
@@ -498,6 +499,7 @@ fun MainShell(
             // MainActivity hides navigation. A sheet temporarily shows it in its own
             // window, so applying its inset here would resize the fishing viewport.
             Row(Modifier.fillMaxWidth().background(RiverCanvas)
+                .drawBehind { drawRect(RiverOutline, size = size.copy(height = 1.dp.toPx())) }
                 .padding(horizontal = 8.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterHorizontally)) {
                 MainTab.entries.forEach { tab ->
                     val selected = selectedTab == tab
@@ -1956,14 +1958,14 @@ private fun RatingsScreen(
                         if (it == RatingsMode.PERSONAL) strings.personal else strings.global
                     },
                 )
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(16.dp))
                 SegmentedSelectionBar(
                     items = RatingsOrder.entries.toList(),
                     selected = ratings.order,
                     onSelect = onSetOrder,
                     labelFor = strings::orderLabel,
                 )
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(16.dp))
                 SelectionDropdown(
                     title = if (strings.login == "Логин") "Период" else "Period",
                     selectedLabel = strings.periodLabel(ratings.period),
@@ -1974,7 +1976,7 @@ private fun RatingsScreen(
                     },
                     accent = RiverAmber,
                 )
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(8.dp))
                 SelectionDropdown(
                     title = if (strings.login == "Логин") "Локация" else "Location",
                     selectedLabel = me.locations.firstOrNull { it.id.toString() == ratings.locationId }?.name ?: strings.allLocations,
@@ -1986,7 +1988,7 @@ private fun RatingsScreen(
                     onSelect = onSetLocation,
                     accent = RiverTide,
                 )
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(8.dp))
                 SelectionDropdown(
                     title = if (strings.login == "Логин") "Рыба" else "Fish",
                     selectedLabel = filteredFishOptions.firstOrNull { it.id.toString() == ratings.fishId }?.name?.let(::fishDisplayName) ?: strings.allFish,
@@ -1996,14 +1998,20 @@ private fun RatingsScreen(
                     },
                     selectedKey = ratings.fishId,
                     onSelect = onSetFish,
-                    accent = RiverMoss,
+                    accent = RiverFoam,
                 )
             }
         }
         item {
             Column(Modifier.fillMaxWidth()) {
                 if (ratings.entries.isEmpty()) {
-                    EmptyStatePanel(strings.noData)
+                    Text(
+                        text = if (strings.login == "Логин") "Нет данных" else "No data",
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                        textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = RiverFog,
+                    )
                 } else {
                     if (showPrizePreview) {
                         Text(
@@ -4633,7 +4641,7 @@ private fun RarityDropdown(
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(56.dp)
+                .heightIn(min = 56.dp)
                 .clip(RoundedCornerShape(18.dp))
                 .clickable { expanded = true },
             shape = RoundedCornerShape(18.dp),
@@ -4666,11 +4674,7 @@ private fun RarityDropdown(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                Text(
-                    text = "▾",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                RiverIcon(RiverGlyph.Down, modifier = Modifier.padding(start = 12.dp))
             }
         }
 
@@ -4729,17 +4733,17 @@ private fun SelectionDropdown(
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(56.dp)
+                .heightIn(min = 60.dp)
                 .clip(RoundedCornerShape(18.dp))
                 .clickable { expanded = true },
             shape = RoundedCornerShape(18.dp),
-            color = RiverPanelSoft.copy(alpha = 0.9f),
-            border = BorderStroke(1.dp, accent.copy(alpha = 0.45f)),
+            color = RiverPanelMuted,
+            border = BorderStroke(1.dp, RiverOutline),
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                    .padding(horizontal = 14.dp, vertical = 9.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -4755,17 +4759,13 @@ private fun SelectionDropdown(
                     Text(
                         text = selectedLabel,
                         style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Bold,
                         color = accent,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                Text(
-                    text = "▾",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                RiverIcon(RiverGlyph.Down, modifier = Modifier.padding(start = 12.dp))
             }
         }
 

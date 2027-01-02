@@ -11,8 +11,6 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.remember
 import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontVariation
-import androidx.compose.ui.text.ExperimentalTextApi
 import com.riverking.mobile.R
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -83,14 +81,15 @@ private fun riverScheme(dark: Boolean) = (if (dark) darkColorScheme() else light
     onError = if (dark) RiverInk else Color.White,
 )
 
-// Nunito's regular strokes are very light at phone sizes. Keep a distinct
-// weight for each semantic style, including labels that override typography.
-@OptIn(ExperimentalTextApi::class)
+// The variable file defaults to ExtraLight (200) when a device ignores the weight axis.
+// Bundle fixed instances from the same Nunito source as the Mini App.
 private val Nunito = FontFamily(
-    listOf(400 to 600, 500 to 650, 600 to 720, 700 to 800, 800 to 870, 900 to 950).map { (style, weight) ->
-        Font(R.font.nunito, weight = FontWeight(style),
-            variationSettings = FontVariation.Settings(FontVariation.weight(weight)))
-    }
+    Font(R.font.nunito_500, FontWeight.Normal),
+    Font(R.font.nunito_500, FontWeight.Medium),
+    Font(R.font.nunito_650, FontWeight.SemiBold),
+    Font(R.font.nunito_750, FontWeight.Bold),
+    Font(R.font.nunito_850, FontWeight.ExtraBold),
+    Font(R.font.nunito_900, FontWeight.Black),
 )
 
 private val RiverTypography = Typography(
