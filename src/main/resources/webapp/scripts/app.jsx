@@ -633,8 +633,8 @@ function App(){
   const [prizeError,setPrizeError] = React.useState(null);
   const [prizeHint,setPrizeHint] = React.useState(null);
   const [catchDetails,setCatchDetails] = React.useState(null);
+  // The schedule stays viewable after today's reward has been claimed.
   const [dailyOpen,setDailyOpen] = React.useState(false);
-  const dailyPromptDismissedRef = React.useRef(false);
   const [refOpen,setRefOpen] = React.useState(false);
   const [refInfo,setRefInfo] = React.useState(null);
   const [refRewards,setRefRewards] = React.useState(null);
@@ -1034,16 +1034,6 @@ function App(){
   },[me?.needsNickname]);
 
   React.useEffect(()=>{
-    if(loading) return;
-    if(!me?.dailyAvailable){
-      dailyPromptDismissedRef.current = false;
-      if(dailyOpen){
-        setDailyOpen(false);
-      }
-    }
-  }, [loading, me?.dailyAvailable, dailyOpen]);
-
-  React.useEffect(()=>{
     if(tournamentTab!=='past') setPastResult(null);
   },[tournamentTab]);
 
@@ -1401,7 +1391,6 @@ function App(){
           ...p,
           dailyAvailable:false,
         } : p));
-        dailyPromptDismissedRef.current = true;
         setDailyOpen(false);
         setError(t('dailyTaken'));
         return;
@@ -1418,7 +1407,6 @@ function App(){
         dailyAvailable:false,
         dailyStreak:d.dailyStreak
       } : p));
-      dailyPromptDismissedRef.current = true;
       setDailyOpen(false);
     }catch(e){
       setError(e.message==='unauthorized'
@@ -1428,12 +1416,10 @@ function App(){
   }
 
   function openDaily(){
-    dailyPromptDismissedRef.current = false;
     setDailyOpen(true);
   }
 
   const closeDailyModal = React.useCallback(()=>{
-    dailyPromptDismissedRef.current = true;
     setDailyOpen(false);
   }, []);
 
